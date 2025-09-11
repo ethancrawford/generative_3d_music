@@ -12,6 +12,7 @@ class OSCEmitter extends Component {
     this.lastEmit = 0;
     this.loop = true;
     this.enabled = true;
+    this.running = true;
   }
 }
 

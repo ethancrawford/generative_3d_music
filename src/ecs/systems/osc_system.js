@@ -35,6 +35,13 @@ class OSCSystem extends System {
       this.ws.onopen = () => {
         log("WebSocket connection opened");
         this.isConnected = true;
+        for(const entity of this.entities) {
+          const emitterComp = entity.getComponent(OSCEmitter);
+
+          if (emitterComp.enabled && !emitterComp.running) {
+            emitterComp.running = true;
+          };
+        }
         this.updateConnectionStatus();
 
         // Clear any reconnection attempts
@@ -57,7 +64,14 @@ class OSCSystem extends System {
         log("WebSocket connection closed");
         this.isConnected = false;
         this.updateConnectionStatus();
-        this.attemptReconnect();
+        // this.attemptReconnect();
+        for(const entity of this.entities) {
+          const emitterComp = entity.getComponent(OSCEmitter);
+
+          if (emitterComp.enabled && emitterComp.running) {
+            emitterComp.running = false;
+          };
+        }
       };
 
       this.ws.onerror = (err) => {
@@ -196,7 +210,7 @@ class OSCSystem extends System {
     for (const entity of this.entities) {
       const emitter = entity.getComponent(OSCEmitter);
 
-      if (!emitter.enabled) continue;
+      if (!(emitter.enabled && emitter.running)) continue;
 
       if (emitter.loop && now - emitter.lastEmit >= emitter.interval) {
         this.sendOSCMessage(entity, emitter);
