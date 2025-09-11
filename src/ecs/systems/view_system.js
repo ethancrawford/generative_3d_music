@@ -88,6 +88,22 @@ class ViewSystem extends System {
     });
   }
 
+  getCamerasFromViewCollection(viewCollection) {
+    const viewCollectionComp = viewCollection.getComponent(ViewCollection);
+    return viewCollectionComp.views.map((view) => {
+      const viewComp = view.getComponent(View);
+      return this.cameraById(viewComp.cameraId)
+    });
+  }
+
+  getScenesAndCamerasFromViewCollection(viewCollection) {
+    const viewCollectionComp = viewCollection.getComponent(ViewCollection);
+    return viewCollectionComp.views.map((view) => {
+      const viewComp = view.getComponent(View);
+      return [ this.sceneById(viewComp.sceneId), this.cameraById(viewComp.cameraId) ];
+    });
+  }
+
   cameraById(cameraId) {
     return this.cameraCollection.get(cameraId)
   }

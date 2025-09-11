@@ -11,6 +11,8 @@ import { View } from "./ecs/components/view.js";
 import { Entity } from "./ecs/core/entity.js";
 import { OSCEmitter } from "./ecs/components/osc_emitter.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
+import { infiniteGrid } from "./factories/grid.js";
+import { OrbitControls } from "three/examples/jsm/Addons.js";
 
 const log = debug("app:world");
 log.log = console.log.bind(console);
@@ -24,13 +26,19 @@ class World {
     this.cameraCollection = cameraCollection;
     this.viewCollection = viewCollection;
     this.clock = new Clock();
-
+    this.orbitControls = [];
     container.append(this.renderer.domElement);
     //const resizer = new Resizer(container, this.camera, this.renderer);
   }
 
   setup(viewSystem, eventBus) {
     this.initialiseECSEventListeners(viewSystem, eventBus);
+    const views = viewSystem.getScenesAndCamerasFromViewCollection(this.viewCollection);
+    views.forEach(([ scene, camera ]) => {
+      scene.add(infiniteGrid);
+      this.orbitControls.push(new OrbitControls(camera, this.renderer.domElement));
+      return true;
+    });
   }
 
   initialiseECSEventListeners(viewSystem, eventBus) {
@@ -172,6 +180,8 @@ class World {
   }
 
   start() {
+    // This seems inefficient, to enable if they're already enabled first time around
+    this.orbitControls.forEach(controls => controls.enabled = true);
     this.renderer.setAnimationLoop(() => {
       this.update(this.clock.getDelta());
       this.renderViewCollection(this.viewCollection);
@@ -198,6 +208,7 @@ class World {
   }
 
   stop() {
+    this.orbitControls.forEach(controls => controls.enabled = false);
     this.renderer.setAnimationLoop(null);
   }
 
@@ -212,7 +223,7 @@ class World {
         this.removeEntity(entity);
       }
     }
-
+    this.orbitControls.forEach(controls => controls.update());
     // Update all systems
     for (const system of this.systems) {
       system.update(deltaTime);
