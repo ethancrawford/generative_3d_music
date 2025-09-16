@@ -1,6 +1,7 @@
 import { Clock } from "three";
 import debug from "debug";
 import { createCube } from "./factories/cube.js";
+import { createOrbitControls } from "./factories/orbit_controls.js";
 import { createRenderer } from "./factories/renderer.js";
 // import { Resizer } from "../../factories/resizer.js";
 import { Active } from "./ecs/components/active.js";
@@ -12,7 +13,6 @@ import { Entity } from "./ecs/core/entity.js";
 import { OSCEmitter } from "./ecs/components/osc_emitter.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
 import { infiniteGrid } from "./factories/grid.js";
-import { OrbitControls } from "three/examples/jsm/Addons.js";
 
 const log = debug("app:world");
 log.log = console.log.bind(console);
@@ -36,7 +36,7 @@ class World {
     const views = viewSystem.getScenesAndCamerasFromViewCollection(this.viewCollection);
     views.forEach(([ scene, camera ]) => {
       scene.add(infiniteGrid);
-      this.orbitControls.push(new OrbitControls(camera, this.renderer.domElement));
+      this.orbitControls.push(createOrbitControls(camera, this.renderer.domElement));
       return true;
     });
   }
