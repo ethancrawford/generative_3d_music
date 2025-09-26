@@ -11,6 +11,7 @@ function createOrbitControls(camera, domElement) {
   };
   orbitControls.enableDamping = true;
   orbitControls.dampingFactor = 0.05;
+  orbitControls.screenSpacePanning = false;
   return orbitControls;
 }
 
