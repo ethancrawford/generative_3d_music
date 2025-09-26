@@ -30,6 +30,7 @@ import { ThreePointLightSystem } from "./ecs/systems/three_point_light_system.js
 import { TransformSystem } from './ecs/systems/transform_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
 import { SceneSystem } from "./ecs/systems/scene_system.js";
+import { CursorSystem } from "./ecs/systems/cursor_system.js";
 
 import { EventBus } from "./event_bus.js";
 import { createCamera } from "./factories/camera.js";
@@ -65,6 +66,7 @@ class App {
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
     this.world.addSystem(new OSCSystem(this.world, this.eventBus));
+    this.world.addSystem(new CursorSystem(this.world, viewSystem, sceneCollection, cameraCollection));
     // this.rulesManager = new RulesManager();
 
     this.initializeManagers();
