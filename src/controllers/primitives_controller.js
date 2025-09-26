@@ -7,10 +7,6 @@ export default class extends Controller {
   connect() {
     this.eventBus = window.app.eventBus;
 
-    // this.eventBus.subscribe('primitive:selected', (primitive) => {
-    //   this.selectedValue = primitive;
-    // });
-
     this.eventBus.subscribe("ui:mode:select", (mode) => {
       this.updateForMode(mode);
     });

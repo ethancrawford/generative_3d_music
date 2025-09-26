@@ -10,13 +10,15 @@ function createCube(entity, args) {
   const mesh = new ThreeMesh(geometry, material);
   mesh.mesh = new Mesh(geometry, material);
   mesh.mesh.position.set(x, y, z);
+  mesh.mesh.userData.entityId = entity.id;
   entity.addComponent(new Transform(x, y, z))
         .addComponent(mesh);
   return entity;
 }
 
 function createMaterial(materialArgs) {
-  const { color = 0xffffff, ...otherArgs } = materialArgs;
+  const randomColour = Math.floor(Math.random() * 0xFFFFFF);
+  const { color = randomColour, ...otherArgs } = materialArgs;
   const material = new MeshLambertMaterial({ color, ...otherArgs })
   return material;
 }

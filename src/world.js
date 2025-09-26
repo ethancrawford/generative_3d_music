@@ -1,6 +1,10 @@
 import { Clock } from "three";
 import debug from "debug";
 import { createCube } from "./factories/cube.js";
+import { createSphere } from "./factories/sphere.js";
+import { createCylinder } from "./factories/cylinder.js";
+import { createCone } from "./factories/cone.js";
+import { createTorus } from "./factories/torus.js";
 import { createOrbitControls } from "./factories/orbit_controls.js";
 import { createRenderer } from "./factories/renderer.js";
 // import { Resizer } from "../../factories/resizer.js";
@@ -18,42 +22,60 @@ const log = debug("app:world");
 log.log = console.log.bind(console);
 
 class World {
-  constructor(container, sceneCollection, cameraCollection, viewCollection) {
+  constructor(container, sceneCollection, cameraCollection, viewCollection, eventBus) {
     this.entities = new Set();
     this.systems = new Set();
+    this.eventBus = eventBus;
     this.renderer = createRenderer();
     this.sceneCollection = sceneCollection;
     this.cameraCollection = cameraCollection;
     this.viewCollection = viewCollection;
     this.clock = new Clock();
     this.orbitControls = [];
+    this.running = false;
     container.append(this.renderer.domElement);
     //const resizer = new Resizer(container, this.camera, this.renderer);
   }
 
-  setup(viewSystem, eventBus) {
-    this.initialiseECSEventListeners(viewSystem, eventBus);
+  setup(viewSystem) {
+    this.viewSystem = viewSystem;
+    this.initialiseECSEventListeners(viewSystem);
     const views = viewSystem.getScenesAndCamerasFromViewCollection(this.viewCollection);
     views.forEach(([ scene, camera ]) => {
       scene.add(infiniteGrid);
       this.orbitControls.push(createOrbitControls(camera, this.renderer.domElement));
       return true;
     });
+
+    this.performInitialSystemSetup();
   }
 
-  initialiseECSEventListeners(viewSystem, eventBus) {
-    eventBus.subscribe("objects:single:create", (data) => {
+  performInitialSystemSetup() {
+    // Run each system once to set up initial scene state (lights, etc.)
+    for (const system of this.systems) {
+      system.update(0); // Delta time 0 for setup
+    }
+  }
+
+  initialiseECSEventListeners(viewSystem) {
+    this.eventBus.subscribe("objects:single:create", (data) => {
       const entity = this.createObject(data);
       const mesh = entity.getComponent(ThreeMesh).mesh;
       const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
       scenes.forEach(scene => scene.add(mesh));
-      eventBus.emit("objects:count:changed", this.entities.size);
+      this.eventBus.emit("objects:count:changed", this.entities.size);
     });
-    eventBus.subscribe("objects:single:remove", (data) => {
-      this.removeObject(data);
+    this.eventBus.subscribe("objects:single:remove", (data) => {
+      this.orbitControls.forEach(controls => controls.enabled = false);
+      const success = this.removeObject(data);
+      this.orbitControls.forEach(controls => controls.enabled = true);
+
+      if (success) {
+        this.eventBus.emit("objects:count:changed", this.entities.size);
+      }
     });
     // Does this need to query ViewSystem to set by id?
-    eventBus.subscribe("view-collections:single:set", ({ viewCollection }) => {
+    this.eventBus.subscribe("view-collections:single:set", ({ viewCollection }) => {
       this.viewCollection = viewCollection;
     });
   }
@@ -115,9 +137,9 @@ class World {
   }
 
   createObject(data) {
-    // TODO: add code that does something depending on the value of generatedByOSC
     const { type, args } = data;
     let entity = this.createEntity().addComponent(new SceneAssignment([ "main" ]));
+
     switch (type) {
     case "cube":
       entity = this.handleCreateCube(entity, args);
@@ -138,30 +160,60 @@ class World {
     case "torus":
       entity = this.handleCreateTorus(entity, args);
       break;
+
+    default:
+      console.warn(`Unknown object type: ${type}`);
+      // Fall back to cube
+      entity = this.handleCreateCube(entity, args);
+      break;
     }
     return entity;
   }
 
   handleCreateCube(entity, args) {
-    return createCube(entity, args).addComponent(new OSCEmitter("/objects/single/update"))
+    return createCube(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
+  }
+
+  handleCreateSphere(entity, args) {
+    return createSphere(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
+  }
+
+  handleCreateCylinder(entity, args) {
+    return createCylinder(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
+  }
+
+  handleCreateCone(entity, args) {
+    return createCone(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
+  }
+
+  handleCreateTorus(entity, args) {
+    return createTorus(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
   }
 
   removeObject(data) {
     const { id } = data;
 
-    const objectData = this.entities.get(id);
-    if (!objectData) return false;
-
+    const objectData = Array.from(this.entities).find(e => e.id === id);
+    if (!objectData) {
+      return false;
+    };
     // Remove from scene
-    const mesh = objectData.getComponent(ThreeMesh);
+    const meshComp = objectData.getComponent(ThreeMesh);
     const sceneIds = objectData.getComponent(SceneAssignment)?.sceneIds || [];
-    this.eventBus.emit("scenes:multiple:objects:single:remove", { sceneIds, mesh });
+
+    this.eventBus.emit("scenes:multiple:objects:single:remove", { sceneIds, mesh: meshComp.mesh });
 
     // Clean up geometry and material if needed
-    objectData.mesh.geometry.dispose();
-
+    meshComp.mesh.geometry.dispose();
+    if (meshComp.mesh.material) {
+      if (Array.isArray(meshComp.mesh.material)) {
+        meshComp.mesh.material.forEach(material => material.dispose());
+      } else {
+        meshComp.mesh.material.dispose();
+      }
+    }
     // Remove from our tracking
-    // this.objects.delete(id);
+    this.removeEntity(objectData);
 
     // Send removal OSC message
     // if (this.oscManager) {
@@ -180,12 +232,21 @@ class World {
   }
 
   start() {
-    // This seems inefficient, to enable if they're already enabled first time around
-    this.orbitControls.forEach(controls => controls.enabled = true);
     this.renderer.setAnimationLoop(() => {
-      this.update(this.clock.getDelta());
+      this.orbitControls.forEach(controls => controls.update());
+      if (this.running) {
+        this.update(this.clock.getDelta());
+      }
       this.renderViewCollection(this.viewCollection);
     });
+  }
+
+  pause() {
+    this.running = false;
+  }
+
+  resume() {
+    this.running = true;
   }
 
   renderViewCollection(viewCollection) {
@@ -208,7 +269,8 @@ class World {
   }
 
   stop() {
-    this.orbitControls.forEach(controls => controls.enabled = false);
+    // this.orbitControls.forEach(controls => controls.enabled = false);
+    this.running = false;
     this.renderer.setAnimationLoop(null);
   }
 
@@ -223,7 +285,7 @@ class World {
         this.removeEntity(entity);
       }
     }
-    this.orbitControls.forEach(controls => controls.update());
+    // this.orbitControls.forEach(controls => controls.update());
     // Update all systems
     for (const system of this.systems) {
       system.update(deltaTime);

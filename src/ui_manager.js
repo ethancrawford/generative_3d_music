@@ -46,10 +46,10 @@ export class UIManager {
       worldButton.addEventListener("click", (event) => {
         const running = event.currentTarget.children[0].checked;
         if (running) {
-          this.app.world.start();
+          this.app.world.resume();
         }
         else {
-          this.app.world.stop();
+          this.app.world.pause();
         }
       })
     }

@@ -6,7 +6,7 @@ class SceneSystem extends System {
     this.eventBus = eventBus;
     this.sceneCollection = sceneCollection;
 
-    eventBus.subscribe("scenes:multiple:object:single:remove", ({ sceneIds, mesh }) => {
+    eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, mesh }) => {
       this.removeObjectFromScenes(mesh, sceneIds);
     });
   }
@@ -20,10 +20,11 @@ class SceneSystem extends System {
           scene.remove(mesh);
       }
     });
+    return true;
   }
 
   sceneById(sceneId) {
-    sceneCollection.get(sceneId)
+    return this.sceneCollection.get(sceneId)
   }
 }
 export { SceneSystem };
