@@ -10,8 +10,7 @@
     <div id="canvas-container">
         <div id="ui-overlay">
             <div class="ui-panel"
-                 data-controller="mode"
-                 data-mode-current-value="user">
+                 data-controller="mode">
                 <div class="mode-toggle">
                     <span>Mode:</span>
                     <button id="user-mode-btn"
@@ -26,40 +25,54 @@
             </div>
 
             <div class="ui-panel"
-                 data-controller="primitives"
-                 data-primitives-selected-value="cube">
+                 data-controller="tools">
+                <div class="tool-buttons">
+                    <span>Tools:</span>
+                    <button id="select-button"
+                            data-action="tools#selectSelect"
+                            data-tools-target="selectButton"
+                            class="toggle-button active">Select</button>
+                    <button id="cursor-button"
+                            data-action="tools#selectCursor"
+                            data-tools-target="cursorButton"
+                            class="toggle-button">Cursor</button>
+                </div>
+            </div>
+
+            <div class="ui-panel"
+                 data-controller="primitives">
                 <h3 style="margin-bottom: 10px;">Primitives</h3>
                 <div class="primitives-menu">
                     <div class="primitive-button"
-                         data-primitive="cube"
+                         data-primitive="0"
                          data-action="click->primitives#select"
                          data-primitives-target="button">
                       <div class="primitive-icon">⬛</div>
                       <div class="primitive-label">Cube</div>
                     </div>
                     <div class="primitive-button"
-                         data-primitive="sphere"
+                         data-primitive="1"
                          data-action="click->primitives#select"
                          data-primitives-target="button">
                       <div class="primitive-icon">⚫</div>
                       <div class="primitive-label">Sphere</div>
                     </div>
                     <div class="primitive-button"
-                         data-primitive="cylinder"
+                         data-primitive="2"
                          data-action="click->primitives#select"
                          data-primitives-target="button">
                       <div class="primitive-icon">⬜</div>
                       <div class="primitive-label">Cylinder</div>
                     </div>
                     <div class="primitive-button"
-                         data-primitive="cone"
+                         data-primitive="3"
                          data-action="click->primitives#select"
                          data-primitives-target="button">
                       <div class="primitive-icon">🔺</div>
                       <div class="primitive-label">Cone</div>
                     </div>
                     <div class="primitive-button"
-                         data-primitive="torus"
+                         data-primitive="4"
                          data-action="click->primitives#select"
                          data-primitives-target="button">
                       <div class="primitive-icon">⭕</div>
@@ -74,7 +87,9 @@
                 <div class="status-item">
                   <span>World:</span>
                   <label class="toggle-switch">
-                    <input type="checkbox"/>
+                    <input id="world-status" type="checkbox"
+                           data-action="status#toggleWorld"
+                           data-status-target="worldStatus" />
                     <span class="slider"></span>
                   </label>
                 </div>

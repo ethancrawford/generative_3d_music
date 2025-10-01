@@ -6,9 +6,9 @@ export class UIManager {
 
     initializeUI() {
         // this.setupModeToggle();
-        this.setupWorldButton();
+        // this.setupWorldButton();
         // this.setupPrimitiveSelection();
-        this.updateAllDisplays();
+        // this.updateAllDisplays();
     }
 
     // setupModeToggle() {
@@ -41,18 +41,18 @@ export class UIManager {
     //     this.updatePrimitiveButtons();
     // }
 
-    setupWorldButton() {
-      const worldButton = document.querySelector('.toggle-switch');
-      worldButton.addEventListener("click", (event) => {
-        const running = event.currentTarget.children[0].checked;
-        if (running) {
-          this.app.world.resume();
-        }
-        else {
-          this.app.world.pause();
-        }
-      })
-    }
+    // setupWorldButton() {
+    //   const worldButton = document.querySelector('.toggle-switch');
+    //   worldButton.addEventListener("click", (event) => {
+    //     const running = event.currentTarget.children[0].checked;
+    //     if (running) {
+    //       this.app.world.resume();
+    //     }
+    //     else {
+    //       this.app.world.pause();
+    //     }
+    //   })
+    // }
 
     // updateModeButtons() {
     //     const userBtn = document.getElementById('user-mode-btn');

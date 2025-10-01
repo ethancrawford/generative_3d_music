@@ -17,14 +17,16 @@ import { Entity } from "./ecs/core/entity.js";
 import { OSCEmitter } from "./ecs/components/osc_emitter.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
 import { infiniteGrid } from "./factories/grid.js";
+import { TOOLS, PRIMITIVES } from "./state_store.js";
 
 const log = debug("app:world");
 log.log = console.log.bind(console);
 
 class World {
-  constructor(container, sceneCollection, cameraCollection, viewCollection, eventBus) {
+  constructor(container, stateStore, sceneCollection, cameraCollection, viewCollection, eventBus) {
     this.entities = new Set();
     this.systems = new Set();
+    this.stateStore = stateStore;
     this.eventBus = eventBus;
     this.renderer = createRenderer();
     this.sceneCollection = sceneCollection;
@@ -32,7 +34,6 @@ class World {
     this.viewCollection = viewCollection;
     this.clock = new Clock();
     this.orbitControls = [];
-    this.running = false;
     container.append(this.renderer.domElement);
     //const resizer = new Resizer(container, this.camera, this.renderer);
   }
@@ -58,12 +59,21 @@ class World {
   }
 
   initialiseECSEventListeners(viewSystem) {
-    this.eventBus.subscribe("objects:single:create", (data) => {
-      const entity = this.createObject(data);
-      const mesh = entity.getComponent(ThreeMesh).mesh;
-      const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
-      scenes.forEach(scene => scene.add(mesh));
-      this.eventBus.emit("objects:count:changed", this.entities.size);
+    this.eventBus.subscribe("viewport:click", (clickData) => {
+      if (this.stateStore.get("currentTool") == TOOLS.SELECT) {
+        // TODO: figure out desired HCI mode for adding objects - button group on screen,
+        // but also keyboard button? (eg 'A' for add?)
+        const createData = {
+          type: this.stateStore.get("selectedPrimitive"),
+          args: { position: clickData.groundPosition, generatedByOSC: false }
+
+        };
+        const entity = this.createObject(createData);
+        const mesh = entity.getComponent(ThreeMesh).mesh;
+        const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
+        scenes.forEach(scene => scene.add(mesh));
+        this.eventBus.emit("objects:count:changed", this.entities.size);
+      }
     });
     this.eventBus.subscribe("objects:single:remove", (data) => {
       this.orbitControls.forEach(controls => controls.enabled = false);
@@ -141,23 +151,23 @@ class World {
     let entity = this.createEntity().addComponent(new SceneAssignment([ "main" ]));
 
     switch (type) {
-    case "cube":
+    case PRIMITIVES.CUBE:
       entity = this.handleCreateCube(entity, args);
       break;
 
-    case "sphere":
+    case PRIMITIVES.SPHERE:
       entity = this.handleCreateSphere(entity, args);
       break;
 
-    case "cylinder":
+    case PRIMITIVES.CYLINDER:
       entity = this.handleCreateCylinder(entity, args);
       break;
 
-    case "cone":
+    case PRIMITIVES.CONE:
       entity = this.handleCreateCone(entity, args);
       break;
 
-    case "torus":
+    case PRIMITIVES.TORUS:
       entity = this.handleCreateTorus(entity, args);
       break;
 
@@ -234,20 +244,20 @@ class World {
   start() {
     this.renderer.setAnimationLoop(() => {
       this.orbitControls.forEach(controls => controls.update());
-      if (this.running) {
+      if (this.stateStore.get("worldRunning")) {
         this.update(this.clock.getDelta());
       }
       this.renderViewCollection(this.viewCollection);
     });
   }
 
-  pause() {
-    this.running = false;
-  }
+  // pause() {
+  //   this.stateStore.set("worldRunning", false);
+  // }
 
-  resume() {
-    this.running = true;
-  }
+  // resume() {
+  //   this.running = true;
+  // }
 
   renderViewCollection(viewCollection) {
     const viewCollectionComp = viewCollection.getComponent(ViewCollection);
@@ -268,11 +278,11 @@ class World {
     this.renderer.setScissorTest(false);
   }
 
-  stop() {
-    // this.orbitControls.forEach(controls => controls.enabled = false);
-    this.running = false;
-    this.renderer.setAnimationLoop(null);
-  }
+  // stop() {
+  //   // this.orbitControls.forEach(controls => controls.enabled = false);
+  //   this.running = false;
+  //   this.renderer.setAnimationLoop(null);
+  // }
 
   update(deltaTime) {
     const now = Date.now();

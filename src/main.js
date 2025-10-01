@@ -7,6 +7,7 @@ import { application } from "./stimulus_application.js";
 import ModeController from "./controllers/mode_controller.js";
 import PrimitivesController from "./controllers/primitives_controller.js";
 import StatusController from "./controllers/status_controller.js";
+import ToolsController from "./controllers/tools_controller.js";
 
 import { Entity } from "./ecs/core/entity.js";
 import { World } from "./world.js";
@@ -40,6 +41,7 @@ import { createScene } from "./factories/scene.js";
 import { UIManager } from './ui_manager.js';
 import { ViewportClickHandler } from "./event_handlers/viewport_click_handler.js";
 import { ViewportRightClickHandler } from "./event_handlers/viewport_right_click_handler.js";
+import { StateStore } from './state_store.js';
 // import { ObjectManager } from './object_manager.js';
 
 
@@ -49,12 +51,13 @@ import { ViewportRightClickHandler } from "./event_handlers/viewport_right_click
 class App {
   constructor() {
     this.container = document.querySelector('#canvas-container');
+    this.stateStore = new StateStore();
     this.eventBus = new EventBus();
-    this.selectedPrimitive = 'cube';
+    // this.selectedPrimitive = "cube";
     window.app = this;
 
     const [sceneCollection, cameraCollection, mainViewCollection, viewCollections] = this.initialiseViewRelatedObjects();
-    this.world = new World(this.container, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
+    this.world = new World(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
 
     const [ambientLight, directionalLight, accentLight] = this.initialiseLights();
 
@@ -66,15 +69,23 @@ class App {
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
     this.world.addSystem(new OSCSystem(this.world, this.eventBus));
-    this.world.addSystem(new CursorSystem(this.world, viewSystem, sceneCollection, cameraCollection));
+    this.world.addSystem(new CursorSystem(this.world, this.stateStore, this.eventBus, viewSystem, sceneCollection, cameraCollection));
     // this.rulesManager = new RulesManager();
 
     this.initializeManagers();
     this.setupEventListeners(this.world.renderer.domElement, viewSystem, this.eventBus);
 
-    this.eventBus.subscribe('ui:primitive:select', (primitive) => {
-      this.selectedPrimitive = primitive;
-    });
+    // this.eventBus.subscribe('ui:primitive:select', (primitive) => {
+    //   this.selectedPrimitive = primitive;
+    // });
+
+    // this.eventBus.subscribe('ui:mode:select', (mode) => {
+    //   this.mode = mode;
+    // });
+
+    // this.eventBus.subscribe('ui:tool:select', (tool) => {
+    //   this.currentTool = tool;
+    // });
 
     // We can also set up ECS event listeners in the world now (we needed to wait until viewSystem was created).
     this.world.setup(viewSystem);
@@ -160,7 +171,7 @@ class App {
     this.oscSystem = new OSCSystem(this.world, this.eventBus);
 
     // Initialize UI management
-    this.uiManager = new UIManager(this);
+    // this.uiManager = new UIManager(this);
 
     // Connect managers
     // this.objectManager.setOSCManager(this.oscManager);
@@ -173,56 +184,11 @@ class App {
     // Canvas click events for object placement
     new ViewportClickHandler(canvas, viewSystem, eventBus);
     new ViewportRightClickHandler(canvas, viewSystem, eventBus, this.world);
-    // Right click for object removal
-    // this.sceneManager.canvas.addEventListener('contextmenu', (event) => {
-    //   event.preventDefault();
-    //   this.handleCanvasRightClick(event);
-    // });
-
     // Handle window resize
     // window.addEventListener('resize', () => {
     //   this.sceneManager.handleWindowResize();
     // });
   }
-
-  // handleCanvasClick(event) {
-  //   const rect = this.sceneManager.canvas.getBoundingClientRect();
-  //   const mouse = new THREE.Vector2(
-  //     ((event.clientX - rect.left) / rect.width) * 2 - 1,
-  //     -((event.clientY - rect.top) / rect.height) * 2 + 1
-  //   );
-
-  //   // Cast ray to find placement position
-  //   const raycaster = new THREE.Raycaster();
-  //   raycaster.setFromCamera(mouse, this.sceneManager.camera);
-
-  //   // Place object at a fixed distance from camera if no intersection
-  //   const direction = raycaster.ray.direction.clone();
-  //   const distance = 10;
-  //   const position = this.sceneManager.camera.position.clone()
-  //                        .add(direction.multiplyScalar(distance));
-
-  //   this.objectManager.createObject(this.selectedPrimitive, position);
-  // }
-
-  // handleCanvasRightClick(event) {
-  //   const rect = this.sceneManager.canvas.getBoundingClientRect();
-  //   const mouse = new THREE.Vector2(
-  //     ((event.clientX - rect.left) / rect.width) * 2 - 1,
-  //     -((event.clientY - rect.top) / rect.height) * 2 + 1
-  //   );
-
-  //   const raycaster = new THREE.Raycaster();
-  //   raycaster.setFromCamera(mouse, this.sceneManager.camera);
-
-  //   const objects = this.objectManager.getSelectableObjects();
-  //   const intersects = raycaster.intersectObjects(objects);
-
-  //   if (intersects.length > 0) {
-  //     const object = intersects[0].object;
-  //     this.objectManager.removeObject(object.userData.id);
-  //   }
-  // }
 }
 
 // Initialize the application when the DOM is loaded
@@ -231,6 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
   application.register("mode", ModeController);
   application.register("primitives", PrimitivesController);
   application.register("status", StatusController);
+  application.register("tools", ToolsController);
   // application.register("world", WorldController);
 });
 

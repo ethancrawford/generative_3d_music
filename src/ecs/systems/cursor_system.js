@@ -2,10 +2,13 @@ import { System } from "../core/system.js";
 import { Vector3, Raycaster, Vector2 } from "three";
 import { createCursor3D } from "../../factories/cursor_3d.js";
 import { createInfiniteAxisGuides } from "../../factories/infinite_axis_guides.js";
+import { MODES, TOOLS } from "../../state_store.js";
 
 class CursorSystem extends System {
-  constructor(world, viewSystem, sceneCollection, cameraCollection) {
+  constructor(world, stateStore, eventBus, viewSystem, sceneCollection, cameraCollection) {
     super(world);
+    this.stateStore = stateStore;
+    this.eventBus = eventBus;
     this.viewSystem = viewSystem;
     this.sceneCollection = sceneCollection;
     this.cameraCollection = cameraCollection;
@@ -23,7 +26,7 @@ class CursorSystem extends System {
       y: false,
       z: false
     };
-
+    this.show();
     this.setupEventListeners();
   }
 
@@ -32,11 +35,22 @@ class CursorSystem extends System {
   }
 
   setupEventListeners() {
+    this.stateStore.subscribe('axisConstraints', (constraints) => {
+      this.updateAxisConstraints(constraints);
+    });
+    this.stateStore.subscribe("mode", (mode) => {
+      mode == MODES.USER ? this.show() : this.hide();
+    });
+    this.eventBus.subscribe('viewport:click', (clickData) => {
+      if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
+        this.cursorPosition.copy(clickData.worldPosition10);
+        this.updateCursorPosition(this.cursorPosition);
+      }
+    });
     // Listen for mouse movement to update cursor position
-    window.addEventListener('mousemove', (event) => this.onMouseMove(event));
+    // window.addEventListener('mousemove', (event) => this.onMouseMove(event));
 
     // Listen for key presses to toggle axis guides
-    window.addEventListener('keydown', (event) => this.onKeyDown(event));
     window.addEventListener('keyup', (event) => this.onKeyUp(event));
   }
 
@@ -52,14 +66,10 @@ class CursorSystem extends System {
     this.updateCursorPosition();
   }
 
-  onKeyDown(event) {
-    // Show cursor when holding Shift
-    if (event.key === 'Shift' && !this.isVisible) {
-      this.show();
-    }
-
-    // Toggle individual axes with X, Y, Z keys (while Shift is held)
-    if (this.isVisible) {
+  onKeyUp(event) {
+    // Toggle individual axes with X, Y, Z keys
+    if (this.stateStore.get("mode") == MODES.USER &&
+        this.stateStore.get("currentTool") == TOOLS.CURSOR) {
       switch(event.key.toLowerCase()) {
         case 'x':
           this.toggleAxis('x');
@@ -74,18 +84,18 @@ class CursorSystem extends System {
     }
   }
 
-  onKeyUp(event) {
-    // Hide cursor and all axis guides when releasing Shift
-    if (event.key === 'Shift' && this.isVisible) {
-      this.hide();
-    }
-  }
-
   toggleAxis(axisName) {
     this.axisVisibility[axisName] = !this.axisVisibility[axisName];
     this.updateAxisVisibility();
 
     console.log(`${axisName.toUpperCase()}-axis guide: ${this.axisVisibility[axisName] ? 'ON' : 'OFF'}`);
+  }
+
+  updateAxisConstraints(constraints) {
+    this.axisVisibility = constraints;
+    // TODO: I'm not 100% sure whether cursor system needs an internal axis visibility reference.
+    // Can it work just using the stateStore?
+    this.updateAxisVisibility();
   }
 
   setAxisVisibility(x = false, y = false, z = false) {
@@ -119,12 +129,13 @@ class CursorSystem extends System {
     }
 
     this.cursor3D.visible = true;
-    this.axisGuides.visible = true;
 
     // Apply current axis visibility settings
     this.updateAxisVisibility();
 
     this.updateCursorPosition();
+    this.axisGuides.position.copy(this.cursorPosition);
+    this.axisGuides.visible = true;
   }
 
   hide() {
@@ -141,48 +152,44 @@ class CursorSystem extends System {
     this.axisVisibility = { x: false, y: false, z: false };
   }
 
-  updateCursorPosition() {
+  updateCursorPosition(initialPosition) {
     // Get active camera (assuming single view for now)
     const camera = this.cameraCollection.get("main");
     if (!camera) return;
 
-    // Cast ray to find 3D position
-    this.raycaster.setFromCamera(this.mouse, camera);
+    // // Cast ray to find 3D position
+    // this.raycaster.setFromCamera(this.mouse, camera);
 
-    // Place cursor at fixed distance from camera (you could raycast against a plane instead)
-    const direction = this.raycaster.ray.direction.clone();
-    const distance = 10;
-    this.cursorPosition.copy(camera.position).add(direction.multiplyScalar(distance));
+    // // Place cursor at fixed distance from camera (you could raycast against a plane instead)
+    // const direction = this.raycaster.ray.direction.clone();
+    // const distance = 10;
+    // this.cursorPosition.copy(camera.position).add(direction.multiplyScalar(distance));
 
     // Update cursor position
     if (this.cursor3D) {
       this.cursor3D.position.copy(this.cursorPosition);
+      this.axisGuides.position.copy(this.cursorPosition);
 
       // Make cursor face camera
       this.cursor3D.lookAt(camera.position);
     }
-
-    // Update axis guides shader uniforms
-    if (this.axisGuides) {
-      this.axisGuides.children.forEach(plane => {
-        if (plane.material.uniforms) {
-          plane.material.uniforms.viewPosition.value.copy(camera.position);
-          plane.material.uniforms.cursorPosition.value.copy(this.cursorPosition);
-        }
-      });
-    }
   }
 
   update(deltaTime) {
-    if (this.isVisible && this.cursor3D) {
-      // Animate cursor (subtle pulse)
-      const time = Date.now() * 0.003;
-      const scale = 1.0 + Math.sin(time) * 0.1;
-      this.cursor3D.scale.setScalar(scale);
+    const mode = this.stateStore.get("mode");
+    if (mode != MODES.USER) {
+      return;
+    } else {
+      if (this.cursor3D) {
+        // Animate cursor (subtle pulse)
+        const time = Date.now() * 0.003;
+        const scale = 1.0 + Math.sin(time) * 0.1;
+        this.cursor3D.scale.setScalar(scale);
 
-      // Update axis guides if they're visible
-      if (this.axisGuides && this.axisGuides.visible) {
-        this.updateCursorPosition();
+        // Update axis guides if they're visible
+        if (this.axisGuides && this.axisGuides.visible) {
+          this.updateCursorPosition();
+        }
       }
     }
   }

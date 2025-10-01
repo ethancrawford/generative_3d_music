@@ -1,11 +1,15 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["objectCount", "messageCount", "oscStatus"]
+  static targets = ["worldStatus", "objectCount", "messageCount", "oscStatus"]
   static values = {
+    worldRunning: { type: Boolean, default: false },
     objectCount: Number,
     messageCount: Number,
     oscConnected: Boolean
+  }
+  initialize() {
+    this.stateStore = window.app.stateStore;
   }
 
   connect() {
@@ -22,6 +26,18 @@ export default class extends Controller {
     this.eventBus.subscribe("osc:status:changed", (connected) => {
       this.oscConnectedValue = connected;
     });
+  }
+
+  toggleWorld() {
+    this.worldRunningValue = !this.worldRunningValue
+  }
+
+  worldStatusTargetConnected() {
+    this.worldStatusTarget.checked = this.worldRunningValue;
+  }
+
+  worldRunningValueChanged() {
+    this.stateStore.set("worldRunning", this.worldRunningValue);
   }
 
   objectCountValueChanged() {

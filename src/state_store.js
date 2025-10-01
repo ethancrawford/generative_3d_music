@@ -1,0 +1,83 @@
+const MODES = {
+  USER: 0,
+  GENERATIVE: 1
+};
+
+const PRIMITIVES = {
+  CUBE: 0,
+  SPHERE: 1,
+  CYLINDER: 2,
+  CONE: 3,
+  TORUS: 4
+};
+
+const TOOLS = {
+  SELECT: 0,
+  CURSOR: 1
+};
+
+class StateStore {
+  constructor() {
+    this.state = {
+      worldRunning: false,
+      mode: MODES.USER,
+      selectedPrimitive: PRIMITIVES.CUBE,
+      currentTool: TOOLS.SELECT, // 'place', 'delete', 'move', etc.
+      axisConstraints: {
+        x: false,
+        y: false,
+        z: false
+      },
+      snap: false
+    };
+
+    // Optional: subscribers for reactive updates
+    this.subscribers = new Map();
+  }
+
+  get(key) {
+    return this.state[key];
+  }
+
+  set(key, value) {
+    const oldValue = this.state[key];
+    this.state[key] = value;
+
+    // Notify subscribers only if value changed
+    if (this.subscribers.has(key) && oldValue !== value) {
+      this.subscribers.get(key).forEach(callback => callback(value, oldValue));
+    }
+  }
+
+  // Subscribe to specific state changes
+  subscribe(key, callback) {
+    if (!this.subscribers.has(key)) {
+      this.subscribers.set(key, new Set());
+    }
+    this.subscribers.get(key).add(callback);
+
+    return () => this.subscribers.get(key).delete(callback);
+  }
+
+  // Batch updates for related state changes
+  batch(updates) {
+    const changes = [];
+
+    for (const [key, value] of Object.entries(updates)) {
+      const oldValue = this.state[key];
+      if (oldValue !== value) {
+        this.state[key] = value;
+        changes.push([key, value, oldValue]);
+      }
+    }
+
+    // Notify all subscribers after batch is complete
+    changes.forEach(([key, newVal, oldVal]) => {
+      if (this.subscribers.has(key)) {
+        this.subscribers.get(key).forEach(cb => cb(newVal, oldVal));
+      }
+    });
+  }
+}
+
+export { MODES, PRIMITIVES, TOOLS, StateStore };

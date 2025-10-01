@@ -1,4 +1,4 @@
-import { Raycaster, Vector2 } from "three";
+import { Raycaster, Plane, Vector3, Vector2 } from "three";
 
 class ViewportClickHandler {
   constructor(canvas, viewSystem, eventBus) {
@@ -18,8 +18,49 @@ class ViewportClickHandler {
 
     const clickedViewComponent = this.viewSystem.getViewComponentFromMouseClick(x, y);
     if (clickedViewComponent) {
-      this.placeObjectInView(clickedViewComponent, x, y);
+      const normalizedX = ((x - clickedViewComponent.viewport.x) / clickedViewComponent.viewport.width) * 2 - 1;
+      const normalizedY = -((y - clickedViewComponent.viewport.y) / clickedViewComponent.viewport.height) * 2 + 1;
+      const projectionData = this.computeProjections(clickedViewComponent, normalizedX, normalizedY);
+      this.eventBus.emit("viewport:click", {
+        viewComponent: clickedViewComponent,
+        screenX: x,
+        screenY: y,
+        normalizedX,
+        normalizedY,
+        originalEvent: event,
+        ...projectionData
+      });
+      // this.placeObjectInView(clickedViewComponent, x, y);
     }
+  }
+
+  computeProjections(viewComponent, normalizedX, normalizedY) {
+    const camera = this.viewSystem.getCameraFromViewComponent(viewComponent);
+    this.raycaster.setFromCamera(new Vector2(normalizedX, normalizedY), camera);
+
+    // Common projection distances
+    const ray = this.raycaster.ray.clone();
+    const direction = ray.direction.clone();
+
+    return {
+      ray,
+      camera,
+      worldPosition10: camera.position.clone().add(direction.clone().multiplyScalar(10)),
+      // Ground plane intersection (Y=0)
+      groundPosition: this.intersectGroundPlane(ray),
+
+      // Helper function for custom distances
+      getWorldPositionAtDistance: (distance) => {
+        return camera.position.clone().add(direction.clone().multiplyScalar(distance));
+      }
+    };
+  }
+
+  intersectGroundPlane(ray) {
+    const groundPlane = new Plane(new Vector3(0, 1, 0), 0);
+    const intersectPoint = new Vector3();
+    ray.intersectPlane(groundPlane, intersectPoint);
+    return intersectPoint;
   }
 
   placeObjectInView(viewComponent, clickX, clickY) {

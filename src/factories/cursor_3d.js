@@ -5,7 +5,7 @@ function createCursor3D() {
   const cursorGroup = new Group();
 
   // Central ring indicator
-  const ringGeometry = new RingGeometry(0.8, 1.0, 16);
+  const ringGeometry = new RingGeometry(0.2, 0.3, 16);
   const ringMaterial = new MeshBasicMaterial({
     color: 0x00ff88,
     transparent: true,
@@ -16,7 +16,7 @@ function createCursor3D() {
   cursorGroup.add(ring);
 
   // Smaller center dot
-  const centerGeometry = new RingGeometry(0, 0.2, 8);
+  const centerGeometry = new RingGeometry(0, 0.05, 8);
   const centerMaterial = new MeshBasicMaterial({
     color: 0x00ff88,
     transparent: true,
@@ -27,7 +27,7 @@ function createCursor3D() {
 
   // Cross-hair lines (short local indicators)
   const lineGeometry = new BufferGeometry().setFromPoints([
-    new Vector3(-1.5, 0, 0), new Vector3(1.5, 0, 0)
+    new Vector3(-0.5, 0, 0), new Vector3(0.5, 0, 0)
   ]);
   const lineMaterial = new LineBasicMaterial({
     color: 0x00ff88,
@@ -38,7 +38,7 @@ function createCursor3D() {
   const horizontalLine = new Line(lineGeometry, lineMaterial);
   const verticalLine = new Line(
     new BufferGeometry().setFromPoints([
-      new Vector3(0, -1.5, 0), new Vector3(0, 1.5, 0)
+      new Vector3(0, -0.5, 0), new Vector3(0, 0.5, 0)
     ]),
     lineMaterial
   );

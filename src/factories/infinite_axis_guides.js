@@ -1,4 +1,4 @@
-import { ShaderMaterial, PlaneGeometry, Mesh, DoubleSide, Group, Vector3 } from "three";
+import { ShaderMaterial, BufferGeometry, Line, Color, Group, Vector3 } from "three";
 
 const axisVertexShader = `
   varying vec3 worldPosition;
@@ -14,93 +14,53 @@ const axisVertexShader = `
 `;
 
 const axisFragmentShader = `
-  uniform vec3 viewPosition;
-  uniform vec3 cursorPosition;
-  uniform float lineWidth;
-  uniform float fadeDistance;
-  uniform vec3 axisColor;
-  uniform int axisDirection; // 0=X, 1=Y, 2=Z
-
-  varying vec3 worldPosition;
-  varying vec3 vNormal;
+  uniform vec3 color;
+  uniform float opacity;
 
   void main() {
-    // Calculate distance from cursor along the axis
-    vec3 toCursor = worldPosition - cursorPosition;
-
-    float axisDistance;
-    if (axisDirection == 0) { // X axis
-      axisDistance = abs(toCursor.y) + abs(toCursor.z);
-    } else if (axisDirection == 1) { // Y axis
-      axisDistance = abs(toCursor.x) + abs(toCursor.z);
-    } else { // Z axis
-      axisDistance = abs(toCursor.x) + abs(toCursor.y);
-    }
-
-    // Create line effect
-    float lineAlpha = 1.0 - smoothstep(0.0, lineWidth, axisDistance);
-
-    // Fade with distance from cursor
-    float distanceFromCursor = length(toCursor);
-    float fadeAlpha = 1.0 - smoothstep(fadeDistance * 0.5, fadeDistance, distanceFromCursor);
-
-    // Fade with distance from camera for performance
-    float camDistance = length(worldPosition - viewPosition);
-    float camFadeAlpha = 1.0 - smoothstep(50.0, 100.0, camDistance);
-
-    float finalAlpha = lineAlpha * fadeAlpha * camFadeAlpha;
-
-    if (finalAlpha < 0.01) discard;
-
-    gl_FragColor = vec4(axisColor, finalAlpha * 0.6);
+      gl_FragColor = vec4(color, opacity);
   }
 `;
 
+function createAxisLine(direction, color) {
+    const points = [];
+    const range = 1000;
+
+    if (direction === 'x') {
+        points.push(new Vector3(-range, 0, 0));
+        points.push(new Vector3(range, 0, 0));
+    } else if (direction === 'y') {
+        points.push(new Vector3(0, -range, 0));
+        points.push(new Vector3(0, range, 0));
+    } else if (direction === 'z') {
+        points.push(new Vector3(0, 0, -range));
+        points.push(new Vector3(0, 0, range));
+    }
+
+    const geometry = new BufferGeometry().setFromPoints(points);
+    const material = new ShaderMaterial({
+        vertexShader: axisVertexShader,
+        fragmentShader: axisFragmentShader,
+        uniforms: {
+            color: { value: new Color(color) },
+            opacity: { value: 0.8 }
+        },
+        transparent: true,
+        depthTest: false
+    });
+
+    return new Line(geometry, material);
+}
+
 function createInfiniteAxisGuides() {
+  const axisX = createAxisLine('x', 0xff4444); // Red
+  const axisY = createAxisLine('y', 0x44ff44); // Green
+  const axisZ = createAxisLine('z', 0x4444ff); // Blue
+
   const axisGroup = new Group();
-
-  // Create large planes for each axis
-  const planeSize = 200; // Large enough to appear infinite
-  const planeGeometry = new PlaneGeometry(planeSize, planeSize);
-
-  // X-axis guide (YZ plane)
-  const xAxisMaterial = new ShaderMaterial({
-    vertexShader: axisVertexShader,
-    fragmentShader: axisFragmentShader,
-    uniforms: {
-      viewPosition: { value: new Vector3() },
-      cursorPosition: { value: new Vector3() },
-      lineWidth: { value: 0.5 },
-      fadeDistance: { value: 20.0 },
-      axisColor: { value: new Vector3(1.0, 0.2, 0.2) }, // Red
-      axisDirection: { value: 0 }
-    },
-    transparent: true,
-    side: DoubleSide,
-    depthWrite: false
-  });
-
-  const xAxisPlane = new Mesh(planeGeometry, xAxisMaterial);
-  xAxisPlane.rotation.y = Math.PI / 2; // Rotate to YZ plane
-  axisGroup.add(xAxisPlane);
-
-  // Y-axis guide (XZ plane)
-  const yAxisMaterial = xAxisMaterial.clone();
-  yAxisMaterial.uniforms.axisColor.value = new Vector3(0.2, 1.0, 0.2); // Green
-  yAxisMaterial.uniforms.axisDirection.value = 1;
-
-  const yAxisPlane = new Mesh(planeGeometry, yAxisMaterial);
-  // Already in XZ plane
-  axisGroup.add(yAxisPlane);
-
-  // Z-axis guide (XY plane)
-  const zAxisMaterial = xAxisMaterial.clone();
-  zAxisMaterial.uniforms.axisColor.value = new Vector3(0.2, 0.2, 1.0); // Blue
-  zAxisMaterial.uniforms.axisDirection.value = 2;
-
-  const zAxisPlane = new Mesh(planeGeometry, zAxisMaterial);
-  zAxisPlane.rotation.x = Math.PI / 2; // Rotate to XY plane
-  axisGroup.add(zAxisPlane);
+  axisGroup.add(axisX);
+  axisGroup.add(axisY);
+  axisGroup.add(axisZ);
 
   axisGroup.userData.isAxisGuides = true;
   axisGroup.visible = false; // Hidden by default
