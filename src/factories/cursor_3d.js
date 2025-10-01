@@ -10,7 +10,8 @@ function createCursor3D() {
     color: 0x00ff88,
     transparent: true,
     opacity: 0.8,
-    side: DoubleSide
+    side: DoubleSide,
+    depthTest: false
   });
   const ring = new Mesh(ringGeometry, ringMaterial);
   cursorGroup.add(ring);
@@ -20,7 +21,8 @@ function createCursor3D() {
   const centerMaterial = new MeshBasicMaterial({
     color: 0x00ff88,
     transparent: true,
-    opacity: 1.0
+    opacity: 1.0,
+    depthTest: false
   });
   const center = new Mesh(centerGeometry, centerMaterial);
   cursorGroup.add(center);
@@ -32,7 +34,8 @@ function createCursor3D() {
   const lineMaterial = new LineBasicMaterial({
     color: 0x00ff88,
     transparent: true,
-    opacity: 0.6
+    opacity: 0.6,
+    depthTest: false
   });
 
   const horizontalLine = new Line(lineGeometry, lineMaterial);
