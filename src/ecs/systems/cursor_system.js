@@ -45,6 +45,7 @@ class CursorSystem extends System {
       if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
         this.cursorPosition.copy(clickData.worldPosition10);
         this.updateCursorPosition(this.cursorPosition);
+        this.stateStore.set("cursorPosition", this.cursorPosition);
       }
     });
     // Listen for mouse movement to update cursor position

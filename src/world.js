@@ -59,21 +59,12 @@ class World {
   }
 
   initialiseECSEventListeners(viewSystem) {
-    this.eventBus.subscribe("viewport:click", (clickData) => {
-      if (this.stateStore.get("currentTool") == TOOLS.SELECT) {
-        // TODO: figure out desired HCI mode for adding objects - button group on screen,
-        // but also keyboard button? (eg 'A' for add?)
-        const createData = {
-          type: this.stateStore.get("selectedPrimitive"),
-          args: { position: clickData.groundPosition, generatedByOSC: false }
-
-        };
+    this.eventBus.subscribe("objects:single:create", (createData) => {
         const entity = this.createObject(createData);
         const mesh = entity.getComponent(ThreeMesh).mesh;
         const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
         scenes.forEach(scene => scene.add(mesh));
         this.eventBus.emit("objects:count:changed", this.entities.size);
-      }
     });
     this.eventBus.subscribe("objects:single:remove", (data) => {
       this.orbitControls.forEach(controls => controls.enabled = false);

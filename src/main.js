@@ -38,10 +38,12 @@ import { createCamera } from "./factories/camera.js";
 import { createScene } from "./factories/scene.js";
 // import { OSCManager } from './osc_manager.js';
 // import { SceneManager } from './scene_manager.js';
-import { UIManager } from './ui_manager.js';
+// import { UIManager } from './ui_manager.js';
 import { ViewportClickHandler } from "./event_handlers/viewport_click_handler.js";
 import { ViewportRightClickHandler } from "./event_handlers/viewport_right_click_handler.js";
+import { ViewportKeyHandler } from "./event_handlers/viewport_key_handler.js";
 import { StateStore } from './state_store.js';
+import { UserObjectPlacement } from "./user_object_placement.js";
 // import { ObjectManager } from './object_manager.js';
 
 
@@ -53,10 +55,11 @@ class App {
     this.container = document.querySelector('#canvas-container');
     this.stateStore = new StateStore();
     this.eventBus = new EventBus();
-    // this.selectedPrimitive = "cube";
     window.app = this;
 
     const [sceneCollection, cameraCollection, mainViewCollection, viewCollections] = this.initialiseViewRelatedObjects();
+    this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
+
     this.world = new World(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
 
     const [ambientLight, directionalLight, accentLight] = this.initialiseLights();
@@ -74,18 +77,6 @@ class App {
 
     this.initializeManagers();
     this.setupEventListeners(this.world.renderer.domElement, viewSystem, this.eventBus);
-
-    // this.eventBus.subscribe('ui:primitive:select', (primitive) => {
-    //   this.selectedPrimitive = primitive;
-    // });
-
-    // this.eventBus.subscribe('ui:mode:select', (mode) => {
-    //   this.mode = mode;
-    // });
-
-    // this.eventBus.subscribe('ui:tool:select', (tool) => {
-    //   this.currentTool = tool;
-    // });
 
     // We can also set up ECS event listeners in the world now (we needed to wait until viewSystem was created).
     this.world.setup(viewSystem);
@@ -184,6 +175,7 @@ class App {
     // Canvas click events for object placement
     new ViewportClickHandler(canvas, viewSystem, eventBus);
     new ViewportRightClickHandler(canvas, viewSystem, eventBus, this.world);
+    new ViewportKeyHandler(eventBus);
     // Handle window resize
     // window.addEventListener('resize', () => {
     //   this.sceneManager.handleWindowResize();

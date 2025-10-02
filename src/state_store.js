@@ -13,7 +13,8 @@ const PRIMITIVES = {
 
 const TOOLS = {
   SELECT: 0,
-  CURSOR: 1
+  CURSOR: 1,
+  OBJECT_PLACEMENT_PREVIEW: 2
 };
 
 class StateStore {
@@ -23,6 +24,7 @@ class StateStore {
       mode: MODES.USER,
       selectedPrimitive: PRIMITIVES.CUBE,
       currentTool: TOOLS.SELECT, // 'place', 'delete', 'move', etc.
+      cursorPosition: { x: 0, y: 0, z: 0 },
       axisConstraints: {
         x: false,
         y: false,
