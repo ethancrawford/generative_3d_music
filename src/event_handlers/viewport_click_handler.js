@@ -65,6 +65,21 @@ class ViewportClickHandler {
 
     if (!this.isDragging && (deltaX > this.dragThreshold || deltaY > this.dragThreshold)) {
       this.isDragging = true;
+
+      // Emit drag start event
+      const rect = this.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+
+      if (targetViewComponent) {
+        this.eventBus.emit("mouse:drag:start", {
+          viewComponent: targetViewComponent,
+          screenX: x,
+          screenY: y,
+          originalEvent: event
+        });
+      }
     }
 
     if (this.isDragging) {
@@ -76,6 +91,23 @@ class ViewportClickHandler {
     // If we released without dragging, it's a click
     if (this.dragStarted && !this.isDragging) {
       // this.handleClick(event);
+    }
+
+    // Emit drag end event if we were dragging
+    if (this.isDragging) {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+
+      if (targetViewComponent) {
+        this.eventBus.emit("mouse:drag:end", {
+          viewComponent: targetViewComponent,
+          screenX: x,
+          screenY: y,
+          originalEvent: event
+        });
+      }
     }
 
     this.isDragging = false;

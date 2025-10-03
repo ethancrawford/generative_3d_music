@@ -15,6 +15,8 @@ class CursorSystem extends System {
     this.raycaster = new Raycaster();
     this.mouse = new Vector2();
     this.cursorPosition = new Vector3();
+    this.dragStartPosition = new Vector3();
+    this.isDragging = false;
     this.isVisible = false;
 
     this.cursor3D = null;
@@ -36,10 +38,31 @@ class CursorSystem extends System {
 
   handleCursorMove(mouseData) {
     if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
-      this.cursorPosition.copy(mouseData.worldPosition10);
+      if (this.axisVisibility.x || this.axisVisibility.y || this.axisVisibility.z) {
+        this.cursorPosition.copy(this.applyAxisConstraints(this.dragStartPosition, mouseData.worldPosition10));
+      } else {
+        this.cursorPosition.copy(mouseData.worldPosition10);
+      }
       this.updateCursorPosition(this.cursorPosition);
       this.stateStore.set("cursorPosition", this.cursorPosition);
     }
+  }
+
+  applyAxisConstraints(startPosition, targetPosition) {
+    const constrainedPosition = startPosition.clone();
+
+    // Only allow movement along active axes
+    if (this.axisVisibility.x) {
+      constrainedPosition.x = targetPosition.x; // Free on X
+    }
+    if (this.axisVisibility.y) {
+      constrainedPosition.y = targetPosition.y; // Free on Y
+    }
+    if (this.axisVisibility.z) {
+      constrainedPosition.z = targetPosition.z; // Free on Z
+    }
+
+    return constrainedPosition;
   }
 
   setupEventListeners() {
@@ -50,34 +73,28 @@ class CursorSystem extends System {
       mode == MODES.USER ? this.show() : this.hide();
     });
     this.eventBus.subscribe('mouse:down', (mouseData) => {
+      this.dragStartPosition.copy(mouseData.worldPosition10);
+      this.axisGuides.position.copy(mouseData.worldPosition10);
       this.handleCursorMove(mouseData);
     });
     this.eventBus.subscribe("mouse:drag", (mouseData) => {
+      this.isDragging = true;
       this.handleCursorMove(mouseData);
     });
-    // Listen for mouse movement to update cursor position
-    // window.addEventListener('mousemove', (event) => this.onMouseMove(event));
-
-    // Listen for key presses to toggle axis guides
-    window.addEventListener('keyup', (event) => this.onKeyUp(event));
+    this.eventBus.subscribe("mouse:drag:end", (_mouseData) => {
+      this.isDragging = false;
+      this.setAxisVisibility(false, false, false);
+    });
+    this.eventBus.subscribe("window:keydown", ({event}) => {
+      this.onKeyDown(event)
+    });
   }
 
-  // onMouseMove(event) {
-  //   if (!this.isVisible) return;
-
-  //   const canvas = this.world.renderer.domElement;
-  //   const rect = canvas.getBoundingClientRect();
-
-  //   this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  //   this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-  //   this.updateCursorPosition();
-  // }
-
-  onKeyUp(event) {
+  onKeyDown(event) {
     // Toggle individual axes with X, Y, Z keys
     if (this.stateStore.get("mode") == MODES.USER &&
-        this.stateStore.get("currentTool") == TOOLS.CURSOR) {
+        this.stateStore.get("currentTool") == TOOLS.CURSOR &&
+        this.isDragging) {
       switch(event.key.toLowerCase()) {
         case 'x':
           this.toggleAxis('x');
@@ -93,7 +110,15 @@ class CursorSystem extends System {
   }
 
   toggleAxis(axisName) {
-    this.axisVisibility[axisName] = !this.axisVisibility[axisName];
+    const wasActive = this.axisVisibility[axisName];
+
+    this.axisVisibility.x = false;
+    this.axisVisibility.y = false;
+    this.axisVisibility.z = false;
+
+    if(!wasActive) {
+      this.axisVisibility[axisName] = true;
+    }
     this.updateAxisVisibility();
 
     console.log(`${axisName.toUpperCase()}-axis guide: ${this.axisVisibility[axisName] ? 'ON' : 'OFF'}`);
@@ -176,7 +201,6 @@ class CursorSystem extends System {
     // Update cursor position
     if (this.cursor3D) {
       this.cursor3D.position.copy(this.cursorPosition);
-      this.axisGuides.position.copy(this.cursorPosition);
 
       // Make cursor face camera
       this.cursor3D.lookAt(camera.position);
