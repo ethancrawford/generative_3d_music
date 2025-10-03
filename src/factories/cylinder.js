@@ -1,4 +1,4 @@
-import { Mesh, CylinderGeometry, MeshLambertMaterial } from "three";
+import { Mesh, CylinderGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 
@@ -22,4 +22,11 @@ function createMaterial(materialArgs) {
   return material;
 }
 
-export { createCylinder };
+function cylinderSnapPointDefinitions() {
+  return [
+    { pos: new Vector3(0, 1, 0), normal: new Vector3(0, 1, 0), type: "circular" },
+    { pos: new Vector3(0, -1, 0), normal: new Vector3(0, -1, 0), type: "circular" },
+  ]
+}
+
+export { createCylinder, cylinderSnapPointDefinitions };

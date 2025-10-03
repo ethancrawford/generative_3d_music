@@ -22,4 +22,8 @@ function createMaterial(materialArgs) {
   return material;
 }
 
-export { createSphere };
+function sphereSnapPointDefinitions() {
+  return [];
+}
+
+export { createSphere, sphereSnapPointDefinitions };

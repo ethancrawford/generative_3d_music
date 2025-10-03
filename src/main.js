@@ -32,6 +32,7 @@ import { TransformSystem } from './ecs/systems/transform_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
 import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { CursorSystem } from "./ecs/systems/cursor_system.js";
+import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
 
 import { EventBus } from "./event_bus.js";
 import { createCamera } from "./factories/camera.js";
@@ -73,6 +74,7 @@ class App {
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
     this.world.addSystem(new OSCSystem(this.world, this.eventBus));
     this.world.addSystem(new CursorSystem(this.world, this.stateStore, this.eventBus, viewSystem, sceneCollection, cameraCollection));
+    this.world.addSystem(new SnapPointSystem(this.world, sceneCollection));
     // this.rulesManager = new RulesManager();
 
     this.initializeManagers();

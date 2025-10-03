@@ -1,16 +1,15 @@
 import { Clock } from "three";
 import debug from "debug";
-import { createCube } from "./factories/cube.js";
-import { createSphere } from "./factories/sphere.js";
-import { createCylinder } from "./factories/cylinder.js";
-import { createCone } from "./factories/cone.js";
-import { createTorus } from "./factories/torus.js";
 import { createOrbitControls } from "./factories/orbit_controls.js";
 import { createRenderer } from "./factories/renderer.js";
+import { primitiveFactories } from "./factories/primitives.js";
 // import { Resizer } from "../../factories/resizer.js";
 import { Active } from "./ecs/components/active.js";
 import { Lifecycle } from "./ecs/components/lifecycle.js";
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
+import { SnapPoint } from "./ecs/components/snap_point.js";
+import { Snappable } from "./ecs/components/snappable.js";
+import { Transform } from "./ecs/components/transform.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 import { View } from "./ecs/components/view.js";
 import { Entity } from "./ecs/core/entity.js";
@@ -18,6 +17,7 @@ import { OSCEmitter } from "./ecs/components/osc_emitter.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
 import { infiniteGrid } from "./factories/grid.js";
 import { TOOLS, PRIMITIVES } from "./state_store.js";
+import { PrimitiveType } from "./ecs/components/primitive_type.js";
 
 const log = debug("app:world");
 log.log = console.log.bind(console);
@@ -64,7 +64,7 @@ class World {
         const mesh = entity.getComponent(ThreeMesh).mesh;
         const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
         scenes.forEach(scene => scene.add(mesh));
-        this.eventBus.emit("objects:count:changed", this.entities.size);
+        this.eventBus.emit("objects:count:changed", this.countPrimitives());
     });
     this.eventBus.subscribe("objects:single:remove", (data) => {
       this.orbitControls.forEach(controls => controls.enabled = false);
@@ -72,7 +72,7 @@ class World {
       this.orbitControls.forEach(controls => controls.enabled = true);
 
       if (success) {
-        this.eventBus.emit("objects:count:changed", this.entities.size);
+        this.eventBus.emit("objects:count:changed", this.countPrimitives());
       }
     });
     // Does this need to query ViewSystem to set by id?
@@ -140,55 +140,28 @@ class World {
   createObject(data) {
     const { type, args } = data;
     let entity = this.createEntity().addComponent(new SceneAssignment([ "main" ]));
-
-    switch (type) {
-    case PRIMITIVES.CUBE:
-      entity = this.handleCreateCube(entity, args);
-      break;
-
-    case PRIMITIVES.SPHERE:
-      entity = this.handleCreateSphere(entity, args);
-      break;
-
-    case PRIMITIVES.CYLINDER:
-      entity = this.handleCreateCylinder(entity, args);
-      break;
-
-    case PRIMITIVES.CONE:
-      entity = this.handleCreateCone(entity, args);
-      break;
-
-    case PRIMITIVES.TORUS:
-      entity = this.handleCreateTorus(entity, args);
-      break;
-
-    default:
-      console.warn(`Unknown object type: ${type}`);
-      // Fall back to cube
-      entity = this.handleCreateCube(entity, args);
-      break;
-    }
+    const { factory, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
+    entity = factory(entity, args).addComponent(new PrimitiveType(type))
+                                  .addComponent(new OSCEmitter("/objects/single/update"))
+                                  .addComponent(new Snappable());
+    this.createSnapPoints(entity, snapDefs());
     return entity;
   }
 
-  handleCreateCube(entity, args) {
-    return createCube(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
-  }
+  createSnapPoints(entity, snapPointDefinitions) {
+    const parentSceneAssignment = entity.getComponent(SceneAssignment);
 
-  handleCreateSphere(entity, args) {
-    return createSphere(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
-  }
+    snapPointDefinitions.forEach(def => {
+      const snapPointEntity = this.createEntity()
+                                  .addComponent(new SnapPoint(def.pos, def.normal, def.type || "surface"))
+                                  .addComponent(new Transform());
+      snapPointEntity.getComponent(SnapPoint).parentEntityId = entity.id;
 
-  handleCreateCylinder(entity, args) {
-    return createCylinder(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
-  }
-
-  handleCreateCone(entity, args) {
-    return createCone(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
-  }
-
-  handleCreateTorus(entity, args) {
-    return createTorus(entity, args).addComponent(new OSCEmitter("/objects/single/update"));
+      if (parentSceneAssignment) {
+        snapPointEntity.addComponent(new SceneAssignment(parentSceneAssignment.sceneIds));
+      }
+      entity.getComponent(Snappable).snapPointEntityIds.push(snapPointEntity.id)
+    });
   }
 
   removeObject(data) {
@@ -198,6 +171,16 @@ class World {
     if (!objectData) {
       return false;
     };
+
+    const snappable = objectData.getComponent(Snappable);
+    if (snappable) {
+      snappable.snapPointEntityIds.forEach(snapPointId => {
+        const snapPointEntity = Array.from(this.entities).find(e => e.id === snapPointId);
+        if (snapPointEntity) {
+          this.removeEntity(snapPointEntity);
+        }
+      });
+    }
     // Remove from scene
     const meshComp = objectData.getComponent(ThreeMesh);
     const sceneIds = objectData.getComponent(SceneAssignment)?.sceneIds || [];
@@ -226,6 +209,12 @@ class World {
 
     log(`Removed object with ID ${id}`);
     return true;
+  }
+
+  countPrimitives() {
+    return Array.from(this.entities).filter(e =>
+      e.hasComponent(PrimitiveType)
+    ).length;
   }
 
   render() {

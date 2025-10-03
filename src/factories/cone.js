@@ -23,4 +23,8 @@ function createMaterial(materialArgs) {
   return material;
 }
 
-export { createCone };
+function coneSnapPointDefinitions() {
+  return [];
+}
+
+export { createCone, coneSnapPointDefinitions };

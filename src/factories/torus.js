@@ -1,4 +1,4 @@
-import { Mesh, TorusGeometry, MeshLambertMaterial } from "three";
+import { Mesh, TorusGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 
@@ -22,4 +22,22 @@ function createMaterial(materialArgs) {
   return material;
 }
 
-export { createTorus };
+function torusSnapPointDefinitions(count = 8, radius = 1.5) {
+  const snapPoints = []
+
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+
+    snapPoints.push({
+      pos: new Vector3(x, y, 0),
+      normal:  new Vector3(Math.cos(angle), Math.sin(angle), 0),
+      type: "radial"
+    });
+  }
+
+  return snapPoints
+}
+
+export { createTorus, torusSnapPointDefinitions };
