@@ -9,7 +9,7 @@ class ViewportClickHandler {
 
     // Track dragging state
     this.isDragging = false;
-    this.dragStarted = false;
+    this.mouseDown = false;
     this.mouseDownPos = { x: 0, y: 0 };
     this.dragThreshold = 3; // pixels - helps distinguish click from drag
 
@@ -29,7 +29,7 @@ class ViewportClickHandler {
     // Only track left mouse button (button 0)
     if (event.button !== 0) return;
     this.isDragging = false;
-    this.dragStarted = true;
+    this.mouseDown = true;
     this.mouseDownPos = {
       x: event.clientX,
       y: event.clientY
@@ -57,29 +57,40 @@ class ViewportClickHandler {
   }
 
   handleMouseMove(event) {
-    if (!this.dragStarted) return;
-
     // Check if we've moved enough to consider this a drag
     const deltaX = Math.abs(event.clientX - this.mouseDownPos.x);
     const deltaY = Math.abs(event.clientY - this.mouseDownPos.y);
 
-    if (!this.isDragging && (deltaX > this.dragThreshold || deltaY > this.dragThreshold)) {
+    if (this.mouseDown && !this.isDragging && (deltaX > this.dragThreshold || deltaY > this.dragThreshold)) {
       this.isDragging = true;
+    }
 
-      // Emit drag start event
-      const rect = this.canvas.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+    let eventName;
+    if (this.isDragging) {
+      eventName = "mouse:drag:start";
+    } else {
+      eventName = "mouse:move";
+    }
 
-      if (targetViewComponent) {
-        this.eventBus.emit("mouse:drag:start", {
-          viewComponent: targetViewComponent,
-          screenX: x,
-          screenY: y,
-          originalEvent: event
-        });
-      }
+    // Emit mouse event
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+
+    if (targetViewComponent) {
+      const normalizedX = ((x - targetViewComponent.viewport.x) / targetViewComponent.viewport.width) * 2 - 1;
+      const normalizedY = -((y - targetViewComponent.viewport.y) / targetViewComponent.viewport.height) * 2 + 1;
+      const projectionData = this.computeProjections(targetViewComponent, normalizedX, normalizedY);
+      this.eventBus.emit(eventName, {
+        viewComponent: targetViewComponent,
+        screenX: x,
+        screenY: y,
+        normalizedX,
+        normalizedY,
+        originalEvent: event,
+        ...projectionData
+      });
     }
 
     if (this.isDragging) {
@@ -89,7 +100,7 @@ class ViewportClickHandler {
 
   handleMouseUp(event) {
     // If we released without dragging, it's a click
-    if (this.dragStarted && !this.isDragging) {
+    if (!this.isDragging) {
       // this.handleClick(event);
     }
 
@@ -111,7 +122,7 @@ class ViewportClickHandler {
     }
 
     this.isDragging = false;
-    this.dragStarted = false;
+    this.mouseDown = false;
   }
 
   handleDrag(event) {
