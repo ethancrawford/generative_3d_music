@@ -17,7 +17,7 @@ class ViewportRightClickHandler {
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
 
-    const clickedViewComponent = this.viewSystem.getViewComponentFromMouseClick(x, y);
+    const clickedViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
     if (clickedViewComponent) {
       this.removeObjectInView(clickedViewComponent, x, y);
     }

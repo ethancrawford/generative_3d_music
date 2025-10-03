@@ -7,22 +7,45 @@ class ViewportClickHandler {
     this.raycaster = new Raycaster();
     this.eventBus = eventBus;
 
-    canvas.addEventListener('click', (event) => this.handleClick(event));
+    // Track dragging state
+    this.isDragging = false;
+    this.dragStarted = false;
+    this.mouseDownPos = { x: 0, y: 0 };
+    this.dragThreshold = 3; // pixels - helps distinguish click from drag
+
+    this.setupEventListeners();
   }
 
-  // TODO: How to disable object placement if the world is not running?
-  handleClick(event) {
+  setupEventListeners() {
+    this.canvas.addEventListener('mousedown', (event) => this.handleMouseDown(event));
+    this.canvas.addEventListener('mousemove', (event) => this.handleMouseMove(event));
+    this.canvas.addEventListener('mouseup', (event) => this.handleMouseUp(event));
+
+    // Handle mouse leaving canvas during drag
+    this.canvas.addEventListener('mouseleave', (event) => this.handleMouseUp(event));
+  }
+
+  handleMouseDown(event) {
+    // Only track left mouse button (button 0)
+    if (event.button !== 0) return;
+    this.isDragging = false;
+    this.dragStarted = true;
+    this.mouseDownPos = {
+      x: event.clientX,
+      y: event.clientY
+    };
+
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
 
-    const clickedViewComponent = this.viewSystem.getViewComponentFromMouseClick(x, y);
-    if (clickedViewComponent) {
-      const normalizedX = ((x - clickedViewComponent.viewport.x) / clickedViewComponent.viewport.width) * 2 - 1;
-      const normalizedY = -((y - clickedViewComponent.viewport.y) / clickedViewComponent.viewport.height) * 2 + 1;
-      const projectionData = this.computeProjections(clickedViewComponent, normalizedX, normalizedY);
-      this.eventBus.emit("viewport:click", {
-        viewComponent: clickedViewComponent,
+    const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+    if (targetViewComponent) {
+      const normalizedX = ((x - targetViewComponent.viewport.x) / targetViewComponent.viewport.width) * 2 - 1;
+      const normalizedY = -((y - targetViewComponent.viewport.y) / targetViewComponent.viewport.height) * 2 + 1;
+      const projectionData = this.computeProjections(targetViewComponent, normalizedX, normalizedY);
+      this.eventBus.emit("mouse:down", {
+        viewComponent: targetViewComponent,
         screenX: x,
         screenY: y,
         normalizedX,
@@ -30,7 +53,54 @@ class ViewportClickHandler {
         originalEvent: event,
         ...projectionData
       });
-      // this.placeObjectInView(clickedViewComponent, x, y);
+    }
+  }
+
+  handleMouseMove(event) {
+    if (!this.dragStarted) return;
+
+    // Check if we've moved enough to consider this a drag
+    const deltaX = Math.abs(event.clientX - this.mouseDownPos.x);
+    const deltaY = Math.abs(event.clientY - this.mouseDownPos.y);
+
+    if (!this.isDragging && (deltaX > this.dragThreshold || deltaY > this.dragThreshold)) {
+      this.isDragging = true;
+    }
+
+    if (this.isDragging) {
+      this.handleDrag(event);
+    }
+  }
+
+  handleMouseUp(event) {
+    // If we released without dragging, it's a click
+    if (this.dragStarted && !this.isDragging) {
+      // this.handleClick(event);
+    }
+
+    this.isDragging = false;
+    this.dragStarted = false;
+  }
+
+  handleDrag(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+    if (targetViewComponent) {
+      const normalizedX = ((x - targetViewComponent.viewport.x) / targetViewComponent.viewport.width) * 2 - 1;
+      const normalizedY = -((y - targetViewComponent.viewport.y) / targetViewComponent.viewport.height) * 2 + 1;
+      const projectionData = this.computeProjections(targetViewComponent, normalizedX, normalizedY);
+      this.eventBus.emit("mouse:drag", {
+        viewComponent: targetViewComponent,
+        screenX: x,
+        screenY: y,
+        normalizedX,
+        normalizedY,
+        originalEvent: event,
+        ...projectionData
+      });
     }
   }
 
@@ -61,33 +131,6 @@ class ViewportClickHandler {
     const intersectPoint = new Vector3();
     ray.intersectPlane(groundPlane, intersectPoint);
     return intersectPoint;
-  }
-
-  placeObjectInView(viewComponent, clickX, clickY) {
-    // Convert to normalised coordinates within this specific viewport
-    const normalizedX = ((clickX - viewComponent.viewport.x) / viewComponent.viewport.width) * 2 - 1;
-    const normalizedY = -((clickY - viewComponent.viewport.y) / viewComponent.viewport.height) * 2 + 1;
-    const camera = this.viewSystem.getCameraFromViewComponent(viewComponent);
-
-    this.raycaster.setFromCamera(new Vector2(normalizedX, normalizedY), camera);
-
-    // Place primitive at raycast hit point or fixed distance...
-    const direction = this.raycaster.ray.direction.clone();
-    const distance = 10;
-    // TODO: How to set height to (just above?) floor level?
-    const position = camera.position.clone()
-                           .add(direction.multiplyScalar(distance));
-
-    // Get the currently selected primitive type
-    const selectedPrimitive = window.app?.selectedPrimitive || 'cube';
-
-    // Create object primitive at position
-    this.eventBus.emit("objects:single:create", {
-      type: selectedPrimitive,
-      args: { position, generatedByOSC: false }
-    });
-
-    console.log(`Placing ${selectedPrimitive} at position:`, position);
   }
 }
 

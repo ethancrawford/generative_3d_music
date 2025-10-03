@@ -67,7 +67,7 @@ class ViewSystem extends System {
            y >= viewport.y && y <= viewport.y + viewport.height;
   }
 
-  getViewComponentFromMouseClick(x, y) {
+  getViewComponentFromMousePosition(x, y) {
     const activeViews = this.getActiveViews();
     const clickedView = activeViews.find(view => {
       const viewComp = view.getComponent(View);

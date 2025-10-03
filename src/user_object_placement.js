@@ -22,7 +22,7 @@ class UserObjectPlacement {
       }
     })
 
-    this.eventBus.subscribe("viewport:click", (clickData) => {
+    this.eventBus.subscribe("mouse:click", (clickData) => {
       if (this.stateStore.get("currentTool") === TOOLS.OBJECT_PLACEMENT_PREVIEW) {
         this.eventBus.emit("objects:single:create", {
           type: this.stateStore.get("selectedPrimitive"),

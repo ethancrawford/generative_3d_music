@@ -34,6 +34,14 @@ class CursorSystem extends System {
     return []; // This system manages its own objects
   }
 
+  handleCursorMove(mouseData) {
+    if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
+      this.cursorPosition.copy(mouseData.worldPosition10);
+      this.updateCursorPosition(this.cursorPosition);
+      this.stateStore.set("cursorPosition", this.cursorPosition);
+    }
+  }
+
   setupEventListeners() {
     this.stateStore.subscribe('axisConstraints', (constraints) => {
       this.updateAxisConstraints(constraints);
@@ -41,12 +49,11 @@ class CursorSystem extends System {
     this.stateStore.subscribe("mode", (mode) => {
       mode == MODES.USER ? this.show() : this.hide();
     });
-    this.eventBus.subscribe('viewport:click', (clickData) => {
-      if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
-        this.cursorPosition.copy(clickData.worldPosition10);
-        this.updateCursorPosition(this.cursorPosition);
-        this.stateStore.set("cursorPosition", this.cursorPosition);
-      }
+    this.eventBus.subscribe('mouse:down', (mouseData) => {
+      this.handleCursorMove(mouseData);
+    });
+    this.eventBus.subscribe("mouse:drag", (mouseData) => {
+      this.handleCursorMove(mouseData);
     });
     // Listen for mouse movement to update cursor position
     // window.addEventListener('mousemove', (event) => this.onMouseMove(event));
@@ -55,17 +62,17 @@ class CursorSystem extends System {
     window.addEventListener('keyup', (event) => this.onKeyUp(event));
   }
 
-  onMouseMove(event) {
-    if (!this.isVisible) return;
+  // onMouseMove(event) {
+  //   if (!this.isVisible) return;
 
-    const canvas = this.world.renderer.domElement;
-    const rect = canvas.getBoundingClientRect();
+  //   const canvas = this.world.renderer.domElement;
+  //   const rect = canvas.getBoundingClientRect();
 
-    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  //   this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  //   this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
-    this.updateCursorPosition();
-  }
+  //   this.updateCursorPosition();
+  // }
 
   onKeyUp(event) {
     // Toggle individual axes with X, Y, Z keys
