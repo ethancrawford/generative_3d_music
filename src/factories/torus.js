@@ -2,13 +2,19 @@ import { Mesh, TorusGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 
-function createTorus(entity, args) {
+function createTorus(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
   const geometry = new TorusGeometry(1, 0.4, 8, 16);
   const material = createMaterial(materialArgs);
-  const mesh = new ThreeMesh(geometry, material);
-  mesh.mesh = new Mesh(geometry, material);
-  mesh.mesh.position.set(x, y, z);
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function createComponentTorus(entity, args) {
+  const { position: { x, y, z } } = args;
+  const mesh = new ThreeMesh();
+  mesh.mesh = createTorus(args);
   mesh.mesh.userData.entityId = entity.id;
   entity.addComponent(new Transform(x, y, z))
         .addComponent(mesh);
@@ -40,4 +46,4 @@ function torusSnapPointDefinitions(count = 8, radius = 1.5) {
   return snapPoints
 }
 
-export { createTorus, torusSnapPointDefinitions };
+export { createTorus, createComponentTorus, torusSnapPointDefinitions };

@@ -1,17 +1,32 @@
 import { PRIMITIVES } from "../state_store";
-import { createCube, cubeSnapPointDefinitions } from "./cube";
-import { createCone, coneSnapPointDefinitions } from "./cone";
-import { createCylinder, cylinderSnapPointDefinitions } from "./cylinder";
-import { createSphere, sphereSnapPointDefinitions } from "./sphere";
-import { createTorus, torusSnapPointDefinitions } from "./torus";
+import { createComponentCube, createCube, cubeSnapPointDefinitions } from "./cube";
+import { createCone, createComponentCone, coneSnapPointDefinitions } from "./cone";
+import { createCylinder, createComponentCylinder, cylinderSnapPointDefinitions } from "./cylinder";
+import { createSphere, createComponentSphere, sphereSnapPointDefinitions } from "./sphere";
+import { createTorus, createComponentTorus, torusSnapPointDefinitions } from "./torus";
 
 
 const primitiveFactories = {
-  [PRIMITIVES.CUBE]: { factory: createCube, snapDefs: cubeSnapPointDefinitions },
-  [PRIMITIVES.CONE]: { factory: createCone, snapDefs: coneSnapPointDefinitions },
-  [PRIMITIVES.CYLINDER]: { factory: createCylinder, snapDefs: cylinderSnapPointDefinitions },
-  [PRIMITIVES.SPHERE]: { factory: createSphere, snapDefs: sphereSnapPointDefinitions },
-  [PRIMITIVES.TORUS]: { factory: createTorus, snapDefs: torusSnapPointDefinitions },
+  [PRIMITIVES.CUBE]: {
+    factories: { basic: createCube, component: createComponentCube },
+    snapDefs: cubeSnapPointDefinitions
+  },
+  [PRIMITIVES.CONE]: {
+    factories: { basic: createCone, component: createComponentCone },
+    snapDefs: coneSnapPointDefinitions
+  },
+  [PRIMITIVES.CYLINDER]: {
+    factories: { basic: createCylinder, component: createComponentCylinder },
+    snapDefs: cylinderSnapPointDefinitions
+  },
+  [PRIMITIVES.SPHERE]: {
+    factories: { basic: createSphere, component: createComponentSphere },
+    snapDefs: sphereSnapPointDefinitions
+  },
+  [PRIMITIVES.TORUS]: {
+    factories: { basic: createTorus, component: createComponentTorus },
+    snapDefs: torusSnapPointDefinitions
+  }
 }
 
 export { primitiveFactories };

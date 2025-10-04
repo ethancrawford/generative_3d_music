@@ -2,13 +2,19 @@ import { Mesh, CylinderGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 
-function createCylinder(entity, args) {
+function createCylinder(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
   const geometry = new CylinderGeometry(1, 1, 2, 16);
   const material = createMaterial(materialArgs);
-  const mesh = new ThreeMesh(geometry, material);
-  mesh.mesh = new Mesh(geometry, material);
-  mesh.mesh.position.set(x, y, z);
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function createComponentCylinder(entity, args) {
+  const { position: { x, y, z } } = args;
+  const mesh = new ThreeMesh();
+  mesh.mesh = createCylinder(args);
   mesh.mesh.userData.entityId = entity.id;
   entity.addComponent(new Transform(x, y, z))
         .addComponent(mesh);
@@ -29,4 +35,4 @@ function cylinderSnapPointDefinitions() {
   ]
 }
 
-export { createCylinder, cylinderSnapPointDefinitions };
+export { createCylinder, createComponentCylinder, cylinderSnapPointDefinitions };

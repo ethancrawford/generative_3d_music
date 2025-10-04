@@ -140,8 +140,8 @@ class World {
   createObject(data) {
     const { type, args } = data;
     let entity = this.createEntity().addComponent(new SceneAssignment([ "main" ]));
-    const { factory, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
-    entity = factory(entity, args).addComponent(new PrimitiveType(type))
+    const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
+    entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
                                   .addComponent(new OSCEmitter("/objects/single/update"))
                                   .addComponent(new Snappable());
     this.createSnapPoints(entity, snapDefs());

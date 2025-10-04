@@ -1,15 +1,20 @@
 import { Mesh, BoxGeometry, MeshLambertMaterial, Vector3 } from "three";
-
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 
-function createCube(entity, args) {
+function createCube(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
   const geometry = new BoxGeometry(2, 2, 2);
   const material = createMaterial(materialArgs);
-  const mesh = new ThreeMesh(geometry, material);
-  mesh.mesh = new Mesh(geometry, material);
-  mesh.mesh.position.set(x, y, z);
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function createComponentCube(entity, args) {
+  const { position: { x, y, z } } = args;
+  const mesh = new ThreeMesh();
+  mesh.mesh = createCube(args);
   mesh.mesh.userData.entityId = entity.id;
   entity.addComponent(new Transform(x, y, z))
         .addComponent(mesh);
@@ -34,4 +39,4 @@ function cubeSnapPointDefinitions() {
   ]
 }
 
-export { createCube, cubeSnapPointDefinitions };
+export { createCube, createComponentCube, cubeSnapPointDefinitions };
