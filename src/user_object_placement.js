@@ -1,4 +1,4 @@
-import { TOOLS } from "./state_store";
+import { PLACEMENT_METHODS } from "./state_store";
 
 class UserObjectPlacement {
   constructor(stateStore, eventBus) {
@@ -6,29 +6,34 @@ class UserObjectPlacement {
     this.eventBus = eventBus;
 
     this.eventBus.subscribe("window:keyup", ({ event }) => {
-      if (event.key === "a" && this.stateStore.get("currentTool") === TOOLS.CURSOR) {
-        const cursorPosition = this.stateStore.get("cursorPosition");
-        if (!cursorPosition) {
-          console.warn("Cannot place object: cursor position not set");
-          return;
-        }
-        this.eventBus.emit("objects:single:create", {
-          type: this.stateStore.get("selectedPrimitive"),
-          args: {
-            position: cursorPosition,
-            generatedByOSC: false
-          }
-        })
+      if (event.key === "a" && this.stateStore.get("placementMethod") === PLACEMENT_METHODS.CURSOR) {
+        this.placeObjectAtCursor();
       }
     })
 
     this.eventBus.subscribe("mouse:click", (clickData) => {
-      if (this.stateStore.get("currentTool") === TOOLS.OBJECT_PLACEMENT_PREVIEW) {
-        this.eventBus.emit("objects:single:create", {
-          type: this.stateStore.get("selectedPrimitive"),
-          args: { position: clickData.groundPosition, generatedByOSC: false }
-        })
+      if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
+        this.placeObjectAtPreview(clickData.worldPosition10);
       }
+    })
+  }
+
+  placeObjectAtCursor() {
+    const cursorPosition = this.stateStore.get("cursorPosition");
+    if (!cursorPosition) {
+      console.warn("Cannot place object: cursor position not set");
+      return;
+    }
+    this.eventBus.emit("objects:placement:cursor", {
+      type: this.stateStore.get("selectedPrimitive"),
+      args: { position: cursorPosition }
+    })
+  }
+
+  placeObjectAtPreview(position) {
+    this.eventBus.emit("objects:placement:preview", {
+      type: this.stateStore.get("selectedPrimitive"),
+      args: { position }
     })
   }
 }

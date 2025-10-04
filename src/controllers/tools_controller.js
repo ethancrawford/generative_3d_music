@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { TOOLS } from "../state_store";
+import { PLACEMENT_METHODS, TOOLS } from "../state_store";
 
 export default class extends Controller {
   static targets = [ "selectButton", "cursorButton" ]
@@ -13,11 +13,13 @@ export default class extends Controller {
   selectSelect() {
     this.currentValue = TOOLS.SELECT;
     this.stateStore.set("currentTool", TOOLS.SELECT);
+    this.stateStore.set("placementMethod", PLACEMENT_METHODS.PREVIEW);
   }
 
   selectCursor() {
     this.currentValue = TOOLS.CURSOR;
     this.stateStore.set("currentTool", TOOLS.CURSOR);
+    this.stateStore.set("placementMethod", PLACEMENT_METHODS.CURSOR);
   }
 
   currentValueChanged() {

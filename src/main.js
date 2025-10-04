@@ -45,6 +45,7 @@ import { ViewportRightClickHandler } from "./event_handlers/viewport_right_click
 import { ViewportKeyHandler } from "./event_handlers/viewport_key_handler.js";
 import { StateStore } from './state_store.js';
 import { UserObjectPlacement } from "./user_object_placement.js";
+import { PlacementPreview } from "./placement_preview.js";
 // import { ObjectManager } from './object_manager.js';
 
 
@@ -59,9 +60,10 @@ class App {
     window.app = this;
 
     const [sceneCollection, cameraCollection, mainViewCollection, viewCollections] = this.initialiseViewRelatedObjects();
-    this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
-
     this.world = new World(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
+
+    this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
+    this.placementPreview = new PlacementPreview(this.stateStore, this.eventBus, this.world, sceneCollection);
 
     const [ambientLight, directionalLight, accentLight] = this.initialiseLights();
 
@@ -74,7 +76,7 @@ class App {
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
     this.world.addSystem(new OSCSystem(this.world, this.eventBus));
     this.world.addSystem(new CursorSystem(this.world, this.stateStore, this.eventBus, viewSystem, sceneCollection, cameraCollection));
-    this.world.addSystem(new SnapPointSystem(this.world, sceneCollection));
+    this.world.addSystem(new SnapPointSystem(this.world, this.eventBus, sceneCollection));
     // this.rulesManager = new RulesManager();
 
     this.initializeManagers();

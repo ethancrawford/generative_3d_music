@@ -22,7 +22,8 @@ class ViewportClickHandler {
     this.canvas.addEventListener('mouseup', (event) => this.handleMouseUp(event));
 
     // Handle mouse leaving canvas during drag
-    this.canvas.addEventListener('mouseleave', (event) => this.handleMouseUp(event));
+    this.canvas.addEventListener('mouseenter', (event) => this.handleMouseEnter(event));
+    this.canvas.addEventListener('mouseleave', (event) => this.handleMouseLeave(event));
   }
 
   handleMouseDown(event) {
@@ -101,7 +102,7 @@ class ViewportClickHandler {
   handleMouseUp(event) {
     // If we released without dragging, it's a click
     if (!this.isDragging) {
-      // this.handleClick(event);
+      this.handleClick(event);
     }
 
     // Emit drag end event if we were dragging
@@ -123,6 +124,40 @@ class ViewportClickHandler {
 
     this.isDragging = false;
     this.mouseDown = false;
+  }
+
+  handleClick(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    const targetViewComponent = this.viewSystem.getViewComponentFromMousePosition(x, y);
+    if (targetViewComponent) {
+      const normalizedX = ((x - targetViewComponent.viewport.x) / targetViewComponent.viewport.width) * 2 - 1;
+      const normalizedY = -((y - targetViewComponent.viewport.y) / targetViewComponent.viewport.height) * 2 + 1;
+      const projectionData = this.computeProjections(targetViewComponent, normalizedX, normalizedY);
+      this.eventBus.emit("mouse:click", {
+        viewComponent: targetViewComponent,
+        screenX: x,
+        screenY: y,
+        normalizedX,
+        normalizedY,
+        originalEvent: event,
+        ...projectionData
+      });
+    }
+  }
+
+  handleMouseEnter(event) {
+    this.eventBus.emit("mouse:enter", {
+      originalEvent: event
+    });
+  }
+
+  handleMouseLeave(event) {
+    this.eventBus.emit("mouse:leave", {
+      originalEvent: event
+    });
   }
 
   handleDrag(event) {

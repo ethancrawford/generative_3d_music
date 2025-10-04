@@ -7,25 +7,34 @@ import { ThreeMesh } from "../components/three_mesh.js";
 import { Transform } from "../components/transform.js";
 
 class SnapPointSystem extends System {
-  constructor(world, sceneCollection) {
+  constructor(world, eventBus, sceneCollection) {
     super(world);
     this.sceneCollection = sceneCollection;
     this.visualObjects = new Map();
-    this.world.eventBus.subscribe("object:moved", ({ entityId }) => {
+    eventBus.subscribe("object:moved", ({ entityId }) => {
       this.updateSnapPointTransforms(entityId);
+    });
+    eventBus.subscribe("objects:entity:created", ({ entity }) => {
+      this.updateSnapPointTransforms(entity.id);
+      this.updateAllSnapPointVisuals();
     });
   }
 
   static get requiredComponents() {
-    return [ SnapPoint, Transform, SceneAssignment ];
-  }
-
-  onEntityAdded(entity) {
-    this.createVisual(entity);
+    return [SnapPoint, Transform, SceneAssignment];
   }
 
   onEntityRemoved(entity) {
     this.removeVisual(entity);
+  }
+
+  updateAllSnapPointVisuals() {
+    for (const entity of this.entities) {
+      if (!this.visualObjects.has(entity.id)) {
+        this.createVisual(entity);
+      }
+      this.updateSnapPoint(entity);
+    }
   }
 
   createVisual(entity) {

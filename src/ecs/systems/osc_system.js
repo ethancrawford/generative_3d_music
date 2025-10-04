@@ -166,7 +166,7 @@ class OSCSystem extends System {
     if (args.length >= 4) {
       const type = args[0];
       const position = new THREE.Vector3(args[1], args[2], args[3]);
-      this.eventBus.emit("objects:single:create", { type, position, generatedByOSC: true });
+      this.eventBus.emit("objects:placement:osc", { type, args: { position } });
       // this.objectManager.createObjectFromOSC(type, position);
     }
   }

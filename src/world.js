@@ -59,12 +59,21 @@ class World {
   }
 
   initialiseECSEventListeners(viewSystem) {
-    this.eventBus.subscribe("objects:single:create", (createData) => {
-        const entity = this.createObject(createData);
-        const mesh = entity.getComponent(ThreeMesh).mesh;
-        const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
-        scenes.forEach(scene => scene.add(mesh));
-        this.eventBus.emit("objects:count:changed", this.countPrimitives());
+    this.eventBus.subscribe("objects:placement:cursor", (createData) => {
+      const entity = this.createObject(createData);
+      const mesh = entity.getComponent(ThreeMesh).mesh;
+      const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
+      scenes.forEach(scene => scene.add(mesh));
+      this.eventBus.emit("objects:entity:created", { entity });
+      this.eventBus.emit("objects:count:changed", this.countPrimitives());
+    });
+    this.eventBus.subscribe("objects:placement:preview", (createData) => {
+      const entity = this.createObject(createData);
+      const mesh = entity.getComponent(ThreeMesh).mesh;
+      const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
+      scenes.forEach(scene => scene.add(mesh));
+      this.eventBus.emit("objects:entity:created", { entity });
+      this.eventBus.emit("objects:count:changed", this.countPrimitives());
     });
     this.eventBus.subscribe("objects:single:remove", (data) => {
       this.orbitControls.forEach(controls => controls.enabled = false);
@@ -154,7 +163,7 @@ class World {
     snapPointDefinitions.forEach(def => {
       const snapPointEntity = this.createEntity()
                                   .addComponent(new SnapPoint(def.pos, def.normal, def.type || "surface"))
-                                  .addComponent(new Transform());
+                                  .addComponent(new Transform(def.pos.x, def.pos.y, def.pos.z));
       snapPointEntity.getComponent(SnapPoint).parentEntityId = entity.id;
 
       if (parentSceneAssignment) {

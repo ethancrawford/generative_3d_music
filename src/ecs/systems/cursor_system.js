@@ -66,9 +66,9 @@ class CursorSystem extends System {
   }
 
   setupEventListeners() {
-    this.stateStore.subscribe('axisConstraints', (constraints) => {
-      this.updateAxisConstraints(constraints);
-    });
+    // this.stateStore.subscribe('axisConstraints', (constraints) => {
+    //   this.updateAxisConstraints(constraints);
+    // });
     this.stateStore.subscribe("mode", (mode) => {
       mode == MODES.USER ? this.show() : this.hide();
     });

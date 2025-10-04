@@ -11,6 +11,12 @@ const PRIMITIVES = {
   TORUS: 4
 };
 
+const PLACEMENT_METHODS = {
+  CURSOR: 0,
+  PREVIEW: 1,
+  OSC: 2
+}
+
 const TOOLS = {
   SELECT: 0,
   CURSOR: 1,
@@ -25,6 +31,7 @@ class StateStore {
       selectedPrimitive: PRIMITIVES.CUBE,
       currentTool: TOOLS.SELECT, // 'place', 'delete', 'move', etc.
       cursorPosition: { x: 0, y: 0, z: 0 },
+      placementMethod: PLACEMENT_METHODS.PREVIEW,
       axisConstraints: {
         x: false,
         y: false,
@@ -82,4 +89,4 @@ class StateStore {
   }
 }
 
-export { MODES, PRIMITIVES, TOOLS, StateStore };
+export { MODES, PLACEMENT_METHODS, PRIMITIVES, TOOLS, StateStore };
