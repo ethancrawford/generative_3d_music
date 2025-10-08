@@ -101,7 +101,7 @@ class ViewportClickHandler {
 
   handleMouseUp(event) {
     // If we released without dragging, it's a click
-    if (!this.isDragging) {
+    if (!this.isDragging && event.button == 0) {
       this.handleClick(event);
     }
 
