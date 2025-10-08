@@ -24,15 +24,11 @@ class PlacementPreview {
     });
     this.eventBus.subscribe("mouse:move", (mouseData) => {
       if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        // this.dragStartPosition.copy(mouseData.worldPosition10);
-        // this.axisGuides.position.copy(mouseData.worldPosition10);
         this.updatePreviewPosition(mouseData);
       }
     });
     this.eventBus.subscribe("mouse:leave", (_mouseData) => {
       if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        // this.dragStartPosition.copy(mouseData.worldPosition10);
-        // this.axisGuides.position.copy(mouseData.worldPosition10);
         this.removePreviewObject();
       }
     });
@@ -42,7 +38,9 @@ class PlacementPreview {
     this.removePreviewObject();
 
     const { factories } = primitiveFactories[primitive] || primitiveFactories[PRIMITIVES.CUBE];
-    this.previewObject = factories["basic"]({ materialArgs: { transparent: true, opacity: 0.8 }, position: new Vector3(0, 0, 0) });
+    this.previewObject = factories["basic"](
+      { materialArgs: { transparent: true, opacity: 0.8 }, position: new Vector3(0, 0, 0) }
+    );
     for (const [_id, scene] of this.sceneCollection) {
       scene.add(this.previewObject);
     }
@@ -51,7 +49,7 @@ class PlacementPreview {
   updatePreviewPosition(mouseData) {
     // Apply snapping constraints
     // position = this.gridSnapping.apply(position);
-    // position = this.objectSnapping.apply(position, this.ghostMesh);
+    // position = this.objectSnapping.apply(position, this.previewObject);
 
     this.previewObject.position.copy(mouseData.worldPosition10);
   }
