@@ -36,6 +36,10 @@ class CursorSystem extends System {
     return []; // This system manages its own objects
   }
 
+  static get runOn() {
+    return ['client'];
+  }
+
   handleCursorMove(mouseData) {
     if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
       if (this.axisVisibility.x || this.axisVisibility.y || this.axisVisibility.z) {

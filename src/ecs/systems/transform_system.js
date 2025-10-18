@@ -11,6 +11,10 @@ class TransformSystem extends System {
     return [Transform, ThreeMesh];
   }
 
+  static get runOn() {
+    return ['server', 'client'];
+  }
+
   update(deltaTime) {
     for (const entity of this.entities) {
       const transform = entity.getComponent(Transform);

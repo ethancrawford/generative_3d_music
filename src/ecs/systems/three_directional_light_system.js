@@ -17,6 +17,10 @@ class ThreeDirectionalLightSystem extends System {
     return [ ThreeLight, ThreeDirectionalLight, ThreeDirectionalLightTarget, ThreeLightShadow, Transform ];
   }
 
+  static get runOn() {
+    return ['client'];
+  }
+
   update(deltaTime) {
     for (const entity of this.entities) {
       this.updateDirectionalLight(entity);

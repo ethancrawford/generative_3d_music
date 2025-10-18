@@ -27,6 +27,10 @@ class OSCSystem extends System {
     return [OSCEmitter];
   }
 
+  static get runOn() {
+    return ['client', 'server'];
+  }
+
   initializeWebSocket() {
     try {
       // Connect to the OSC bridge server
@@ -269,10 +273,7 @@ class OSCSystem extends System {
 
 
   updateConnectionStatus() {
-    const statusElement = document.getElementById('osc-status');
-    if (statusElement) {
-      statusElement.className = `status-indicator ${this.isConnected ? 'connected' : ''}`;
-    }
+    this.eventBus.emit("osc:status:changed", { connected: this.isConnected });
   }
 
   getMessageCount() {

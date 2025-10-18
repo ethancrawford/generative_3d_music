@@ -10,7 +10,7 @@ import StatusController from "./controllers/status_controller.js";
 import ToolsController from "./controllers/tools_controller.js";
 
 import { Entity } from "./ecs/core/entity.js";
-import { World } from "./world.js";
+import { ClientWorld } from "./client_world.js";
 
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
 import { ThreeDirectionalLight } from "./ecs/components/three_directional_light.js";
@@ -60,7 +60,7 @@ class App {
     window.app = this;
 
     const [sceneCollection, cameraCollection, mainViewCollection, viewCollections] = this.initialiseViewRelatedObjects();
-    this.world = new World(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
+    this.world = new ClientWorld(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
 
     this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
     this.placementPreview = new PlacementPreview(this.stateStore, this.eventBus, this.world, sceneCollection);
@@ -69,7 +69,7 @@ class App {
 
     const viewSystem = new ViewSystem(this.world, this.eventBus, sceneCollection, cameraCollection, viewCollections);
     this.world.addSystem(viewSystem);
-    this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
+    // this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
     this.world.addSystem(new ThreeAmbientLightSystem(this.world, sceneCollection));
     this.world.addSystem(new TransformSystem(this.world));
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));

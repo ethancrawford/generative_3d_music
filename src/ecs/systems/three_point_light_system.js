@@ -14,6 +14,10 @@ class ThreePointLightSystem extends System {
     return [ ThreeLight, ThreePointLight ];
   }
 
+  static get runOn() {
+    return ['client'];
+  }
+
   update(deltaTime) {
     for (const entity of this.entities) {
       this.updatePointLight(entity);

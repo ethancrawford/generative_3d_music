@@ -1,6 +1,7 @@
 class Entity {
-  constructor(){
+  constructor(isAuthoritative = true){
     this.id = Entity.nextId++;
+    this.isAuthoritative = isAuthoritative;
     this.world = null;
     this.components = new Map();
   }

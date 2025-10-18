@@ -18,6 +18,10 @@ class ViewSystem extends System {
     return [ ViewCollection, View ];
   }
 
+  static get runOn() {
+    return ['client'];
+  }
+
   addViewCollectionAndViews(collectionName, collectionEntity, viewEntities) {
     const viewCollection = this.addViews(collectionEntity, viewEntities)
     this.viewCollections.set(collectionName, viewCollection)

@@ -1,4 +1,5 @@
 import { System } from "../core/system.js";
+import { SceneAssignment } from "../components/scene_assignment.js";
 
 class SceneSystem extends System {
   constructor(world, eventBus, sceneCollection) {
@@ -9,6 +10,14 @@ class SceneSystem extends System {
     eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, mesh }) => {
       this.removeObjectFromScenes(mesh, sceneIds);
     });
+  }
+
+  static get requiredComponents() {
+    return [SceneAssignment];
+  }
+
+  static get runOn() {
+    return ['client'];
   }
 
   removeObjectFromScenes(mesh, sceneIds) {

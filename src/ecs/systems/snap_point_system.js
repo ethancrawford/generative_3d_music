@@ -7,9 +7,10 @@ import { ThreeMesh } from "../components/three_mesh.js";
 import { Transform } from "../components/transform.js";
 
 class SnapPointSystem extends System {
-  constructor(world, eventBus, sceneCollection) {
+  constructor(world, eventBus, sceneCollection = null) {
     super(world);
     this.sceneCollection = sceneCollection;
+    this.hasRendering = !!sceneCollection;
     this.visualObjects = new Map();
     eventBus.subscribe("object:moved", ({ entityId }) => {
       this.updateSnapPointTransforms(entityId);
@@ -22,6 +23,10 @@ class SnapPointSystem extends System {
 
   static get requiredComponents() {
     return [SnapPoint, Transform, SceneAssignment];
+  }
+
+  static get runOn() {
+    return ['server', 'client'];
   }
 
   onEntityRemoved(entity) {
@@ -38,6 +43,8 @@ class SnapPointSystem extends System {
   }
 
   createVisual(entity) {
+    if (!this.hasRendering) return;
+
     const snapPointComp = entity.getComponent(SnapPoint);
     const sceneAssignmentComp = entity.getComponent(SceneAssignment);
 
@@ -64,6 +71,8 @@ class SnapPointSystem extends System {
 
 
   removeVisual(entity) {
+    if (!this.hasRendering) return;
+
     const visual = this.visualObjects.get(entity.id);
     if (!visual) return;
 
