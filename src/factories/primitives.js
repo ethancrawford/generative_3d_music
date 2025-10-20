@@ -1,9 +1,9 @@
-import { PRIMITIVES } from "../state_store";
-import { createComponentCube, createCube, cubeSnapPointDefinitions } from "./cube";
-import { createCone, createComponentCone, coneSnapPointDefinitions } from "./cone";
-import { createCylinder, createComponentCylinder, cylinderSnapPointDefinitions } from "./cylinder";
-import { createSphere, createComponentSphere, sphereSnapPointDefinitions } from "./sphere";
-import { createTorus, createComponentTorus, torusSnapPointDefinitions } from "./torus";
+import { PRIMITIVES } from "../state_store.js";
+import { createComponentCube, createCube, cubeSnapPointDefinitions } from "./cube.js";
+import { createCone, createComponentCone, coneSnapPointDefinitions } from "./cone.js";
+import { createCylinder, createComponentCylinder, cylinderSnapPointDefinitions } from "./cylinder.js";
+import { createSphere, createComponentSphere, sphereSnapPointDefinitions } from "./sphere.js";
+import { createTorus, createComponentTorus, torusSnapPointDefinitions } from "./torus.js";
 
 
 const primitiveFactories = {

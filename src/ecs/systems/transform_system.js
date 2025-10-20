@@ -1,6 +1,6 @@
-import { System } from "../core/system";
-import { ThreeMesh } from "../components/three_mesh";
-import { Transform } from "../components/transform";
+import { System } from "../core/system.js";
+import { ThreeMesh } from "../components/three_mesh.js";
+import { Transform } from "../components/transform.js";
 
 class TransformSystem extends System {
   constructor(world) {

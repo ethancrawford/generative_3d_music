@@ -47,7 +47,7 @@ import { StateStore } from './state_store.js';
 import { UserObjectPlacement } from "./user_object_placement.js";
 import { PlacementPreview } from "./placement_preview.js";
 // import { ObjectManager } from './object_manager.js';
-
+import { NETWORK_MODES } from "./state_store.js";
 
 // const log = debug("app:main");
 // log.log = console.log.bind(console);
@@ -60,7 +60,18 @@ class App {
     window.app = this;
 
     const [sceneCollection, cameraCollection, mainViewCollection, viewCollections] = this.initialiseViewRelatedObjects();
-    this.world = new ClientWorld(this.container, this.stateStore, sceneCollection, cameraCollection, mainViewCollection, this.eventBus);
+    const networkMode = this.stateStore.get('networkMode'); // 'standalone' by default
+    const isStandalone = networkMode === NETWORK_MODES.STANDALONE;
+
+    this.world = new ClientWorld(
+      this.container,
+      this.stateStore,
+      sceneCollection,
+      cameraCollection,
+      mainViewCollection,
+      this.eventBus
+    );
+    this.world.isStandalone = isStandalone;
 
     this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
     this.placementPreview = new PlacementPreview(this.stateStore, this.eventBus, this.world, sceneCollection);

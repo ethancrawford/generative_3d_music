@@ -1,3 +1,5 @@
+import { CLIENT_TYPES, generateClientId } from "./network/message_protocol.js";
+
 const MODES = {
   USER: 0,
   GENERATIVE: 1
@@ -23,9 +25,20 @@ const TOOLS = {
   OBJECT_PLACEMENT_PREVIEW: 2
 };
 
+const NETWORK_MODES = {
+  STANDALONE: 'standalone',
+  CLIENT: 'client',
+  SERVER: 'server'
+}
+
 class StateStore {
   constructor() {
     this.state = {
+      networkMode: NETWORK_MODES.CLIENT, // 'standalone' | 'client' | 'server'
+      serverUrl: 'ws://localhost:8080',
+      clientId: generateClientId(),
+      clientType: CLIENT_TYPES.CONTROL, // 'control' | 'display'
+      accessToken: "dev-token-12345", // TODO: Remove hardcoded dummy token once the SvelteKit UI is merged.
       worldRunning: false,
       mode: MODES.USER,
       selectedPrimitive: PRIMITIVES.CUBE,
@@ -89,4 +102,4 @@ class StateStore {
   }
 }
 
-export { MODES, PLACEMENT_METHODS, PRIMITIVES, TOOLS, StateStore };
+export { NETWORK_MODES, MODES, PLACEMENT_METHODS, PRIMITIVES, TOOLS, StateStore };

@@ -9,10 +9,10 @@ import { Transform } from "../../src/ecs/components/transform.js";
 import { SnapPoint } from "../../src/ecs/components/snap_point.js";
 import { Snappable } from "../../src/ecs/components/snappable.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
-import { ThreeMesh } from "../../src/ecs/components/three_mesh.js";
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { primitiveFactories } from "../../src/factories/primitives.js";
 import { PRIMITIVES } from "../../src/state_store.js";
+import { NetworkServer } from './network_server.js';
 
 const log = debug("app:core-world");
 log.log = console.log.bind(console);
@@ -30,13 +30,17 @@ class CoreWorld {
     this.clock = new Clock();
     this.isAuthoritative = true; // Server owns the truth
     this.isRunning = false;
+    this.networkServer = null;
 
     log("CoreWorld initialized");
   }
 
-  setup() {
+  setup(enableNetworking = false) {
     this.initialiseEventListeners();
     this.performInitialSystemSetup();
+    if (enableNetworking) {
+      this.startNetworking();
+    }
   }
 
   performInitialSystemSetup() {
@@ -48,26 +52,73 @@ class CoreWorld {
   initialiseEventListeners() {
     // Object creation from user input or OSC
     this.eventBus.subscribe("objects:placement:cursor", (createData) => {
-      const entity = this.createObject(createData);
-      this.eventBus.emit("objects:entity:created", { entity });
-      this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      this.eventBus.emit("world:state:changed", this.getSerializableState());
+      if (this.isAuthoritative) {
+        const entity = this.createObject(createData);
+        this.eventBus.emit("objects:entity:created", { entity });
+        this.eventBus.emit("objects:count:changed", this.countPrimitives());
+      } else if (this.networkClient?.isConnected) {
+        this.placeObjectViaNetwork(createData.type, createData.args.position)
+            .catch(err => console.error('Error placing object via network:', err));
+      }
     });
 
     this.eventBus.subscribe("objects:placement:preview", (createData) => {
-      const entity = this.createObject(createData);
-      this.eventBus.emit("objects:entity:created", { entity });
-      this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      this.eventBus.emit("world:state:changed", this.getSerializableState());
+      if (this.isAuthoritative) {
+        const entity = this.createObject(createData);
+        this.eventBus.emit("objects:entity:created", { entity });
+        this.eventBus.emit("objects:count:changed", this.countPrimitives());
+      } else if (this.networkClient?.isConnected) {
+        this.placeObjectViaNetwork(createData.type, createData.args.position)
+            .catch(err => console.error('Error placing object via network:', err));
+      }
     });
 
     this.eventBus.subscribe("objects:single:remove", (data) => {
-      const success = this.removeObject(data);
-      if (success) {
-        this.eventBus.emit("objects:count:changed", this.countPrimitives());
-        this.eventBus.emit("world:state:changed", this.getSerializableState());
+      if (this.isAuthoritative) {
+        const success = this.removeObject(data);
+        if (success) {
+          this.eventBus.emit("objects:count:changed", this.countPrimitives());
+          this.eventBus.emit("world:state:changed", this.getSerializableState());
+        }
+      } else if (this.networkClient?.isConnected) {
+        this.removeObjectViaNetwork(data.id)
+            .catch(err => console.error('Error removing object via network:', err));
       }
     });
+  }
+
+  async startNetworking(port = 8080) {
+    try {
+      this.networkServer = new NetworkServer(this, port);
+      await this.networkServer.start();
+
+      log(`Network server started on port ${port}`);
+      log(`Access token: ${this.networkServer.accessToken}`);
+
+      // Subscribe to state changes and broadcast deltas
+      this.eventBus.subscribe('world:state:changed', (state) => {
+        if (this.networkServer?.isRunning) {
+          // Extract delta if available
+          const delta = this.computeStateDelta(state);
+          this.networkServer.broadcastStateDelta(delta);
+        }
+      });
+
+    } catch (err) {
+      log('Failed to start network server:', err);
+      throw err;
+    }
+  }
+
+  // NEW: Compute delta from current state (simplified)
+  computeStateDelta(fullState) {
+    // For now, send full state as delta payload
+    // Phase 3 will refine this to track actual changes
+    return {
+      created: fullState.entities || [],
+      updated: [],
+      deleted: []
+    };
   }
 
   createEntity(active = true) {
@@ -133,6 +184,7 @@ class CoreWorld {
     entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
                                                  .addComponent(new OSCEmitter("/objects/single/update"))
                                                  .addComponent(new Snappable());
+    this.eventBus.emit('world:state:changed', this.getSerializableState());
     this.createSnapPoints(entity, snapDefs());
     return entity;
   }
@@ -179,6 +231,7 @@ class CoreWorld {
     });
 
     this.removeEntity(objectData);
+    this.eventBus.emit('world:state:changed', this.getSerializableState());
     log(`Removed object with ID ${id}`);
     return true;
   }
@@ -199,10 +252,15 @@ class CoreWorld {
     }, 1000 / 60); // 60 FPS
   }
 
-  stop() {
+  async stop() {
     this.stateStore.set("worldRunning", false);
     if (this.animationFrameId) {
       clearInterval(this.animationFrameId);
+    }
+
+    // NEW: Stop network server
+    if (this.networkServer) {
+      await this.networkServer.stop();
     }
   }
 

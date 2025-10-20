@@ -1,4 +1,6 @@
-// src/client_world.js
+import debug from "debug";
+import { NetworkClient } from './network/network_client.js';
+import { MESSAGE_TYPES } from './network/message_protocol.js';
 import { createOrbitControls } from "./factories/orbit_controls.js";
 import { createRenderer } from "./factories/renderer.js";
 import { infiniteGrid } from "./factories/grid.js";
@@ -11,6 +13,10 @@ import { ThreeMesh } from "./ecs/components/three_mesh.js";
  * ClientWorld - Wraps CoreWorld with rendering capabilities
  * This runs in the browser and adds Three.js rendering to the simulation
  */
+
+const log = debug("app:client-world");
+log.log = console.log.bind(console);
+
 class ClientWorld extends CoreWorld {
   constructor(container, stateStore, sceneCollection, cameraCollection, viewCollection, eventBus) {
     super(stateStore, eventBus);
@@ -21,6 +27,7 @@ class ClientWorld extends CoreWorld {
     this.cameraCollection = cameraCollection;
     this.viewCollection = viewCollection;
     this.orbitControls = [];
+    this.networkClient = null;
 
     container.append(this.renderer.domElement);
 
@@ -45,6 +52,11 @@ class ClientWorld extends CoreWorld {
 
     // Call parent setup
     super.setup();
+
+    // NEW: Setup networking if not standalone
+    if (!this.isStandalone) {
+      this.setupNetworking();
+    }
   }
 
   /**
@@ -119,6 +131,190 @@ class ClientWorld extends CoreWorld {
     console.log("Received server state update:", state);
   }
 
+  async setupNetworking() {
+    try {
+      const clientId = this.stateStore.get('clientId');
+      const clientType = this.stateStore.get('clientType') || 'control';
+
+      this.networkClient = new NetworkClient(clientId, clientType);
+
+      // Listen for state updates
+      this.networkClient.on(MESSAGE_TYPES.INITIAL_STATE_SYNC, (msg) => {
+        console.log('[ClientWorld] Received INITIAL_STATE_SYNC, entities:', msg.payload.fullState.entityCount);
+        this.applyFullState(msg.payload.fullState);
+      });
+
+      this.networkClient.on(MESSAGE_TYPES.STATE_DELTA, (msg) => {
+        console.log('[ClientWorld] Received STATE_DELTA:', msg.payload.changes);
+        this.applyStateDelta(msg.payload.changes);
+      });
+
+      this.networkClient.on(MESSAGE_TYPES.FULL_STATE_REFRESH, (msg) => {
+        console.log('[ClientWorld] Received FULL_STATE_REFRESH');
+        this.applyFullState(msg.payload.fullState);
+      });
+
+      // Connect to server
+      const serverUrl = this.stateStore.get('serverUrl') || 'ws://localhost:8080';
+      const accessToken = this.stateStore.get('accessToken');
+
+      // Send access token in CLIENT_CONNECT payload
+      const originalSend = this.networkClient.send.bind(this.networkClient);
+      this.networkClient.send = function(messageType, payload) {
+        if (messageType === MESSAGE_TYPES.CLIENT_CONNECT) {
+          payload.accessToken = accessToken;
+        }
+        return originalSend(messageType, payload);
+      };
+
+      await this.networkClient.connect(serverUrl);
+      log('Connected to network server');
+
+    } catch (err) {
+      log('Failed to setup networking:', err);
+      throw err;
+    }
+  }
+
+  applyFullState(fullState) {
+    // Clear existing entities (keep lights, cameras, etc.)
+    const entitiesToRemove = Array.from(this.entities).filter(e =>
+      e.hasComponent(PrimitiveType)
+    );
+
+    entitiesToRemove.forEach(e => this.removeEntity(e));
+
+    // Recreate entities from state
+    fullState.entities.forEach(entityData => {
+      this.createObject({
+        type: entityData.type,
+        args: {
+          position: entityData.position
+        }
+      });
+    });
+
+    log(`Applied full state with ${fullState.entityCount} entities`);
+  }
+
+  // NEW: Apply incremental state delta
+  applyStateDelta(changes) {
+    // If changes.created contains many entities, treat as full state
+    if (changes.created && changes.created.length > 0) {
+      // Check if this is a full state refresh (all entities in created, nothing in updated/deleted)
+      const isFullRefresh = changes.updated.length === 0 && changes.deleted.length === 0;
+
+      if (isFullRefresh) {
+        // This is initial state - clear and rebuild
+        const entitiesToRemove = Array.from(this.entities).filter(e =>
+          e.hasComponent(PrimitiveType)
+        );
+        entitiesToRemove.forEach(e => this.removeEntity(e));
+      }
+
+      // Process created entities
+      changes.created.forEach(entityData => {
+        // Check if entity already exists (avoid duplicates)
+        const existing = Array.from(this.entities).find(e => e.id === entityData.id);
+        if (!existing) {
+          this.createObject({
+            type: entityData.type,
+            args: {
+              position: entityData.position
+            }
+          });
+        }
+      });
+    }
+
+    // Process updated entities (position changes, etc.)
+    if (changes.updated && Array.isArray(changes.updated)) {
+      changes.updated.forEach(updateData => {
+        const entity = Array.from(this.entities).find(e => e.id === updateData.id);
+        if (entity) {
+          const transform = entity.getComponent(Transform);
+          if (transform && updateData.position) {
+            transform.position = { ...updateData.position };
+          }
+        }
+      });
+    }
+
+    // Process deleted entities
+    if (changes.deleted && Array.isArray(changes.deleted)) {
+      changes.deleted.forEach(entityId => {
+        const entity = Array.from(this.entities).find(e => e.id === entityId);
+        if (entity) {
+          this.removeEntity(entity);
+        }
+      });
+    }
+
+    log(`Applied state delta: ${changes.created?.length || 0} created, ` +
+      `${changes.updated?.length || 0} updated, ${changes.deleted?.length || 0} deleted`);
+  }
+
+  /**
+  * Send a place object command to the server
+  * @param {number} primitiveType - Type of primitive (0=cube, 1=sphere, etc.)
+  * @param {object} position - Position object { x, y, z }
+  * @returns {Promise} Resolves when server acknowledges
+  */
+  async placeObjectViaNetwork(primitiveType, position) {
+    if (!this.networkClient) {
+      throw new Error('Network client not initialized');
+    }
+
+    if (!this.networkClient.isConnected) {
+      throw new Error('Not connected to server');
+    }
+
+    try {
+      log(`[ClientWorld] Sending PLACE_OBJECT command: type=${primitiveType}, position=`, position);
+
+      const ack = await this.networkClient.sendCommand(
+        MESSAGE_TYPES.PLACE_OBJECT,
+        { primitiveType, position }
+      );
+
+      log('[ClientWorld] PLACE_OBJECT acknowledged by server');
+      return ack;
+    } catch (err) {
+      log('[ClientWorld] Error placing object via network:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Send a remove object command to the server
+   * @param {number} entityId - ID of the entity to remove
+   * @returns {Promise} Resolves when server acknowledges
+   */
+  async removeObjectViaNetwork(entityId) {
+    if (!this.networkClient) {
+      throw new Error('Network client not initialized');
+    }
+
+    if (!this.networkClient.isConnected) {
+      throw new Error('Not connected to server');
+    }
+
+    try {
+      log(`[ClientWorld] Sending REMOVE_OBJECT command: entityId=${entityId}`);
+
+      const ack = await this.networkClient.sendCommand(
+        MESSAGE_TYPES.REMOVE_OBJECT,
+        { entityId }
+      );
+
+      log('[ClientWorld] REMOVE_OBJECT acknowledged by server');
+      return ack;
+    } catch (err) {
+      log('[ClientWorld] Error removing object via network:', err);
+      throw err;
+    }
+  }
+
   /**
    * Override: Add rendering to update loop
    */
@@ -140,6 +336,13 @@ class ClientWorld extends CoreWorld {
       // Always render
       this.renderViewCollection(this.viewCollection);
     });
+  }
+
+  // Update disconnect on cleanup
+  async disconnect() {
+    if (this.networkClient) {
+      await this.networkClient.disconnect();
+    }
   }
 
   /**

@@ -2,6 +2,8 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"vite\" \"node server/osc_bridge.js\"",
+    "server": "node server/start_server.js",
+    "dev:distributed": "concurrently \"node server/start_server.js\" \"vite\" \"node server/osc_bridge.js\"",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
