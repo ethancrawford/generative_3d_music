@@ -114,13 +114,7 @@ export class NetworkClient {
 
   send(messageType, payload) {
     const sequenceNumber = ++this.sequenceNumber;
-    const message = {
-      type: messageType,
-      clientId: this.clientId,
-      timestamp: Date.now(),
-      sequenceNumber,
-      payload
-    };
+    const message = createCommand(messageType, payload, this.clientId, sequenceNumber);
 
     const validation = validateMessage(message);
     if (!validation.valid) {

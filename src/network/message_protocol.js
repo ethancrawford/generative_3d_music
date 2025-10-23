@@ -45,6 +45,7 @@ const COMMAND_REJECTION_REASONS = {
   OBJECT_NOT_FOUND: 'OBJECT_NOT_FOUND',
   PERMISSION_DENIED: 'PERMISSION_DENIED',
   SERVER_ERROR: 'SERVER_ERROR',
+  OUT_OF_ORDER: 'OUT_OF_ORDER',
   INVALID_COMMAND: 'INVALID_COMMAND',
   INVALID_CLIENT_ID: 'INVALID_CLIENT_ID',
   SERVER_FULL: 'SERVER_FULL',
@@ -78,6 +79,18 @@ function createMessage(type, payload, clientId = null, sequenceNumber = null) {
     sequenceNumber,
     payload
   };
+}
+
+function createBroadcast(type, payload) {
+  return createMessage(type, payload, null, null);
+}
+
+function createCommand(type, payload, clientId, sequenceNumber) {
+  return createMessage(type, payload, clientId, sequenceNumber);
+}
+
+function createResponse(type, payload, sequenceNumber = null) {
+  return createMessage(type, payload, null, sequenceNumber);
 }
 
 // ============================================================================
@@ -217,7 +230,11 @@ export {
   MESSAGE_TYPES,
   CLIENT_TYPES,
   COMMAND_REJECTION_REASONS,
+  CONNECTION_REJECTION_REASONS,
   createMessage,
+  createBroadcast,
+  createCommand,
+  createResponse,
   validateMessage,
   serializeMessage,
   deserializeMessage,

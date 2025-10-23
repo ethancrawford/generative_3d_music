@@ -1,16 +1,20 @@
 import { WebSocketServer } from 'ws';
 import debug from 'debug';
-import { MESSAGE_TYPES, generateAccessToken, validateMessage, serializeMessage, deserializeMessage } from '../../src/network/message_protocol.js';
+import {
+  MESSAGE_TYPES,
+  generateAccessToken,
+  createBroadcast,
+  validateMessage,
+  serializeMessage,
+  deserializeMessage,
+  createResponse,
+  COMMAND_REJECTION_REASONS,
+  CONNECTION_REJECTION_REASONS
+} from '../../src/network/message_protocol.js';
+import { ConnectedClient, CLIENT_STATES } from './connected_client.js';
 
 const log = debug('app:network-server');
 log.log = console.log.bind(console);
-
-const CLIENT_STATES = {
-  CONNECTING: 'connecting',
-  CONNECTED: 'connected',
-  DISCONNECTING: 'disconnecting',
-  DISCONNECTED: 'disconnected'
-};
 
 const HEARTBEAT_TIMEOUT = 90000; // 90 seconds
 const HEARTBEAT_CHECK_INTERVAL = 30000; // 30 seconds
@@ -24,13 +28,11 @@ export class NetworkServer {
     this.wsToClientId = new Map(); // ws -> clientId (for quick lookup on disconnect)
     this.heartbeatCheckInterval = null;
     this.isRunning = false;
-    // Command registry - maps message type to handler function
     this.commandHandlers = new Map();
     this.registerDefaultCommands();
     this.accessToken = generateAccessToken();
   }
 
-  // Register default commands
   registerDefaultCommands() {
     this.registerCommand(MESSAGE_TYPES.PLACE_OBJECT, (payload) => {
       console.log('[NetworkServer] PLACE_OBJECT command received');
@@ -52,7 +54,6 @@ export class NetworkServer {
     });
   }
 
-  // Public method to register a command handler
   registerCommand(messageType, handler) {
     if (typeof handler !== 'function') {
       throw new Error(`Command handler must be a function for type ${messageType}`);
@@ -89,6 +90,32 @@ export class NetworkServer {
     });
   }
 
+  async stop() {
+    if (!this.isRunning) {
+      return;
+    }
+
+    log('Shutting down network server');
+    this.isRunning = false;
+
+    this.stopHeartbeatCheck();
+
+    // Gracefully disconnect all clients
+    for (const client of this.clients.values()) {
+      this.closeClientConnection(client);
+    }
+
+    if (this.wss) {
+      await new Promise((resolve) => {
+        this.wss.close(resolve);
+      });
+      this.wss = null;
+    }
+    this.clients.clear();
+    this.wsToClientId.clear();
+    log('Network server stopped');
+  }
+
   handleNewConnection(ws) {
     ws.on('message', (data) => this.handleMessage(ws, data));
     ws.on('close', () => this.handleClientDisconnect(ws));
@@ -122,13 +149,7 @@ export class NetworkServer {
           return;
         }
 
-        if (message.type === MESSAGE_TYPES.HEARTBEAT) {
-          this.handleHeartbeat(clientId);
-        } else if (this.isCommand(message.type)) {
-          this.handleCommand(clientId, message);
-        } else {
-          log(`Unhandled message type: ${message.type}`);
-        }
+        this.routeMessage(client, message);
       }
     } catch (err) {
       log('Error handling message:', err);
@@ -143,10 +164,9 @@ export class NetworkServer {
     // Validate clientId format
     if (!this.isValidClientId(clientId)) {
       log(`Invalid clientId format: ${clientId}`);
-      this.sendRawToWebSocket(ws, MESSAGE_TYPES.CONNECTION_REJECTED, {
-        reason: 'INVALID_CLIENT_ID',
-        message: 'Invalid client ID format'
-      });
+      this.sendToWebSocket(
+        ws, MESSAGE_TYPES.CONNECTION_REJECTED, { reason: CONNECTION_REJECTION_REASONS.INVALID_CLIENT_ID }
+      );
       ws.close();
       return;
     }
@@ -154,10 +174,9 @@ export class NetworkServer {
     // Validate access token
     if (accessToken !== this.accessToken) {
       log(`Invalid access token from ${clientId}`);
-      this.sendRawToWebSocket(ws, MESSAGE_TYPES.CONNECTION_REJECTED, {
-        reason: 'INVALID_ACCESS_TOKEN',
-        message: 'Invalid or missing access token'
-      });
+      this.sendToWebSocket(
+        ws, MESSAGE_TYPES.CONNECTION_REJECTED, { reason: CONNECTION_REJECTION_REASONS.INVALID_ACCESS_TOKEN }
+      );
       ws.close();
       return;
     }
@@ -166,24 +185,18 @@ export class NetworkServer {
     if (this.clients.has(clientId)) {
       log(`Client already connected: ${clientId}, closing old connection`);
       const existingClient = this.clients.get(clientId);
-      this.closeClientConnection(clientId, existingClient);
+      this.closeClientConnection(existingClient);
     }
 
-    this.clients.set(clientId, {
-      ws,
-      clientType,
-      state: CLIENT_STATES.CONNECTED,
-      lastHeartbeat: Date.now(),
-      lastSequence: 0,
-      pendingAcks: new Map() // sequenceNumber -> { timestamp, payload }
-    });
+    const client = new ConnectedClient(clientId, clientType, ws);
+    client.state = CLIENT_STATES.CONNECTED;
 
+    this.clients.set(clientId, client);
     this.wsToClientId.set(ws, clientId);
-
     log(`Client connected: ${clientId} (${clientType})`);
 
     // Send connection acceptance
-    this.sendToClient(clientId, MESSAGE_TYPES.CONNECTION_ACCEPTED, {
+    this.sendToClient(client, MESSAGE_TYPES.CONNECTION_ACCEPTED, {
       serverId: 'server-1',
       syncToken: 'token-' + Date.now()
     });
@@ -191,57 +204,66 @@ export class NetworkServer {
     // Send initial state
     try {
       const initialState = this.coreWorld.getSerializableState();
-      this.sendToClient(clientId, MESSAGE_TYPES.INITIAL_STATE_SYNC, { fullState: initialState });
+      this.sendToClient(client, MESSAGE_TYPES.INITIAL_STATE_SYNC, { fullState: initialState });
     } catch (err) {
       log(`Error sending initial state to ${clientId}:`, err);
-      this.closeClientConnection(clientId);
+      this.closeClientConnection(client);
     }
   }
 
-  handleHeartbeat(clientId) {
-    const client = this.clients.get(clientId);
-    if (client) {
-      client.lastHeartbeat = Date.now();
-      this.sendToClient(clientId, MESSAGE_TYPES.HEARTBEAT_ACK, {});
+  routeMessage(client, message) {
+    if (message.type == MESSAGE_TYPES.HEARTBEAT) {
+        this.handleHeartbeat(client);
+    } else if (this.isCommand(message.type)) {
+        this.handleCommand(client, message);
+    } else {
+        console.log(`[NetworkServer] Unhandled message type: ${message.type}`);
     }
   }
 
-  handleCommand(clientId, message) {
+  handleHeartbeat(client) {
+    client.lastHeartbeat = Date.now();
+    this.sendToClient(client, MESSAGE_TYPES.HEARTBEAT_ACK, {});
+  }
+
+  handleCommand(client, message) {
     const { type, sequenceNumber, payload } = message;
-    const client = this.clients.get(clientId);
 
-    if (!client) {
+    // Case 1: Already processed (duplicate due to retry)
+    if (client.hasProcessedSequence(sequenceNumber)) {
+      log(`[NetworkServer] Duplicate command (seq: ${sequenceNumber}) from ${client.clientId}`);
+      this.sendToClient(client, MESSAGE_TYPES.COMMAND_ACK, {}, sequenceNumber);
       return;
     }
 
-    // Detect duplicate or out-of-order commands
-    if (sequenceNumber && sequenceNumber <= client.lastSequence) {
-      log(`Duplicate or out-of-order command from ${clientId}: seq ${sequenceNumber}, last ${client.lastSequence}`);
-      this.sendToClient(clientId, MESSAGE_TYPES.COMMAND_ACK, {}, sequenceNumber);
+    // Case 2: Out of order (gap in sequence numbers)
+    if (!client.isValidInboundSequence(sequenceNumber)) {
+      log(`[NetworkServer] Out-of-order sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
+      this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
+        reason: COMMAND_REJECTION_REASONS.OUT_OF_ORDER,
+        message: "Missing previous commands"
+      }, sequenceNumber);
       return;
-    }
-
-    if (sequenceNumber) {
-      client.lastSequence = sequenceNumber;
     }
 
     try {
       const handler = this.commandHandlers.get(type);
 
       if (!handler) {
-        this.sendToClient(clientId, MESSAGE_TYPES.COMMAND_REJECTED, {
-          reason: 'INVALID_COMMAND',
+        this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
+          reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND,
           message: `Unknown command type: ${type}`
         }, sequenceNumber);
         return;
       }
 
       // Execute the handler
-      handler.call(this, payload, clientId, message);
-      this.sendToClient(clientId, MESSAGE_TYPES.COMMAND_ACK, {}, sequenceNumber);
+      handler(payload);
+      client.markSequenceProcessed(sequenceNumber);
+      this.sendToClient(client, MESSAGE_TYPES.COMMAND_ACK, {}, sequenceNumber);
     } catch (err) {
-      log(`Error handling command from ${clientId}:`, err);
-      this.sendToClient(clientId, MESSAGE_TYPES.COMMAND_REJECTED, {
+      log(`Error handling command from ${client.clientId}:`, err);
+      this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
         reason: 'SERVER_ERROR',
         message: err.message
       }, sequenceNumber);
@@ -254,34 +276,31 @@ export class NetworkServer {
       return;
     }
 
-    this.closeClientConnection(clientId);
+    const client = this.clients.get(clientId);
+
+    this.closeClientConnection(client);
   }
 
-  closeClientConnection(clientId, clientData = null) {
-    const client = clientData || this.clients.get(clientId);
-    if (!client) {
-      return;
-    }
+  closeClientConnection(client) {
+    // if (client.isActivePlayer) {
+    //   this.coreWorld.playerQueue.endTurn();
+    //   this.broadcastQueueStatus(this.coreWorld.playerQueue.getQueueStatus());
+    // }
 
-    client.state = CLIENT_STATES.DISCONNECTING;
-
-    // Clean up pending acks
-    client.pendingAcks.clear();
+    // // Remove from queue if present
+    // if (client.isInQueue) {
+    //   this.coreWorld.playerQueue.removePlayer(client.clientId);
+    //   this.broadcastQueueStatus(this.coreWorld.playerQueue.getQueueStatus());
+    // }
 
     // Remove from maps
     if (client.ws) {
       this.wsToClientId.delete(client.ws);
-      if (client.ws.readyState === 1) { // WebSocket.OPEN
-        try {
-          client.ws.close();
-        } catch (err) {
-          log(`Error closing WebSocket for ${clientId}:`, err);
-        }
-      }
     }
 
-    this.clients.delete(clientId);
-    log(`Client disconnected: ${clientId}`);
+    this.clients.delete(client.clientId);
+    client.close();
+    log(`Client disconnected: ${client.clientId}`);
   }
 
   startHeartbeatCheck() {
@@ -306,76 +325,66 @@ export class NetworkServer {
         const timeSinceHeartbeat = now - client.lastHeartbeat;
         if (timeSinceHeartbeat > HEARTBEAT_TIMEOUT) {
           log(`Client heartbeat timeout: ${clientId} (${timeSinceHeartbeat}ms without heartbeat)`);
-          deadClients.push(clientId);
+          deadClients.push(client);
         }
       }
     }
 
     // Close dead clients
-    for (const clientId of deadClients) {
-      this.closeClientConnection(clientId);
+    for (const client of deadClients) {
+      this.closeClientConnection(client);
     }
   }
 
   broadcastStateDelta(delta) {
-    const message = {
-      type: MESSAGE_TYPES.STATE_DELTA,
-      timestamp: Date.now(),
-      payload: delta
-    };
-
+    const message = createBroadcast(MESSAGE_TYPES.STATE_DELTA, delta);
     const serialised = serializeMessage(message);
     const deadClients = [];
 
-    for (const [clientId, client] of this.clients) {
+    for (const client of this.clients.values()) {
       if (client.state === CLIENT_STATES.CONNECTED && client.ws) {
         try {
           if (client.ws.readyState !== 1) { // WebSocket.OPEN
-            deadClients.push(clientId);
+            deadClients.push(client);
             continue;
           }
-          // The above message sent here fails because it does not have clientId or sequenceNumber.
           client.ws.send(serialised);
         } catch (err) {
-          log(`Error sending to client ${clientId}:`, err);
-          deadClients.push(clientId);
+          log(`Error sending to client ${client.clientId}:`, err);
+          deadClients.push(client);
         }
       }
     }
 
     // Clean up dead clients discovered during broadcast
-    for (const clientId of deadClients) {
-      this.closeClientConnection(clientId);
+    for (const client of deadClients) {
+      this.closeClientConnection(client);
     }
   }
 
-  sendToClient(clientId, messageType, payload, sequenceNumber = null) {
+  sendToClientById(clientId, messageType, payload) {
     const client = this.clients.get(clientId);
     if (!client) {
-      log(`Client not found: ${clientId}`);
+      console.log(`[NetworkServer] Client not found: ${clientId}`);
       return false;
     }
+    return this.sendToClient(client, messageType, payload);
+  }
 
-    const message = {
-      type: messageType,
-      clientId,
-      timestamp: Date.now(),
-      ...(sequenceNumber && { sequenceNumber }),
-      payload
-    };
+  sendToClient(client, messageType, payload, sequenceNumber = null) {
+    if (!client) {
+      log(`Client not found: ${client.clientId}`);
+      return false;
+    }
+    const message = createResponse(messageType, payload, sequenceNumber);
 
     return this.sendMessageToClient(client, message);
   }
 
-  sendRawToWebSocket(ws, messageType, payload) {
-    const message = {
-      type: messageType,
-      timestamp: Date.now(),
-      payload
-    };
-
+  sendToWebSocket(ws, messageType, payload) {
     try {
       if (ws.readyState === 1) { // WebSocket.OPEN
+        const message = createResponse(messageType, payload);
         ws.send(serializeMessage(message));
         return true;
       }
@@ -406,32 +415,5 @@ export class NetworkServer {
   isValidClientId(clientId) {
     // Basic validation: non-empty string, alphanumeric with hyphens/underscores
     return typeof clientId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(clientId);
-  }
-
-  async stop() {
-    if (!this.isRunning) {
-      return;
-    }
-
-    log('Shutting down network server');
-    this.isRunning = false;
-
-    this.stopHeartbeatCheck();
-
-    // Gracefully disconnect all clients
-    const clientIds = Array.from(this.clients.keys());
-    for (const clientId of clientIds) {
-      this.closeClientConnection(clientId);
-    }
-
-    if (this.wss) {
-      await new Promise((resolve) => {
-        this.wss.close(resolve);
-      });
-      this.wss = null;
-    }
-
-    this.wsToClientId.clear();
-    log('Network server stopped');
   }
 }
