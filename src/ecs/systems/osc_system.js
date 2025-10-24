@@ -9,6 +9,7 @@ log.log = console.log.bind(console);
 
 const error = debug("app:oscSystem:error");
 
+debug.disable("app:oscSystem");
 class OSCSystem extends System {
   constructor(world, eventBus) {
     super(world);
@@ -18,9 +19,9 @@ class OSCSystem extends System {
     this.reconnectInterval = null;
     this.reconnectDelay = 3000;
     this.eventBus = eventBus;
-    console.log('[OSCSystem] Initializing...');
+    log('[OSCSystem] Initializing...');
     this.initializeWebSocket();
-    console.log('[OSCSystem] WebSocket initialization called');
+    log('[OSCSystem] WebSocket initialization called');
 
   }
 
@@ -40,7 +41,7 @@ class OSCSystem extends System {
       this.ws.onopen = () => {
         log("WebSocket connection opened");
         this.isConnected = true;
-        console.log('[OSCSystem] WebSocket connected');
+        log('[OSCSystem] WebSocket connected');
         for(const entity of this.entities) {
           const emitterComp = entity.getComponent(OSCEmitter);
 
@@ -217,12 +218,12 @@ class OSCSystem extends System {
       const emitter = entity.getComponent(OSCEmitter);
 
       if (!(emitter.enabled && emitter.running)) {
-        console.log('[OSCSystem] Entity skipped (not enabled/running)')
+        log('[OSCSystem] Entity skipped (not enabled/running)')
         continue;
       }
 
       if (emitter.loop && now - emitter.lastEmit >= emitter.interval) {
-        console.log('[OSCSystem] Sending OSC message:', emitter.address);
+        log('[OSCSystem] Sending OSC message:', emitter.address);
         this.sendOSCMessage(entity, emitter);
         emitter.lastEmit = now;
       }
@@ -231,10 +232,10 @@ class OSCSystem extends System {
 
   sendOSCMessage(entity, emitter) {
     if (!this.isConnected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      console.warn("WebSocket not connected, cannot send message");
+      warn("WebSocket not connected, cannot send message");
       return false;
     }
-    console.log('[OSCSystem] About to send message to:', emitter.address);
+    log('[OSCSystem] About to send message to:', emitter.address);
 
     const transform = entity.getComponent(Transform);
     const meshComponent = entity.getComponent(ThreeMesh);

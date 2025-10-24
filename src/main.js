@@ -1,5 +1,5 @@
 if (import.meta.env.DEV) {
-  localStorage.debug = 'app:*, -app:world';
+  localStorage.debug = 'app:*';
 }
 import * as THREE from 'three';
 import { application } from "./stimulus_application.js";
