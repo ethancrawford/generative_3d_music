@@ -108,9 +108,14 @@ function validateMessage(msg) {
     return { valid: false, error: 'Message must be an object' };
   }
 
-  // Type must be valid
-  if (!msg.type || !MESSAGE_TYPES[msg.type]) {
-    return { valid: false, error: 'Invalid or missing message type' };
+  // Type must exist and be a string
+  if (!msg.type || typeof msg.type !== 'string') {
+    return { valid: false, error: 'Missing or invalid message type' };
+  }
+
+  // Type must be non-empty
+  if (msg.type.trim().length === 0) {
+    return { valid: false, error: 'Message type cannot be empty' };
   }
 
   // Timestamp must be present and numeric

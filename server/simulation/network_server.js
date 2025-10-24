@@ -129,6 +129,11 @@ export class NetworkServer {
 
       if (!validation.valid) {
         log('Invalid message received:', validation.error);
+
+        this.sendToWebSocket(
+          ws, MESSAGE_TYPES.COMMAND_REJECTED, { reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND }
+        );
+
         return;
       }
 
@@ -214,10 +219,8 @@ export class NetworkServer {
   routeMessage(client, message) {
     if (message.type == MESSAGE_TYPES.HEARTBEAT) {
         this.handleHeartbeat(client);
-    } else if (this.isCommand(message.type)) {
-        this.handleCommand(client, message);
     } else {
-        console.log(`[NetworkServer] Unhandled message type: ${message.type}`);
+        this.handleCommand(client, message);
     }
   }
 
