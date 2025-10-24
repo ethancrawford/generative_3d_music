@@ -1,12 +1,18 @@
 class Entity {
-  constructor(isAuthoritative = true){
-    this.id = Entity.nextId++;
+  static nextId = 0;
+
+  constructor(isAuthoritative = true, id = null) {
+    if (id !== null) {
+      this.id = id;  // Use provided ID
+      Entity.nextId = id++;
+    } else {
+      this.id = Entity.nextId++;  // Generate new ID
+    }
     this.isAuthoritative = isAuthoritative;
     this.world = null;
     this.components = new Map();
   }
 
-  static nextId = 0;
 
   addComponent(component) {
     this.components.set(component.constructor.name, component);

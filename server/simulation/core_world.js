@@ -121,8 +121,9 @@ class CoreWorld {
     };
   }
 
-  createEntity(active = true) {
-    let entity = new Entity(this.isAuthoritative).addComponent(new Lifecycle());
+  createEntity(id = null, active = true) {
+    // let entity = new Entity(this.isAuthoritative).addComponent(new Lifecycle());
+    let entity = new Entity(this.isAuthoritative, id).addComponent(new Lifecycle());
     if (active) {
       entity = entity.addComponent(new Active());
     }
@@ -179,7 +180,8 @@ class CoreWorld {
 
   createObject(data) {
     const { type, args } = data;
-    let entity = this.createEntity().addComponent(new SceneAssignment([ "main" ]));
+    const entityId = args.entityId; // Get server ID if provided
+    let entity = this.createEntity(entityId).addComponent(new SceneAssignment([ "main" ]));
     const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
     entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
                                                  .addComponent(new OSCEmitter("/objects/single/update"))

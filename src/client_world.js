@@ -200,31 +200,33 @@ class ClientWorld extends CoreWorld {
   // NEW: Apply incremental state delta
   applyStateDelta(changes) {
     // If changes.created contains many entities, treat as full state
+    log('[ClientWorld] Applying state delta:', changes);
+
     if (changes.created && changes.created.length > 0) {
-      // Check if this is a full state refresh (all entities in created, nothing in updated/deleted)
-      const isFullRefresh = changes.updated.length === 0 && changes.deleted.length === 0;
+      log('[ClientWorld] Creating', changes.created.length, 'entities');
 
-      if (isFullRefresh) {
-        // This is initial state - clear and rebuild
-        const entitiesToRemove = Array.from(this.entities).filter(e =>
-          e.hasComponent(PrimitiveType)
-        );
-        entitiesToRemove.forEach(e => this.removeEntity(e));
-      }
-
-      // Process created entities
+      log('[ClientWorld] Entities applying:', this.entities.values());
       changes.created.forEach(entityData => {
-        // Check if entity already exists (avoid duplicates)
+        log('[ClientWorld] Entity data:', entityData);
+        log('[ClientWorld] Type:', entityData.type, 'Position:', entityData.position);
+
         const existing = Array.from(this.entities).find(e => e.id === entityData.id);
         if (!existing) {
-          this.createObject({
+          log('[ClientWorld] Creating new entity...');
+          const entity = this.createObject({
             type: entityData.type,
             args: {
-              position: entityData.position
+              position: entityData.position,
+              entityId: entityData.id
             }
           });
+          log('[ClientWorld] Entity created with server ID:', entity.id);
+        } else {
+          log('[ClientWorld] Entity already exists:', entityData.id);
         }
       });
+
+      log('[ClientWorld] Total entities now:', this.entities.size);
     }
 
     // Process updated entities (position changes, etc.)
