@@ -36,7 +36,7 @@ export class NetworkServer {
   registerDefaultCommands() {
     this.registerCommand(MESSAGE_TYPES.PLACE_OBJECT, (payload) => {
       console.log('[NetworkServer] PLACE_OBJECT command received');
-      this.coreWorld.eventBus.emit('objects:placement:cursor', {
+      this.coreWorld.eventBus.emit('objects:placement:preview', {
         type: payload.primitiveType,
         args: { position: payload.position }
       });
