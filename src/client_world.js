@@ -8,7 +8,7 @@ import { CoreWorld } from "../server/simulation/core_world.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 import { View } from "./ecs/components/view.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
-
+import { PrimitiveType } from "./ecs/components/primitive_type.js";
 /**
  * ClientWorld - Wraps CoreWorld with rendering capabilities
  * This runs in the browser and adds Three.js rendering to the simulation
@@ -128,7 +128,7 @@ class ClientWorld extends CoreWorld {
   applyServerState(state) {
     // This will be implemented in Phase 2
     // For now, just log
-    console.log("Received server state update:", state);
+    log("Received server state update:", state);
   }
 
   async setupNetworking() {
@@ -140,17 +140,17 @@ class ClientWorld extends CoreWorld {
 
       // Listen for state updates
       this.networkClient.on(MESSAGE_TYPES.INITIAL_STATE_SYNC, (msg) => {
-        console.log('[ClientWorld] Received INITIAL_STATE_SYNC, entities:', msg.payload.fullState.entityCount);
+        log('[ClientWorld] Received INITIAL_STATE_SYNC, entities:', msg.payload.fullState.entityCount);
         this.applyFullState(msg.payload.fullState);
       });
 
       this.networkClient.on(MESSAGE_TYPES.STATE_DELTA, (msg) => {
-        console.log('[ClientWorld] Received STATE_DELTA:', msg.payload.changes);
-        this.applyStateDelta(msg.payload.changes);
+        log('[ClientWorld] Received STATE_DELTA:', msg.payload);
+        this.applyStateDelta(msg.payload);
       });
 
       this.networkClient.on(MESSAGE_TYPES.FULL_STATE_REFRESH, (msg) => {
-        console.log('[ClientWorld] Received FULL_STATE_REFRESH');
+        log('[ClientWorld] Received FULL_STATE_REFRESH');
         this.applyFullState(msg.payload.fullState);
       });
 
@@ -353,7 +353,7 @@ class ClientWorld extends CoreWorld {
     const runOn = system.constructor.runOn || ['server', 'client'];
 
     if (!runOn.includes('client')) {
-      console.log(`Skipping system ${system.constructor.name} - not configured for client`);
+      log(`Skipping system ${system.constructor.name} - not configured for client`);
       return;
     }
 
@@ -385,7 +385,7 @@ class ClientWorld extends CoreWorld {
    * Transitions from standalone to client mode
    */
   connectToServer(serverUrl) {
-    console.log("Connecting to server:", serverUrl);
+    log("Connecting to server:", serverUrl);
     this.isStandalone = false;
     this.isAuthoritative = false;
 
@@ -400,7 +400,7 @@ class ClientWorld extends CoreWorld {
    * Switch back to standalone mode
    */
   disconnectFromServer() {
-    console.log("Disconnecting from server, returning to standalone mode");
+    log("Disconnecting from server, returning to standalone mode");
     this.isStandalone = true;
     this.isAuthoritative = true;
 

@@ -1,5 +1,5 @@
 import debug from 'debug';
-import { MESSAGE_TYPES, validateMessage, serializeMessage, deserializeMessage } from './message_protocol.js';
+import { MESSAGE_TYPES, validateMessage, serializeMessage, deserializeMessage, createCommand } from './message_protocol.js';
 
 const log = debug('app:network-client');
 log.log = console.log.bind(console);
