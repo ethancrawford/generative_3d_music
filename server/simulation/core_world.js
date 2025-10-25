@@ -13,10 +13,10 @@ import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { primitiveFactories } from "../../src/factories/primitives.js";
 import { PRIMITIVES } from "../../src/state_store.js";
 import { NetworkServer } from './network_server.js';
-
+import { ThreeMesh } from "../../src/ecs/components/three_mesh.js";
 const log = debug("app:core-world");
 log.log = console.log.bind(console);
-
+log.enabled = true;
 /**
  * CoreWorld - Pure simulation logic without rendering
  * This is the authoritative simulation that runs on the server
@@ -51,40 +51,30 @@ class CoreWorld {
 
   initialiseEventListeners() {
     // Object creation from user input or OSC
-    this.eventBus.subscribe("objects:placement:cursor", (createData) => {
-      if (this.isAuthoritative) {
+
+    if (this.isAuthoritative) {
+      this.eventBus.subscribe("objects:placement:cursor", (createData) => {
+        log('placement:cursor on server')
         const entity = this.createObject(createData);
         this.eventBus.emit("objects:entity:created", { entity });
         this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      } else if (this.networkClient?.isConnected) {
-        this.placeObjectViaNetwork(createData.type, createData.args.position)
-            .catch(err => console.error('Error placing object via network:', err));
-      }
-    });
+      });
 
-    this.eventBus.subscribe("objects:placement:preview", (createData) => {
-      if (this.isAuthoritative) {
+      this.eventBus.subscribe("objects:placement:preview", (createData) => {
+        log('placement:preview on server')
         const entity = this.createObject(createData);
         this.eventBus.emit("objects:entity:created", { entity });
         this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      } else if (this.networkClient?.isConnected) {
-        this.placeObjectViaNetwork(createData.type, createData.args.position)
-            .catch(err => console.error('Error placing object via network:', err));
-      }
-    });
+      });
 
-    this.eventBus.subscribe("objects:single:remove", (data) => {
-      if (this.isAuthoritative) {
+      this.eventBus.subscribe("objects:single:remove", (data) => {
         const success = this.removeObject(data);
         if (success) {
           this.eventBus.emit("objects:count:changed", this.countPrimitives());
           this.eventBus.emit("world:state:changed", this.getSerializableState());
         }
-      } else if (this.networkClient?.isConnected) {
-        this.removeObjectViaNetwork(data.id)
-            .catch(err => console.error('Error removing object via network:', err));
-      }
-    });
+      });
+    }
   }
 
   async startNetworking(port = 8080) {
@@ -179,13 +169,17 @@ class CoreWorld {
   }
 
   createObject(data) {
+    log('[World] 🏗️ createObject called with:', data);
     const { type, args } = data;
     const entityId = args.entityId; // Get server ID if provided
+    log('[World] 🆔 Entity ID:', entityId || 'will be auto-generated');
     let entity = this.createEntity(entityId).addComponent(new SceneAssignment([ "main" ]));
     const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
     entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
                                                  .addComponent(new OSCEmitter("/objects/single/update"))
                                                  .addComponent(new Snappable());
+    log('[World] 🎨 Entity has ThreeMesh after factory?', entity.hasComponent(ThreeMesh));
+    log('[World] 📢 Emitting objects:entity:created');
     this.eventBus.emit('world:state:changed', this.getSerializableState());
     this.createSnapPoints(entity, snapDefs());
     return entity;
@@ -251,7 +245,7 @@ class CoreWorld {
       if (this.stateStore.get("worldRunning")) {
         this.update(this.clock.getDelta());
       }
-    }, 1000 / 60); // 60 FPS
+    }, 1000 / 1); // was /60 but slowed for testing
   }
 
   async stop() {
@@ -270,6 +264,7 @@ class CoreWorld {
     const now = Date.now();
     const dateNow = new Date(now);
     log('Updating world at', dateNow.toLocaleString());
+    log('server entities count now', this.entities.size)
 
     // Remove inactive entities
     for (const entity of this.entities) {

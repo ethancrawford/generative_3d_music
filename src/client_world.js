@@ -16,6 +16,7 @@ import { PrimitiveType } from "./ecs/components/primitive_type.js";
 
 const log = debug("app:client-world");
 log.log = console.log.bind(console);
+// log.enabled = false;
 
 class ClientWorld extends CoreWorld {
   constructor(container, stateStore, sceneCollection, cameraCollection, viewCollection, eventBus) {
@@ -65,22 +66,57 @@ class ClientWorld extends CoreWorld {
   initialiseEventListeners() {
     // Call parent (handles logic events)
     super.initialiseEventListeners();
+    if (!this.isStandalone) {
+      this.eventBus.subscribe('objects:placement:cursor', async (createData) => {
+        log('[ClientWorld] Intercepting placement:cursor - sending to server');
+        try {
+          await this.placeObjectViaNetwork(createData.type, createData.args.position);
+        } catch (err) {
+          console.error('[ClientWorld] Failed to place object:', err);
+        }
+      });
 
-    // No additional logic events needed here
-    // ECS rendering is handled in initialiseECSEventListeners
+      this.eventBus.subscribe('objects:placement:preview', async (createData) => {
+        console.log('[ClientWorld] Intercepting placement:preview - sending to server');
+        try {
+          await this.placeObjectViaNetwork(createData.type, createData.args.position);
+        } catch (err) {
+          console.error('[ClientWorld] Failed to place object:', err);
+        }
+      });
+
+      this.eventBus.subscribe('objects:single:remove', async (data) => {
+        log('[ClientWorld] Intercepting removal - sending to server');
+        try {
+          await this.removeObjectViaNetwork(data.id);
+        } catch (err) {
+          console.error('[ClientWorld] Failed to remove object:', err);
+        }
+      });
+    }
   }
 
   /**
    * ECS-specific event listeners for rendering
    */
   initialiseECSEventListeners(viewSystem) {
+    log('[ClientWorld] 🔧 Setting up ECS event listeners');
+
     // When objects are created, add their meshes to scenes
     this.eventBus.subscribe("objects:entity:created", ({ entity }) => {
+      log('[ClientWorld] 🎯 objects:entity:created event fired for entity:', entity.id);
       const mesh = entity.getComponent(ThreeMesh)?.mesh;
-      if (!mesh) return;
-
+      if (!mesh) {
+        log('[ClientWorld] ❌ No mesh found on entity!');
+      };
+      log('[ClientWorld] 🎨 Mesh found, adding to scenes');
       const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
-      scenes.forEach(scene => scene.add(mesh));
+      log('[ClientWorld] 🎬 Number of scenes:', scenes.length);
+      scenes.forEach((scene, index) => {
+        log(`[ClientWorld] ➕ Adding mesh to scene ${index}`);
+        scene.add(mesh);
+      });
+      log('[ClientWorld] ✅ Mesh added to all scenes');
     });
 
     // Handle object removal from scenes
@@ -140,6 +176,7 @@ class ClientWorld extends CoreWorld {
 
       // Listen for state updates
       this.networkClient.on(MESSAGE_TYPES.INITIAL_STATE_SYNC, (msg) => {
+        log('initial state sync full state', msg.payload.fullState);
         log('[ClientWorld] Received INITIAL_STATE_SYNC, entities:', msg.payload.fullState.entityCount);
         this.applyFullState(msg.payload.fullState);
       });
@@ -200,33 +237,41 @@ class ClientWorld extends CoreWorld {
   // NEW: Apply incremental state delta
   applyStateDelta(changes) {
     // If changes.created contains many entities, treat as full state
-    log('[ClientWorld] Applying state delta:', changes);
+    log('[ClientWorld] 🔵 applyStateDelta called');
+    log('[ClientWorld] 📦 Changes:', changes);
 
     if (changes.created && changes.created.length > 0) {
-      log('[ClientWorld] Creating', changes.created.length, 'entities');
+      log('[ClientWorld] 🟢 Processing', changes.created.length, 'created entities');
 
-      log('[ClientWorld] Entities applying:', this.entities.values());
       changes.created.forEach(entityData => {
-        log('[ClientWorld] Entity data:', entityData);
-        log('[ClientWorld] Type:', entityData.type, 'Position:', entityData.position);
+        log('[ClientWorld] 📝 Entity data:', entityData);
 
         const existing = Array.from(this.entities).find(e => e.id === entityData.id);
-        if (!existing) {
-          log('[ClientWorld] Creating new entity...');
-          const entity = this.createObject({
-            type: entityData.type,
-            args: {
-              position: entityData.position,
-              entityId: entityData.id
-            }
-          });
-          log('[ClientWorld] Entity created with server ID:', entity.id);
-        } else {
-          log('[ClientWorld] Entity already exists:', entityData.id);
+        if (existing) {
+          log('[ClientWorld] ⚠️ Entity already exists:', entityData.id);
+          return;
         }
-      });
 
-      log('[ClientWorld] Total entities now:', this.entities.size);
+        log('[ClientWorld] ✨ Creating entity with server ID:', entityData.id);
+
+        const entity = this.createObject({
+          type: entityData.type,
+          args: {
+            position: entityData.position,
+            entityId: entityData.id
+          }
+        });
+
+        log('[ClientWorld] ✅ Entity created:', entity.id);
+        log('[ClientWorld] 🎨 Entity has ThreeMesh?', entity.hasComponent(ThreeMesh));
+
+        const meshComp = entity.getComponent(ThreeMesh);
+        if (meshComp) {
+          log('[ClientWorld] 🎨 Mesh exists?', !!meshComp.mesh);
+          log('[ClientWorld] 🎨 Mesh position:', meshComp.mesh?.position);
+      }
+      });
+      log('[ClientWorld] 📊 Total entities now:', this.entities.size);
     }
 
     // Process updated entities (position changes, etc.)

@@ -6,10 +6,11 @@ import { ThreeMesh } from "../components/three_mesh.js";
 
 const log = debug("app:oscSystem");
 log.log = console.log.bind(console);
+log.enabled = false;
 
 const error = debug("app:oscSystem:error");
 
-debug.disable("app:oscSystem");
+
 class OSCSystem extends System {
   constructor(world, eventBus) {
     super(world);

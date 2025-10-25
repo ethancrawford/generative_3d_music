@@ -49,9 +49,6 @@ import { PlacementPreview } from "./placement_preview.js";
 // import { ObjectManager } from './object_manager.js';
 import { NETWORK_MODES } from "./state_store.js";
 
-// const log = debug("app:main");
-// log.log = console.log.bind(console);
-
 class App {
   constructor() {
     this.container = document.querySelector('#canvas-container');
