@@ -353,7 +353,7 @@ describe('NetworkServer', () => {
       );
 
       let eventReceived = false;
-      eventBus.subscribe('objects:placement:cursor', (data) => {
+      eventBus.subscribe('objects:placement:preview', (data) => {
         eventReceived = true;
         expect(data.type).toBe(0);
         expect(data.args.position).toEqual({ x: 5, y: 2, z: -3 });
