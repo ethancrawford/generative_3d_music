@@ -1365,7 +1365,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"debug@npm:^4.4.1":
+"debug@npm:^4.4.1, debug@npm:^4.4.3":
   version: 4.4.3
   resolution: "debug@npm:4.4.3"
   dependencies:
@@ -2440,6 +2440,7 @@ __metadata:
     "@hotwired/stimulus": "npm:^3.2.2"
     "@vitest/ui": "npm:^3.2.4"
     concurrently: "npm:^8.0.0"
+    debug: "npm:^4.4.3"
     osc: "npm:^2.4.5"
     sass: "npm:^1.69.0"
     three: "npm:^0.179.1"
