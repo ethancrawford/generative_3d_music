@@ -1,6 +1,8 @@
 // server/simulation/core_world.js
 import { Clock } from "three";
 import debug from "debug";
+import { WorldState } from './world_state.js';
+import { StateDelta } from './state_delta.js';
 import { Entity } from "../../src/ecs/core/entity.js";
 import { Active } from "../../src/ecs/components/active.js";
 import { Lifecycle } from "../../src/ecs/components/lifecycle.js";
@@ -31,6 +33,8 @@ class CoreWorld {
     this.isAuthoritative = true; // Server owns the truth
     this.isRunning = false;
     this.networkServer = null;
+    this.currentState = null;
+    this.previousState = null;
 
     log("CoreWorld initialized");
   }
@@ -85,33 +89,28 @@ class CoreWorld {
       log(`Network server started on port ${port}`);
       log(`Access token: ${this.networkServer.accessToken}`);
 
-      // Subscribe to state changes and broadcast deltas
-      this.eventBus.subscribe('world:state:changed', (state) => {
+      this.eventBus.subscribe('world:state:delta', (delta) => {
         if (this.networkServer?.isRunning) {
-          // Extract delta if available
-          const delta = this.computeStateDelta(state);
-          this.networkServer.broadcastStateDelta(delta);
+          this.networkServer.broadcastStateDelta(delta.toJSON());
         }
       });
-
     } catch (err) {
       log('Failed to start network server:', err);
       throw err;
     }
   }
 
-  // NEW: Compute delta from current state (simplified)
-  computeStateDelta(fullState) {
-    // For now, send full state as delta payload
-    // Phase 3 will refine this to track actual changes
-    return {
-      created: fullState.entities || [],
-      updated: [],
-      deleted: []
-    };
+  computeStateDelta() {
+    if (!this.currentState || !this.previousState) {
+      return StateDelta.empty();
+    }
+
+    return this.currentState.computeDelta(this.previousState);
   }
 
   createEntity(id = null, active = true) {
+    log('[CoreWorld] 🔨 createEntity called with id:', id);
+    log('[CoreWorld] 📊 Entity count BEFORE creation:', this.entities.size);
     // let entity = new Entity(this.isAuthoritative).addComponent(new Lifecycle());
     let entity = new Entity(this.isAuthoritative, id).addComponent(new Lifecycle());
     if (active) {
@@ -121,6 +120,8 @@ class CoreWorld {
     entity.world = this;
     this.entities.add(entity);
     this.checkEntityForSystems(entity);
+    log('[CoreWorld] 📊 Entity count AFTER creation:', this.entities.size);
+    log('[CoreWorld] ✅ Created entity with id:', entity.id);
     return entity;
   }
 
@@ -171,9 +172,12 @@ class CoreWorld {
   createObject(data) {
     log('[World] 🏗️ createObject called with:', data);
     const { type, args } = data;
-    const entityId = args.entityId; // Get server ID if provided
-    log('[World] 🆔 Entity ID:', entityId || 'will be auto-generated');
-    let entity = this.createEntity(entityId).addComponent(new SceneAssignment([ "main" ]));
+    const entityId = args?.entityId; // Safely get server ID if provided
+    const createSnapPoints = args?.createSnapPoints !== false
+    log('[World] 🆔 Entity ID:', entityId !== undefined ? entityId : 'will be auto-generated');
+    log('[World] 🔗 Create snap points:', createSnapPoints);
+
+    let entity = this.createEntity(entityId).addComponent(new SceneAssignment(["main"]));
     const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
     entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
                                                  .addComponent(new OSCEmitter("/objects/single/update"))
@@ -181,7 +185,9 @@ class CoreWorld {
     log('[World] 🎨 Entity has ThreeMesh after factory?', entity.hasComponent(ThreeMesh));
     log('[World] 📢 Emitting objects:entity:created');
     this.eventBus.emit('world:state:changed', this.getSerializableState());
-    this.createSnapPoints(entity, snapDefs());
+    if (createSnapPoints) {
+      this.createSnapPoints(entity, snapDefs());
+    }
     return entity;
   }
 
@@ -278,9 +284,16 @@ class CoreWorld {
     for (const system of this.systems) {
       system.update(deltaTime);
     }
+    this.previousState = this.currentState;
+    this.currentState = WorldState.capture(this);
 
     // Emit state change for network sync
-    this.eventBus.emit("world:state:changed", this.getSerializableState());
+    if (this.previousState) {
+      const delta = this.computeStateDelta();
+      if (delta.hasChanges()) {
+        this.eventBus.emit("world:state:delta", delta);
+      }
+    }
   }
 
   /**
@@ -288,33 +301,12 @@ class CoreWorld {
    * This is critical for client-server sync
    */
   getSerializableState() {
-    const entities = [];
-
-    for (const entity of this.entities) {
-      // Only serialize entities with primitive types (actual objects)
-      if (!entity.hasComponent(PrimitiveType)) continue;
-
-      const transform = entity.getComponent(Transform);
-      const primitiveType = entity.getComponent(PrimitiveType);
-      const oscEmitter = entity.getComponent(OSCEmitter);
-
-      entities.push({
-        id: entity.id,
-        type: primitiveType?.type,
-        position: transform ? { ...transform.position } : { x: 0, y: 0, z: 0 },
-        rotation: transform ? { ...transform.rotation } : { x: 0, y: 0, z: 0 },
-        scale: transform ? { ...transform.scale } : { x: 1, y: 1, z: 1 },
-        oscAddress: oscEmitter?.address,
-        oscParams: oscEmitter?.params
-      });
+    if (!this.currentState) {
+      this.currentState = WorldState.capture(this);
     }
-
-    return {
-      timestamp: Date.now(),
-      entityCount: this.countPrimitives(),
-      entities
-    };
+    return this.currentState.toJSON();
   }
+
 
   /**
    * Load state from serialized data (for initial sync)

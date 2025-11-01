@@ -4,7 +4,10 @@ class Entity {
   constructor(isAuthoritative = true, id = null) {
     if (id !== null) {
       this.id = id;  // Use provided ID
-      Entity.nextId = id++;
+      // Ensure nextId stays ahead of any provided IDs
+      if (id >= Entity.nextId) {
+        Entity.nextId = id + 1;
+      }
     } else {
       this.id = Entity.nextId++;  // Generate new ID
     }

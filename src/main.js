@@ -77,7 +77,7 @@ class App {
 
     const viewSystem = new ViewSystem(this.world, this.eventBus, sceneCollection, cameraCollection, viewCollections);
     this.world.addSystem(viewSystem);
-    // this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
+    this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
     this.world.addSystem(new ThreeAmbientLightSystem(this.world, sceneCollection));
     this.world.addSystem(new TransformSystem(this.world));
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));

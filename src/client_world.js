@@ -9,6 +9,8 @@ import { ViewCollection } from "./ecs/components/view_collection.js";
 import { View } from "./ecs/components/view.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
 import { PrimitiveType } from "./ecs/components/primitive_type.js";
+import { SceneAssignment } from "./ecs/components/scene_assignment.js";
+
 /**
  * ClientWorld - Wraps CoreWorld with rendering capabilities
  * This runs in the browser and adds Three.js rendering to the simulation
@@ -65,8 +67,9 @@ class ClientWorld extends CoreWorld {
    */
   initialiseEventListeners() {
     // Call parent (handles logic events)
-    super.initialiseEventListeners();
-    if (!this.isStandalone) {
+    if (this.isStandalone) {
+      super.initialiseEventListeners();
+    } else {
       this.eventBus.subscribe('objects:placement:cursor', async (createData) => {
         log('[ClientWorld] Intercepting placement:cursor - sending to server');
         try {
@@ -114,7 +117,9 @@ class ClientWorld extends CoreWorld {
       log('[ClientWorld] 🎬 Number of scenes:', scenes.length);
       scenes.forEach((scene, index) => {
         log(`[ClientWorld] ➕ Adding mesh to scene ${index}`);
+        log(`[ClientWorld] 🔍 Scene has ${scene.children.length} children before add`);
         scene.add(mesh);
+        log(`[ClientWorld] 🔍 Scene has ${scene.children.length} children after add`);
       });
       log('[ClientWorld] ✅ Mesh added to all scenes');
     });
@@ -133,8 +138,11 @@ class ClientWorld extends CoreWorld {
           scene.remove(meshComp.mesh);
         }
       });
+
       // Clean up Three.js resources
-      meshComp.mesh.geometry.dispose();
+      if (meshComp.mesh.geometry) {
+        meshComp.mesh.geometry.dispose();
+      }
       if (meshComp.mesh.material) {
         if (Array.isArray(meshComp.mesh.material)) {
           meshComp.mesh.material.forEach(material => material.dispose());
@@ -234,17 +242,17 @@ class ClientWorld extends CoreWorld {
     log(`Applied full state with ${fullState.entityCount} entities`);
   }
 
-  // NEW: Apply incremental state delta
   applyStateDelta(changes) {
-    // If changes.created contains many entities, treat as full state
     log('[ClientWorld] 🔵 applyStateDelta called');
     log('[ClientWorld] 📦 Changes:', changes);
+    log('[ClientWorld] 📊 Entity count BEFORE applying delta:', this.entities.size);
 
+    // Process created entities
     if (changes.created && changes.created.length > 0) {
       log('[ClientWorld] 🟢 Processing', changes.created.length, 'created entities');
 
       changes.created.forEach(entityData => {
-        log('[ClientWorld] 📝 Entity data:', entityData);
+        log('[ClientWorld] 🔍 Entity data:', entityData);
 
         const existing = Array.from(this.entities).find(e => e.id === entityData.id);
         if (existing) {
@@ -253,15 +261,18 @@ class ClientWorld extends CoreWorld {
         }
 
         log('[ClientWorld] ✨ Creating entity with server ID:', entityData.id);
+        log('[ClientWorld] 📊 Entity count BEFORE createObject:', this.entities.size);
 
         const entity = this.createObject({
           type: entityData.type,
           args: {
             position: entityData.position,
-            entityId: entityData.id
+            entityId: entityData.id,
+            createSnapPoints: false
           }
         });
 
+        log('[ClientWorld] 📊 Entity count AFTER createObject:', this.entities.size);
         log('[ClientWorld] ✅ Entity created:', entity.id);
         log('[ClientWorld] 🎨 Entity has ThreeMesh?', entity.hasComponent(ThreeMesh));
 
@@ -269,13 +280,16 @@ class ClientWorld extends CoreWorld {
         if (meshComp) {
           log('[ClientWorld] 🎨 Mesh exists?', !!meshComp.mesh);
           log('[ClientWorld] 🎨 Mesh position:', meshComp.mesh?.position);
-      }
+        }
+        log('[ClientWorld] 📢 Emitting objects:entity:created on client');
+        this.eventBus.emit("objects:entity:created", { entity });
       });
-      log('[ClientWorld] 📊 Total entities now:', this.entities.size);
+      log('[ClientWorld] 📊 Entity count AFTER processing all created:', this.entities.size);
     }
 
     // Process updated entities (position changes, etc.)
     if (changes.updated && Array.isArray(changes.updated)) {
+      log('[ClientWorld] 🟡 Processing', changes.updated.length, 'updated entities');
       changes.updated.forEach(updateData => {
         const entity = Array.from(this.entities).find(e => e.id === updateData.id);
         if (entity) {
@@ -283,16 +297,34 @@ class ClientWorld extends CoreWorld {
           if (transform && updateData.position) {
             transform.position = { ...updateData.position };
           }
+          if (transform && updateData.rotation) {
+            transform.rotation = { ...updateData.rotation };
+          }
         }
       });
     }
 
-    // Process deleted entities
+    // Process deleted entities - NEW: Actually remove them!
     if (changes.deleted && Array.isArray(changes.deleted)) {
+      log('[ClientWorld] 🔴 Processing', changes.deleted.length, 'deleted entities');
       changes.deleted.forEach(entityId => {
+        log('[ClientWorld] 🗑️ Removing entity:', entityId);
         const entity = Array.from(this.entities).find(e => e.id === entityId);
         if (entity) {
+          // Get scene IDs before removing entity
+          const sceneIds = entity.getComponent(SceneAssignment)?.sceneIds || [];
+
+          // Emit scene removal event
+          this.eventBus.emit("scenes:multiple:objects:single:remove", {
+            sceneIds,
+            entityId: entity.id
+          });
+
+          // Remove the entity
           this.removeEntity(entity);
+          log('[ClientWorld] ✅ Entity removed:', entityId);
+        } else {
+          log('[ClientWorld] ⚠️ Entity not found for deletion:', entityId);
         }
       });
     }

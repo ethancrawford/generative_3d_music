@@ -1,5 +1,6 @@
 import { System } from "../core/system.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
+import { ThreeMesh } from "../components/three_mesh.js";
 
 class SceneSystem extends System {
   constructor(world, eventBus, sceneCollection) {
@@ -7,8 +8,8 @@ class SceneSystem extends System {
     this.eventBus = eventBus;
     this.sceneCollection = sceneCollection;
 
-    eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, mesh }) => {
-      this.removeObjectFromScenes(mesh, sceneIds);
+    eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, entityId }) => {
+      this.removeObjectFromScenes(entityId, sceneIds);
     });
   }
 
@@ -20,16 +21,41 @@ class SceneSystem extends System {
     return ['client'];
   }
 
-  removeObjectFromScenes(mesh, sceneIds) {
+  removeObjectFromScenes(entityId, sceneIds) {
+    // Find the entity
+    const entity = Array.from(this.world.entities).find(e => e.id === entityId);
+    if (!entity) {
+      console.warn(`Entity ${entityId} not found for scene removal`);
+      return false;
+    }
+
+    // Get the mesh component
+    const meshComp = entity.getComponent(ThreeMesh);
+    if (!meshComp || !meshComp.mesh) {
+      console.warn(`Entity ${entityId} has no mesh to remove`);
+      return false;
+    }
+
+
     // Handle removal from Three.js scenes
     sceneIds.forEach(sceneId => {
       const scene = this.sceneById(sceneId);
       if (scene) {
-        // Remove Three.js object from scene
-          scene.remove(mesh);
+        scene.remove(meshComp.mesh);
       }
     });
-    return true;
+
+    // Clean up Three.js resources
+    if (meshComp.mesh.geometry) {
+      meshComp.mesh.geometry.dispose();
+    }
+    if (meshComp.mesh.material) {
+      if (Array.isArray(meshComp.mesh.material)) {
+        meshComp.mesh.material.forEach(material => material.dispose());
+      } else {
+        meshComp.mesh.material.dispose();
+      }
+    }
   }
 
   sceneById(sceneId) {
