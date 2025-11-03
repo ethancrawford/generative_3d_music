@@ -1,4 +1,5 @@
 import debug from "debug";
+import { config } from "../config/default.js"
 import { WebSocketServer } from 'ws';
 import osc from 'osc';
 
@@ -8,10 +9,10 @@ const error = debug("app:oscSystem:error");
 
 class OSCBridge {
     constructor() {
-        this.wsPort = 8081;
-        this.oscInPort = 8080;  // Port to receive OSC messages
-        this.oscOutPort = 8082; // Port to send OSC messages
-        this.oscOutAddress = '127.0.0.1';
+        this.wsPort = config.osc.bridge.websocketPort;
+        this.oscInPort = config.osc.bridge.inputPort;
+        this.oscOutPort = config.osc.bridge.outputPort;
+        this.oscOutAddress = config.osc.bridge.outputAddress;
 
         this.clients = new Set();
         this.initializeWebSocketServer();

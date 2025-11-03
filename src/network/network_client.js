@@ -1,4 +1,5 @@
 import debug from 'debug';
+import { config } from '../../config/default.js';
 import { MESSAGE_TYPES, validateMessage, serializeMessage, deserializeMessage, createCommand } from './message_protocol.js';
 
 const log = debug('app:network-client');
@@ -24,9 +25,9 @@ export class NetworkClient {
     this.messageQueue = [];
     this.heartbeatInterval = null;
     this.reconnectAttempts = 0;
-    this.maxReconnectAttempts = 10;
-    this.baseReconnectDelay = 1000;
-    this.maxReconnectDelay = 32000;
+    this.maxReconnectAttempts = config.network.client.maxReconnectAttempts;
+    this.baseReconnectDelay = config.network.client.reconnectDelay;
+    this.maxReconnectDelay = config.network.client.maxReconnectDelay;
     this.currentReconnectDelay = this.baseReconnectDelay;
     this.reconnectTimeoutId = null;
   }
@@ -274,19 +275,21 @@ export class NetworkClient {
 
   // Send a command and wait for acknowledgement
   async sendCommand(messageType, payload, timeoutMs = 5000) {
+    const timeout = timeoutMs || config.network.client.commandTimeout;
     const sequenceNumber = this.send(messageType, payload);
 
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
+      const timeoutId = setTimeout(() => {
         this.pendingCommands.delete(sequenceNumber);
         reject(new Error(`Command timeout: ${messageType}`));
-      }, timeoutMs);
+      }, timeout);
 
-      this.pendingCommands.set(sequenceNumber, { resolve, reject, timeout });
+      this.pendingCommands.set(sequenceNumber, { resolve, reject, timeout: timeoutId });
     });
   }
 
   startHeartbeat(intervalMs = 30000) {
+    const interval = intervalMs || config.network.client.heartbeatInterval;
     this.stopHeartbeat();
     this.heartbeatInterval = setInterval(() => {
       if (this.isConnected) {
@@ -296,7 +299,7 @@ export class NetworkClient {
           log('Error sending heartbeat:', err);
         }
       }
-    }, intervalMs);
+    }, interval);
   }
 
   stopHeartbeat() {

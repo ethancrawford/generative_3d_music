@@ -1,6 +1,7 @@
 // server/simulation/core_world.js
 import { Clock } from "three";
 import debug from "debug";
+import { config } from '../../config/default.js';
 import { WorldState } from './world_state.js';
 import { StateDelta } from './state_delta.js';
 import { Entity } from "../../src/ecs/core/entity.js";
@@ -81,12 +82,13 @@ class CoreWorld {
     }
   }
 
-  async startNetworking(port = 8080) {
+  async startNetworking(port = null) {
+    const serverPort = port || config.network.server.port;
     try {
-      this.networkServer = new NetworkServer(this, port);
+      this.networkServer = new NetworkServer(this, serverPort);
       await this.networkServer.start();
 
-      log(`Network server started on port ${port}`);
+      log(`Network server started on port ${serverPort}`);
       log(`Access token: ${this.networkServer.accessToken}`);
 
       this.eventBus.subscribe('world:state:delta', (delta) => {
@@ -252,11 +254,12 @@ class CoreWorld {
   start() {
     // this.isRunning = true;
     this.stateStore.set("worldRunning", true);
+    const tickInterval = 1000 / config.world.tickRate;
     this.animationFrameId = setInterval(() => {
       if (this.stateStore.get("worldRunning")) {
         this.update(this.clock.getDelta());
       }
-    }, 1000 / 1); // was /60 but slowed for testing
+    }, tickInterval);
   }
 
   async stop() {

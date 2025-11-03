@@ -19,13 +19,10 @@ log.log = console.log.bind(console);
 const warn = debug('app:network-server');
 warn.log = console.warn.bind(console);
 
-const HEARTBEAT_TIMEOUT = 90000; // 90 seconds
-const HEARTBEAT_CHECK_INTERVAL = 30000; // 30 seconds
-
 export class NetworkServer {
   constructor(coreWorld, port = 8080) {
     this.coreWorld = coreWorld;
-    this.port = port;
+    this.port = port || config.network.server.port;
     this.wss = null;
     this.clients = new Map(); // clientId -> { ws, clientType, state, lastHeartbeat, lastSequence, pendingAcks }
     this.wsToClientId = new Map(); // ws -> clientId (for quick lookup on disconnect)
@@ -33,7 +30,10 @@ export class NetworkServer {
     this.isRunning = false;
     this.commandHandlers = new Map();
     this.registerDefaultCommands();
-    this.accessToken = generateAccessToken();
+    // Use configured access token or generate one
+    this.accessToken = config.development.useMockAuth
+      ? config.development.mockAccessToken
+      : (config.network.server.accessToken || generateAccessToken());
   }
 
   registerDefaultCommands() {
@@ -314,7 +314,7 @@ export class NetworkServer {
   startHeartbeatCheck() {
     this.heartbeatCheckInterval = setInterval(() => {
       this.checkClientHeartbeats();
-    }, HEARTBEAT_CHECK_INTERVAL);
+    }, config.network.heartbeat.interval);
   }
 
   stopHeartbeatCheck() {
@@ -331,7 +331,7 @@ export class NetworkServer {
     for (const [clientId, client] of this.clients) {
       if (client.state === CLIENT_STATES.CONNECTED) {
         const timeSinceHeartbeat = now - client.lastHeartbeat;
-        if (timeSinceHeartbeat > HEARTBEAT_TIMEOUT) {
+        if (timeSinceHeartbeat > config.network.heartbeat.interval) {
           log(`Client heartbeat timeout: ${clientId} (${timeSinceHeartbeat}ms without heartbeat)`);
           deadClients.push(client);
         }

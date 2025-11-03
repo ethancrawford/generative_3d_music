@@ -1,7 +1,9 @@
+import { config } from '../../config/default.js';
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { Transform } from "../../src/ecs/components/transform.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
 import { StateDelta } from "./state_delta.js";
+
 
 /**
  * WorldState - Domain entity representing a snapshot of the simulation world
@@ -78,7 +80,7 @@ class WorldState {
     // Find updated entities (in both, but different)
     for (const [id, currentData] of this.entities) {
       const previousData = previousState.entities.get(id);
-      
+
       if (previousData && this.hasEntityChanged(previousData, currentData)) {
         updated.push(currentData);
       }
@@ -91,17 +93,18 @@ class WorldState {
    * Check if an entity has changed significantly between two states
    */
   hasEntityChanged(previous, current, threshold = 0.01) {
+    const delta = threshold || config.world.deltaThreshold;
     // Position changed
-    const posChanged = 
-      Math.abs(previous.position.x - current.position.x) > threshold ||
-      Math.abs(previous.position.y - current.position.y) > threshold ||
-      Math.abs(previous.position.z - current.position.z) > threshold;
+    const posChanged =
+      Math.abs(previous.position.x - current.position.x) > delta ||
+      Math.abs(previous.position.y - current.position.y) > delta ||
+      Math.abs(previous.position.z - current.position.z) > delta;
 
     // Rotation changed
     const rotChanged =
-      Math.abs(previous.rotation.x - current.rotation.x) > threshold ||
-      Math.abs(previous.rotation.y - current.rotation.y) > threshold ||
-      Math.abs(previous.rotation.z - current.rotation.z) > threshold;
+      Math.abs(previous.rotation.x - current.rotation.x) > delta ||
+      Math.abs(previous.rotation.y - current.rotation.y) > delta ||
+      Math.abs(previous.rotation.z - current.rotation.z) > delta;
 
     return posChanged || rotChanged;
   }
