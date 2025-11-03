@@ -1,10 +1,11 @@
 import { Component } from "../core/component.js";
+import { getConfig } from "../../../config/default.js";
 
 class Snappable extends Component {
   constructor() {
     super();
-    this.snapThreshold = 2.0;
-    this.alignmentThreshold = 0.7;
+    this.snapThreshold = getConfig('snapping.threshold');
+    this.alignmentThreshold = getConfig('snapping.alignmentThreshold');
     this.snapPointEntityIds = [];
   }
 }

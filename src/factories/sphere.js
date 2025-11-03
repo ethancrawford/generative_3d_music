@@ -1,10 +1,12 @@
 import { Mesh, SphereGeometry, MeshLambertMaterial } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
+import { getConfig } from "../../config/default.js";
 
 function createSphere(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
-  const geometry = new SphereGeometry(1, 16, 16);
+  const dimensions = getConfig('primitives.sphere');
+  const geometry = new SphereGeometry(dimensions.radius, dimensions.widthSegments, dimensions.heightSegments);
   const material = createMaterial(materialArgs);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
@@ -22,9 +24,26 @@ function createComponentSphere(entity, args) {
 }
 
 function createMaterial(materialArgs) {
+  const defaults = {
+    color: getConfig('primitives.materials.defaultColor'),
+    transparent: getConfig('primitives.materials.transparent'),
+    opacity: getConfig('primitives.materials.opacity'),
+  };
   const randomColour = Math.floor(Math.random() * 0xFFFFFF);
-  const { color = randomColour, ...otherArgs } = materialArgs;
-  const material = new MeshLambertMaterial({ color, ...otherArgs })
+  const {
+    color = defaults.color || randomColour,
+    transparent = defaults.transparent,
+    opacity = defaults.opacity,
+    ...otherArgs
+  } = materialArgs;
+
+  const material = new MeshLambertMaterial({
+    color,
+    transparent,
+    opacity,
+    ...otherArgs
+  });
+
   return material;
 }
 

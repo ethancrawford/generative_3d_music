@@ -1,4 +1,5 @@
 import { serializeMessage } from '../../src/network/message_protocol.js';
+import { getConfig } from '../../config/default.js';
 
 const CLIENT_STATES = {
   CONNECTING: 'connecting',
@@ -6,8 +7,6 @@ const CLIENT_STATES = {
   DISCONNECTING: 'disconnecting',
   DISCONNECTED: 'disconnected'
 };
-
-const HEARTBEAT_TIMEOUT = 90000;
 
 class ConnectedClient {
   constructor(clientId, clientType, ws) {
@@ -20,6 +19,8 @@ class ConnectedClient {
     this.state = CLIENT_STATES.CONNECTING;
     this.connectedAt = Date.now();
     this.lastHeartbeat = Date.now();
+
+    this.heartbeatTimeout = getConfig('network.heartbeat.timeout');
 
     // Messaging state (bidirectional tracking)
     this.lastInboundSequence = 0;   // Last sequence we received from client
@@ -39,7 +40,7 @@ class ConnectedClient {
    * Check if client is still alive based on heartbeat
    */
   isAlive() {
-    return Date.now() - this.lastHeartbeat < HEARTBEAT_TIMEOUT;
+    return Date.now() - this.lastHeartbeat < this.heartbeatTimeout;
   }
 
   /**

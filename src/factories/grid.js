@@ -1,4 +1,5 @@
 import { ShaderMaterial, PlaneGeometry, Mesh, DoubleSide } from "three";
+import { getConfig } from "../../config/default.js";
 
 // Vertex shader
 const vertexShader = `
@@ -32,20 +33,26 @@ const fragmentShader = `
   }
 `;
 
+const gridConfig = {
+  size: getConfig('rendering.grid.size'),
+  lineWidth: getConfig('rendering.grid.lineWidth'),
+  planeSize: getConfig('rendering.grid.planeSize'),
+};
+
 // Create the infinite grid
 const gridMaterial = new ShaderMaterial({
   vertexShader,
   fragmentShader,
   uniforms: {
-    gridSize: { value: 1.0 },
-    lineWidth: { value: 1.0 }
+    gridSize: { value: gridConfig.size },
+    lineWidth: { value: gridConfig.lineWidth }
   },
   transparent: true,
   side: DoubleSide
 });
 
 // Create a large plane for the grid
-const gridGeometry = new PlaneGeometry(100, 100);
+const gridGeometry = new PlaneGeometry(gridConfig.planeSize, gridConfig.planeSize);
 gridGeometry.rotateX(-Math.PI / 2); // Rotate to be horizontal
 const infiniteGrid = new Mesh(gridGeometry, gridMaterial);
 

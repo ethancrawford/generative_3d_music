@@ -8,7 +8,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "test:config": "vitest run config/__tests__/default.test.js",
+    "validate:config": "node -e \"import('./config/default.js').then(() => console.log('✅ Configuration valid'))\""
   },
   "devDependencies": {
     "@vitest/ui": "^3.2.4",

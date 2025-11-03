@@ -1,10 +1,14 @@
 import { Mesh, TorusGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
+import { getConfig } from "../../config/default.js";
 
 function createTorus(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
-  const geometry = new TorusGeometry(1, 0.4, 8, 16);
+  const dimensions = getConfig('primitives.torus');
+  const geometry = new TorusGeometry(
+    dimensions.radius, dimensions.tube, dimensions.radialSegments, dimensions.tubularSegments
+  );
   const material = createMaterial(materialArgs);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
@@ -22,9 +26,27 @@ function createComponentTorus(entity, args) {
 }
 
 function createMaterial(materialArgs) {
+  const defaults = {
+    color: getConfig('primitives.materials.defaultColor'),
+    transparent: getConfig('primitives.materials.transparent'),
+    opacity: getConfig('primitives.materials.opacity'),
+  };
+
   const randomColour = Math.floor(Math.random() * 0xFFFFFF);
-  const { color = randomColour, ...otherArgs } = materialArgs;
-  const material = new MeshLambertMaterial({ color, ...otherArgs })
+  const {
+    color = defaults.color || randomColour,
+    transparent = defaults.transparent,
+    opacity = defaults.opacity,
+    ...otherArgs
+  } = materialArgs;
+
+  const material = new MeshLambertMaterial({
+    color,
+    transparent,
+    opacity,
+    ...otherArgs
+  });
+
   return material;
 }
 

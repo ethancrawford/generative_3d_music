@@ -1,4 +1,5 @@
 import { Raycaster, Plane, Vector3, Vector2 } from "three";
+import { getConfig } from "../../config/default.js";
 
 class ViewportClickHandler {
   constructor(canvas, viewSystem, eventBus) {
@@ -11,7 +12,7 @@ class ViewportClickHandler {
     this.isDragging = false;
     this.mouseDown = false;
     this.mouseDownPos = { x: 0, y: 0 };
-    this.dragThreshold = 3; // pixels - helps distinguish click from drag
+    this.dragThreshold = getConfig('interaction.mouse.dragThreshold');
 
     this.setupEventListeners();
   }

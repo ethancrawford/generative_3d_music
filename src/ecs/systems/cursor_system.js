@@ -3,6 +3,7 @@ import { Vector3, Raycaster, Vector2 } from "three";
 import { createCursor3D } from "../../factories/cursor_3d.js";
 import { createInfiniteAxisGuides } from "../../factories/infinite_axis_guides.js";
 import { MODES, TOOLS } from "../../state_store.js";
+import { getConfig } from "../../../config/default.js";
 
 class CursorSystem extends System {
   constructor(world, stateStore, eventBus, viewSystem, sceneCollection, cameraCollection) {
@@ -21,6 +22,9 @@ class CursorSystem extends System {
 
     this.cursor3D = null;
     this.axisGuides = null;
+
+    this.pulseSpeed = getConfig('interaction.cursor.pulseSpeed');
+    this.pulseAmplitude = getConfig('interaction.cursor.pulseAmplitude');
 
     // Individual axis visibility control
     this.axisVisibility = {
@@ -218,8 +222,8 @@ class CursorSystem extends System {
     } else {
       if (this.cursor3D) {
         // Animate cursor (subtle pulse)
-        const time = Date.now() * 0.003;
-        const scale = 1.0 + Math.sin(time) * 0.1;
+        const time = Date.now() * this.pulseSpeed;
+        const scale = 1.0 + Math.sin(time) * this.pulseAmplitude;
         this.cursor3D.scale.setScalar(scale);
 
         // Update axis guides if they're visible

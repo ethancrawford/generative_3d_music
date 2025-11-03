@@ -1,10 +1,13 @@
 import { Mesh, BoxGeometry, MeshLambertMaterial, Vector3 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
+import { getConfig } from "../../config/default.js";
 
 function createCube(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
-  const geometry = new BoxGeometry(2, 2, 2);
+  const dimensions = getConfig('primitives.cube');
+  const geometry = new BoxGeometry(dimensions.width, dimensions.height, dimensions.depth);
+
   const material = createMaterial(materialArgs);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
@@ -22,9 +25,27 @@ function createComponentCube(entity, args) {
 }
 
 function createMaterial(materialArgs) {
+  const defaults = {
+    color: getConfig('primitives.materials.defaultColor'),
+    transparent: getConfig('primitives.materials.transparent'),
+    opacity: getConfig('primitives.materials.opacity'),
+  };
+
   const randomColour = Math.floor(Math.random() * 0xFFFFFF);
-  const { color = randomColour, ...otherArgs } = materialArgs;
-  const material = new MeshLambertMaterial({ color, ...otherArgs })
+  const {
+    color = defaults.color || randomColour,
+    transparent = defaults.transparent,
+    opacity = defaults.opacity,
+    ...otherArgs
+  } = materialArgs;
+
+  const material = new MeshLambertMaterial({
+    color,
+    transparent,
+    opacity,
+    ...otherArgs
+  });
+
   return material;
 }
 
@@ -36,7 +57,7 @@ function cubeSnapPointDefinitions() {
     { pos: new Vector3(-1, 0, 0), normal: new Vector3(-1, 0, 0), type: "face" },
     { pos: new Vector3(0, 0, 1), normal: new Vector3(0, 0, 1), type: "face" },
     { pos: new Vector3(0, 0, -1), normal: new Vector3(0, 0, -1), type: "face" },
-  ]
+  ];
 }
 
 export { createCube, createComponentCube, cubeSnapPointDefinitions };

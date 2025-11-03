@@ -1,10 +1,13 @@
 import { Mesh, ConeGeometry, MeshLambertMaterial } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
+import { getConfig } from "../../config/default.js";
 
 function createCone(args) {
   const { position: { x, y, z }, materialArgs = {} } = args;
-  const geometry = new ConeGeometry(1, 2, 16);
+  const dimensions = getConfig('primitives.cone');
+  const geometry = new ConeGeometry(dimensions.radius, dimensions.height, dimensions.segments);
+
   const material = createMaterial(materialArgs);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
@@ -17,14 +20,32 @@ function createComponentCone(entity, args) {
   mesh.mesh = createCone(args);
   mesh.mesh.userData.entityId = entity.id;
   entity.addComponent(new Transform(x, y, z))
-        .addComponent(mesh);
+    .addComponent(mesh);
   return entity;
 }
 
 function createMaterial(materialArgs) {
+  const defaults = {
+    color: getConfig('primitives.materials.defaultColor'),
+    transparent: getConfig('primitives.materials.transparent'),
+    opacity: getConfig('primitives.materials.opacity'),
+  };
+
   const randomColour = Math.floor(Math.random() * 0xFFFFFF);
-  const { color = randomColour, ...otherArgs } = materialArgs;
-  const material = new MeshLambertMaterial({ color, ...otherArgs })
+  const {
+    color = defaults.color || randomColour,
+    transparent = defaults.transparent,
+    opacity = defaults.opacity,
+    ...otherArgs
+  } = materialArgs;
+
+  const material = new MeshLambertMaterial({
+    color,
+    transparent,
+    opacity,
+    ...otherArgs
+  });
+
   return material;
 }
 
