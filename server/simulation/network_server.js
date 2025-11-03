@@ -1,5 +1,6 @@
 import { WebSocketServer } from 'ws';
 import debug from 'debug';
+import { config } from '../../config/default.js';
 import {
   MESSAGE_TYPES,
   generateAccessToken,
@@ -15,6 +16,8 @@ import { ConnectedClient, CLIENT_STATES } from './connected_client.js';
 
 const log = debug('app:network-server');
 log.log = console.log.bind(console);
+const warn = debug('app:network-server');
+warn.log = console.warn.bind(console);
 
 const HEARTBEAT_TIMEOUT = 90000; // 90 seconds
 const HEARTBEAT_CHECK_INTERVAL = 30000; // 30 seconds
@@ -241,7 +244,7 @@ export class NetworkServer {
 
     // Case 2: Out of order (gap in sequence numbers)
     if (!client.isValidInboundSequence(sequenceNumber)) {
-      log(`[NetworkServer] Out-of-order sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
+      console.warn(`[NetworkServer] Out-of-order sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
         reason: COMMAND_REJECTION_REASONS.OUT_OF_ORDER,
         message: "Missing previous commands"
@@ -253,6 +256,7 @@ export class NetworkServer {
       const handler = this.commandHandlers.get(type);
 
       if (!handler) {
+        warn(`[NetworkServer] Unknown command type: ${type}`);
         this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
           reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND,
           message: `Unknown command type: ${type}`
@@ -264,10 +268,11 @@ export class NetworkServer {
       handler(payload);
       client.markSequenceProcessed(sequenceNumber);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_ACK, {}, sequenceNumber);
+      log(`[NetworkServer] Executed ${type} from ${client.clientId}`);
     } catch (err) {
-      log(`Error handling command from ${client.clientId}:`, err);
+      console.error(`[NetworkServer] Error handling command from ${client.clientId}:`, err);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
-        reason: 'SERVER_ERROR',
+        reason: COMMAND_REJECTION_REASONS.SERVER_ERROR,
         message: err.message
       }, sequenceNumber);
     }
@@ -343,6 +348,7 @@ export class NetworkServer {
     const message = createBroadcast(MESSAGE_TYPES.STATE_DELTA, delta);
     const serialised = serializeMessage(message);
     const deadClients = [];
+    let successCount = 0;
 
     for (const client of this.clients.values()) {
       if (client.state === CLIENT_STATES.CONNECTED && client.ws) {
@@ -352,8 +358,9 @@ export class NetworkServer {
             continue;
           }
           client.ws.send(serialised);
+          successCount++;
         } catch (err) {
-          log(`Error sending to client ${client.clientId}:`, err);
+          console.error(`[NetworkServer] Error sending to client ${client.clientId}:`, err);
           deadClients.push(client);
         }
       }
@@ -362,6 +369,10 @@ export class NetworkServer {
     // Clean up dead clients discovered during broadcast
     for (const client of deadClients) {
       this.closeClientConnection(client);
+    }
+
+    if (successCount > 0) {
+      log(`[NetworkServer] Broadcast state delta to ${successCount} client(s)`);
     }
   }
 

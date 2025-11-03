@@ -56,7 +56,7 @@ class CoreWorld {
   initialiseEventListeners() {
     // Object creation from user input or OSC
 
-    if (this.isAuthoritative) {
+    if (this.isAuthoritative || this.isStandalone) {
       this.eventBus.subscribe("objects:placement:cursor", (createData) => {
         log('placement:cursor on server')
         const entity = this.createObject(createData);
@@ -170,25 +170,61 @@ class CoreWorld {
   }
 
   createObject(data) {
-    log('[World] 🏗️ createObject called with:', data);
-    const { type, args } = data;
-    const entityId = args?.entityId; // Safely get server ID if provided
-    const createSnapPoints = args?.createSnapPoints !== false
-    log('[World] 🆔 Entity ID:', entityId !== undefined ? entityId : 'will be auto-generated');
-    log('[World] 🔗 Create snap points:', createSnapPoints);
+    try {
+      log('[CoreWorld] Creating object:', data);
+      const { type, args } = data;
+      const entityId = args?.entityId;
+      const createSnapPoints = args?.createSnapPoints !== false;
 
-    let entity = this.createEntity(entityId).addComponent(new SceneAssignment(["main"]));
-    const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
-    entity = factories['component'](entity, args).addComponent(new PrimitiveType(type))
-                                                 .addComponent(new OSCEmitter("/objects/single/update"))
-                                                 .addComponent(new Snappable());
-    log('[World] 🎨 Entity has ThreeMesh after factory?', entity.hasComponent(ThreeMesh));
-    log('[World] 📢 Emitting objects:entity:created');
-    this.eventBus.emit('world:state:changed', this.getSerializableState());
-    if (createSnapPoints) {
-      this.createSnapPoints(entity, snapDefs());
+      let entity = this.createEntity(entityId).addComponent(new SceneAssignment(["main"]));
+      const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
+
+      entity = factories['component'](entity, args)
+        .addComponent(new PrimitiveType(type))
+        .addComponent(new OSCEmitter("/objects/single/update"))
+        .addComponent(new Snappable());
+
+      this.eventBus.emit('world:state:changed', this.getSerializableState());
+
+      if (createSnapPoints) {
+        this.createSnapPoints(entity, snapDefs());
+      }
+
+      log(`[CoreWorld] Created entity ${entity.id}`);
+      return entity;
+    } catch (err) {
+      log('[CoreWorld] Failed to create object:', err);
+      throw err;
     }
-    return entity;
+  }
+
+  removeObject(data) {
+    try {
+      const { id } = data;
+      const objectData = Array.from(this.entities).find(e => e.id === id);
+
+      if (!objectData) {
+        console.warn(`[CoreWorld] Cannot remove entity ${id}: not found`);
+        return false;
+      }
+
+      const snappable = objectData.getComponent(Snappable);
+      if (snappable) {
+        snappable.snapPointEntityIds.forEach(snapPointId => {
+          const snapPointEntity = Array.from(this.entities).find(e => e.id === snapPointId);
+          if (snapPointEntity) {
+            this.removeEntity(snapPointEntity);
+          }
+        });
+      }
+
+      this.removeEntity(objectData);
+      log(`[CoreWorld] Removed entity ${id}`);
+      return true;
+    } catch (err) {
+      log(`[CoreWorld] Failed to remove object ${data.id}:`, err);
+      throw err;
+    }
   }
 
   createSnapPoints(entity, snapPointDefinitions) {
@@ -205,37 +241,6 @@ class CoreWorld {
       }
       entity.getComponent(Snappable).snapPointEntityIds.push(snapPointEntity.id);
     });
-  }
-
-  removeObject(data) {
-    const { id } = data;
-    const objectData = Array.from(this.entities).find(e => e.id === id);
-    if (!objectData) {
-      return false;
-    };
-
-    const snappable = objectData.getComponent(Snappable);
-    if (snappable) {
-      snappable.snapPointEntityIds.forEach(snapPointId => {
-        const snapPointEntity = Array.from(this.entities).find(e => e.id === snapPointId);
-        if (snapPointEntity) {
-          this.removeEntity(snapPointEntity);
-        }
-      });
-    }
-
-    //const meshComp = objectData.getComponent(ThreeMesh);
-    const sceneIds = objectData.getComponent(SceneAssignment)?.sceneIds || [];
-
-    this.eventBus.emit("scenes:multiple:objects:single:remove", {
-      sceneIds,
-      entityId: objectData.id
-    });
-
-    this.removeEntity(objectData);
-    this.eventBus.emit('world:state:changed', this.getSerializableState());
-    log(`Removed object with ID ${id}`);
-    return true;
   }
 
   countPrimitives() {
@@ -268,31 +273,40 @@ class CoreWorld {
 
   update(deltaTime) {
     const now = Date.now();
-    const dateNow = new Date(now);
-    log('Updating world at', dateNow.toLocaleString());
-    log('server entities count now', this.entities.size)
+    log(`[CoreWorld] Update tick at ${new Date(now).toLocaleTimeString()}, entities: ${this.entities.size}`);
 
-    // Remove inactive entities
-    for (const entity of this.entities) {
-      const activeComp = entity.getComponent(Active);
-      if (!activeComp) {
-        this.removeEntity(entity);
+    try {
+      // Remove inactive entities
+      for (const entity of this.entities) {
+        const activeComp = entity.getComponent(Active);
+        if (!activeComp) {
+          this.removeEntity(entity);
+        }
       }
-    }
 
-    // Update all systems
-    for (const system of this.systems) {
-      system.update(deltaTime);
-    }
-    this.previousState = this.currentState;
-    this.currentState = WorldState.capture(this);
-
-    // Emit state change for network sync
-    if (this.previousState) {
-      const delta = this.computeStateDelta();
-      if (delta.hasChanges()) {
-        this.eventBus.emit("world:state:delta", delta);
+      // Update all systems
+      for (const system of this.systems) {
+        try {
+          system.update(deltaTime);
+        } catch (err) {
+          console.error(`[CoreWorld] Error updating system ${system.constructor.name}:`, err);
+        }
       }
+
+      // Capture state after updates
+      this.previousState = this.currentState;
+      this.currentState = WorldState.capture(this);
+
+      // Emit state change for network sync
+      if (this.previousState) {
+        const delta = this.computeStateDelta();
+        if (delta.hasChanges()) {
+          this.eventBus.emit("world:state:delta", delta);
+          log(`[CoreWorld] State delta: +${delta.created.length} -${delta.deleted.length} ~${delta.updated.length}`);
+        }
+      }
+    } catch (err) {
+      console.error('[CoreWorld] Error in update loop:', err);
     }
   }
 

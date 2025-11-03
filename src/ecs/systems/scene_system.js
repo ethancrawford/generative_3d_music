@@ -2,15 +2,15 @@ import { System } from "../core/system.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
 import { ThreeMesh } from "../components/three_mesh.js";
 
+/**
+ * SceneSystem - Manages which scenes entities belong to
+ * Now focused only on scene membership, not cleanup
+ */
 class SceneSystem extends System {
   constructor(world, eventBus, sceneCollection) {
     super(world);
     this.eventBus = eventBus;
     this.sceneCollection = sceneCollection;
-
-    eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, entityId }) => {
-      this.removeObjectFromScenes(entityId, sceneIds);
-    });
   }
 
   static get requiredComponents() {
@@ -21,45 +21,26 @@ class SceneSystem extends System {
     return ['client'];
   }
 
-  removeObjectFromScenes(entityId, sceneIds) {
-    // Find the entity
-    const entity = Array.from(this.world.entities).find(e => e.id === entityId);
-    if (!entity) {
-      console.warn(`Entity ${entityId} not found for scene removal`);
-      return false;
-    }
-
-    // Get the mesh component
+  /**
+   * When entity is added, add its mesh to assigned scenes
+   */
+  onEntityAdded(entity) {
     const meshComp = entity.getComponent(ThreeMesh);
-    if (!meshComp || !meshComp.mesh) {
-      console.warn(`Entity ${entityId} has no mesh to remove`);
-      return false;
-    }
+    const sceneAssignment = entity.getComponent(SceneAssignment);
 
+    if (!meshComp?.mesh || !sceneAssignment) return;
 
-    // Handle removal from Three.js scenes
-    sceneIds.forEach(sceneId => {
+    sceneAssignment.sceneIds.forEach(sceneId => {
       const scene = this.sceneById(sceneId);
       if (scene) {
-        scene.remove(meshComp.mesh);
+        scene.add(meshComp.mesh);
       }
     });
-
-    // Clean up Three.js resources
-    if (meshComp.mesh.geometry) {
-      meshComp.mesh.geometry.dispose();
-    }
-    if (meshComp.mesh.material) {
-      if (Array.isArray(meshComp.mesh.material)) {
-        meshComp.mesh.material.forEach(material => material.dispose());
-      } else {
-        meshComp.mesh.material.dispose();
-      }
-    }
   }
 
   sceneById(sceneId) {
-    return this.sceneCollection.get(sceneId)
+    return this.sceneCollection.get(sceneId);
   }
 }
+
 export { SceneSystem };

@@ -12,9 +12,10 @@ const CONNECTION_STATES = {
 };
 
 export class NetworkClient {
-  constructor(clientId, clientType) {
+  constructor(clientId, clientType, eventBus) {
     this.clientId = clientId;
     this.clientType = clientType;
+    this.eventBus = eventBus;
     this.ws = null;
     this.connectionState = CONNECTION_STATES.DISCONNECTED;
     this.sequenceNumber = 0;
@@ -34,7 +35,6 @@ export class NetworkClient {
     return this.connectionState === CONNECTION_STATES.CONNECTED;
   }
 
-  // Connect to server (real WebSocket)
   connect(serverUrl = 'ws://localhost:8080') {
     if (this.connectionState !== CONNECTION_STATES.DISCONNECTED &&
         this.connectionState !== CONNECTION_STATES.RECONNECTING) {
@@ -55,6 +55,14 @@ export class NetworkClient {
           this.sendConnect();
           this.startHeartbeat();
           this.flushMessageQueue();
+
+          // NEW: Emit connection state change
+          if (this.eventBus) {
+            this.eventBus.emit('network:connection:state', {
+              state: CONNECTION_STATES.CONNECTED
+            });
+          }
+
           resolve();
         };
 
@@ -69,8 +77,17 @@ export class NetworkClient {
 
         this.ws.onclose = () => {
           log('WebSocket closed');
+          this.connectionState = CONNECTION_STATES.DISCONNECTED;
           this.stopHeartbeat();
           this.cleanupConnection();
+
+          // NEW: Emit disconnection
+          if (this.eventBus) {
+            this.eventBus.emit('network:connection:state', {
+              state: CONNECTION_STATES.DISCONNECTED
+            });
+          }
+
           this.attemptReconnect();
         };
 
@@ -86,6 +103,52 @@ export class NetworkClient {
         reject(err);
       }
     });
+  }
+
+  attemptReconnect() {
+    if (this.connectionState === CONNECTION_STATES.CONNECTED) {
+      return;
+    }
+
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      log('Max reconnection attempts reached');
+      this.connectionState = CONNECTION_STATES.DISCONNECTED;
+
+      // NEW: Emit connection failed
+      if (this.eventBus) {
+        this.eventBus.emit('network:connection:failed', {
+          attempts: this.reconnectAttempts
+        });
+      }
+      return;
+    }
+
+    this.reconnectAttempts++;
+    this.connectionState = CONNECTION_STATES.RECONNECTING;
+
+    // NEW: Emit reconnecting state
+    if (this.eventBus) {
+      this.eventBus.emit('network:connection:state', {
+        state: CONNECTION_STATES.RECONNECTING,
+        attempt: this.reconnectAttempts,
+        maxAttempts: this.maxReconnectAttempts
+      });
+    }
+
+    log(`Reconnecting in ${this.currentReconnectDelay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+
+    this.reconnectTimeoutId = setTimeout(async () => {
+      try {
+        await this.connect();
+      } catch (err) {
+        log('Reconnection failed:', err);
+        this.currentReconnectDelay = Math.min(
+          this.currentReconnectDelay * 2,
+          this.maxReconnectDelay
+        );
+        this.attemptReconnect();
+      }
+    }, this.currentReconnectDelay);
   }
 
   // Mock connection for testing/standalone mode
@@ -265,36 +328,6 @@ export class NetworkClient {
       this.ws = null;
     }
     this.connectionState = CONNECTION_STATES.DISCONNECTED;
-  }
-
-  attemptReconnect() {
-    if (this.connectionState === CONNECTION_STATES.CONNECTED) {
-      return;
-    }
-
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      log('Max reconnection attempts reached');
-      this.connectionState = CONNECTION_STATES.DISCONNECTED;
-      return;
-    }
-
-    this.reconnectAttempts++;
-    this.connectionState = CONNECTION_STATES.RECONNECTING;
-
-    log(`Reconnecting in ${this.currentReconnectDelay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
-
-    this.reconnectTimeoutId = setTimeout(async () => {
-      try {
-        await this.connect();
-      } catch (err) {
-        log('Reconnection failed:', err);
-        this.currentReconnectDelay = Math.min(
-          this.currentReconnectDelay * 2,
-          this.maxReconnectDelay
-        );
-        this.attemptReconnect();
-      }
-    }, this.currentReconnectDelay);
   }
 
   async disconnect() {

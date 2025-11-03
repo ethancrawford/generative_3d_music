@@ -30,6 +30,7 @@ import { ThreeAmbientLightSystem } from "./ecs/systems/three_ambient_light_syste
 import { ThreePointLightSystem } from "./ecs/systems/three_point_light_system.js";
 import { TransformSystem } from './ecs/systems/transform_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
+import { EntityCleanupSystem } from "./ecs/systems/entity_cleanup_system.js";
 import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { CursorSystem } from "./ecs/systems/cursor_system.js";
 import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
@@ -77,6 +78,7 @@ class App {
 
     const viewSystem = new ViewSystem(this.world, this.eventBus, sceneCollection, cameraCollection, viewCollections);
     this.world.addSystem(viewSystem);
+    this.world.addSystem(new EntityCleanupSystem(this.world, sceneCollection));
     this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
     this.world.addSystem(new ThreeAmbientLightSystem(this.world, sceneCollection));
     this.world.addSystem(new TransformSystem(this.world));

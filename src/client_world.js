@@ -8,6 +8,7 @@ import { CoreWorld } from "../server/simulation/core_world.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 import { View } from "./ecs/components/view.js";
 import { ThreeMesh } from "./ecs/components/three_mesh.js";
+import { Transform } from "./ecs/components/transform.js";
 import { PrimitiveType } from "./ecs/components/primitive_type.js";
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
 
@@ -17,7 +18,10 @@ import { SceneAssignment } from "./ecs/components/scene_assignment.js";
  */
 
 const log = debug("app:client-world");
+const warn = debug("app:client-world");
+
 log.log = console.log.bind(console);
+warn.log = console.warn.bind(console);
 // log.enabled = false;
 
 class ClientWorld extends CoreWorld {
@@ -100,61 +104,31 @@ class ClientWorld extends CoreWorld {
   }
 
   /**
-   * ECS-specific event listeners for rendering
-   */
+  * ECS-specific event listeners for rendering
+  */
   initialiseECSEventListeners(viewSystem) {
-    log('[ClientWorld] 🔧 Setting up ECS event listeners');
-
     // When objects are created, add their meshes to scenes
     this.eventBus.subscribe("objects:entity:created", ({ entity }) => {
-      log('[ClientWorld] 🎯 objects:entity:created event fired for entity:', entity.id);
-      const mesh = entity.getComponent(ThreeMesh)?.mesh;
-      if (!mesh) {
-        log('[ClientWorld] ❌ No mesh found on entity!');
-      };
-      log('[ClientWorld] 🎨 Mesh found, adding to scenes');
-      const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
-      log('[ClientWorld] 🎬 Number of scenes:', scenes.length);
-      scenes.forEach((scene, index) => {
-        log(`[ClientWorld] ➕ Adding mesh to scene ${index}`);
-        log(`[ClientWorld] 🔍 Scene has ${scene.children.length} children before add`);
-        scene.add(mesh);
-        log(`[ClientWorld] 🔍 Scene has ${scene.children.length} children after add`);
-      });
-      log('[ClientWorld] ✅ Mesh added to all scenes');
-    });
-
-    // Handle object removal from scenes
-    this.eventBus.subscribe("scenes:multiple:objects:single:remove", ({ sceneIds, entityId }) => {
-      const entity = Array.from(this.entities).find(e => e.id === entityId);
-      if (!entity) return;
-
-      const meshComp = entity.getComponent(ThreeMesh);
-      if (!meshComp?.mesh) return;
-
-      sceneIds.forEach(sceneId => {
-        const scene = this.sceneCollection.get(sceneId);
-        if (scene) {
-          scene.remove(meshComp.mesh);
+      try {
+        const mesh = entity.getComponent(ThreeMesh)?.mesh;
+        if (!mesh) {
+          warn(`[ClientWorld] Entity ${entity.id} has no mesh component`);
+          return;
         }
-      });
 
-      // Clean up Three.js resources
-      if (meshComp.mesh.geometry) {
-        meshComp.mesh.geometry.dispose();
-      }
-      if (meshComp.mesh.material) {
-        if (Array.isArray(meshComp.mesh.material)) {
-          meshComp.mesh.material.forEach(material => material.dispose());
-        } else {
-          meshComp.mesh.material.dispose();
-        }
+        const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
+        scenes.forEach(scene => scene.add(mesh));
+
+        log(`[ClientWorld] Added entity ${entity.id} to ${scenes.length} scene(s)`);
+      } catch (err) {
+        log(`[ClientWorld] Error adding entity to scenes:`, err);
       }
     });
 
     // Update view collection
     this.eventBus.subscribe("view-collections:single:set", ({ viewCollection }) => {
       this.viewCollection = viewCollection;
+      log('[ClientWorld] View collection updated');
     });
 
     // Listen for state updates from server (when not standalone)
@@ -165,22 +139,12 @@ class ClientWorld extends CoreWorld {
     }
   }
 
-  /**
-   * Apply state update from server
-   * Used when client is connected to remote server
-   */
-  applyServerState(state) {
-    // This will be implemented in Phase 2
-    // For now, just log
-    log("Received server state update:", state);
-  }
-
   async setupNetworking() {
     try {
       const clientId = this.stateStore.get('clientId');
       const clientType = this.stateStore.get('clientType') || 'control';
 
-      this.networkClient = new NetworkClient(clientId, clientType);
+      this.networkClient = new NetworkClient(clientId, clientType, this.eventBus);
 
       // Listen for state updates
       this.networkClient.on(MESSAGE_TYPES.INITIAL_STATE_SYNC, (msg) => {
@@ -243,153 +207,143 @@ class ClientWorld extends CoreWorld {
   }
 
   applyStateDelta(changes) {
-    log('[ClientWorld] 🔵 applyStateDelta called');
-    log('[ClientWorld] 📦 Changes:', changes);
-    log('[ClientWorld] 📊 Entity count BEFORE applying delta:', this.entities.size);
+    log(`[ClientWorld] Applying delta: ${changes.created?.length || 0} created, ` +
+        `${changes.updated?.length || 0} updated, ${changes.deleted?.length || 0} deleted`);
 
-    // Process created entities
-    if (changes.created && changes.created.length > 0) {
-      log('[ClientWorld] 🟢 Processing', changes.created.length, 'created entities');
+    try {
+      // Process created entities
+      if (changes.created && changes.created.length > 0) {
+        changes.created.forEach(entityData => {
+          const existing = Array.from(this.entities).find(e => e.id === entityData.id);
+          if (existing) {
+            log(`[ClientWorld] Entity ${entityData.id} already exists, skipping`);
+            return;
+          }
 
-      changes.created.forEach(entityData => {
-        log('[ClientWorld] 🔍 Entity data:', entityData);
+          try {
+            const entity = this.createObject({
+              type: entityData.type,
+              args: {
+                position: entityData.position,
+                entityId: entityData.id,
+                createSnapPoints: false
+              }
+            });
 
-        const existing = Array.from(this.entities).find(e => e.id === entityData.id);
-        if (existing) {
-          log('[ClientWorld] ⚠️ Entity already exists:', entityData.id);
-          return;
-        }
-
-        log('[ClientWorld] ✨ Creating entity with server ID:', entityData.id);
-        log('[ClientWorld] 📊 Entity count BEFORE createObject:', this.entities.size);
-
-        const entity = this.createObject({
-          type: entityData.type,
-          args: {
-            position: entityData.position,
-            entityId: entityData.id,
-            createSnapPoints: false
+            this.eventBus.emit("objects:entity:created", { entity });
+            log(`[ClientWorld] Created entity ${entity.id}`);
+          } catch (err) {
+            log(`[ClientWorld] Failed to create entity ${entityData.id}:`, err);
           }
         });
+      }
 
-        log('[ClientWorld] 📊 Entity count AFTER createObject:', this.entities.size);
-        log('[ClientWorld] ✅ Entity created:', entity.id);
-        log('[ClientWorld] 🎨 Entity has ThreeMesh?', entity.hasComponent(ThreeMesh));
+      // Process updated entities
+      if (changes.updated && Array.isArray(changes.updated)) {
+        changes.updated.forEach(updateData => {
+          try {
+            const entity = Array.from(this.entities).find(e => e.id === updateData.id);
+            if (!entity) {
+              warn(`[ClientWorld] Cannot update entity ${updateData.id}: not found`);
+              return;
+            }
 
-        const meshComp = entity.getComponent(ThreeMesh);
-        if (meshComp) {
-          log('[ClientWorld] 🎨 Mesh exists?', !!meshComp.mesh);
-          log('[ClientWorld] 🎨 Mesh position:', meshComp.mesh?.position);
-        }
-        log('[ClientWorld] 📢 Emitting objects:entity:created on client');
-        this.eventBus.emit("objects:entity:created", { entity });
-      });
-      log('[ClientWorld] 📊 Entity count AFTER processing all created:', this.entities.size);
-    }
-
-    // Process updated entities (position changes, etc.)
-    if (changes.updated && Array.isArray(changes.updated)) {
-      log('[ClientWorld] 🟡 Processing', changes.updated.length, 'updated entities');
-      changes.updated.forEach(updateData => {
-        const entity = Array.from(this.entities).find(e => e.id === updateData.id);
-        if (entity) {
-          const transform = entity.getComponent(Transform);
-          if (transform && updateData.position) {
-            transform.position = { ...updateData.position };
+            const transform = entity.getComponent(Transform);
+            if (transform) {
+              if (updateData.position) {
+                transform.position = { ...updateData.position };
+              }
+              if (updateData.rotation) {
+                transform.rotation = { ...updateData.rotation };
+              }
+            }
+          } catch (err) {
+            log(`[ClientWorld] Failed to update entity ${updateData.id}:`, err);
           }
-          if (transform && updateData.rotation) {
-            transform.rotation = { ...updateData.rotation };
+        });
+      }
+
+      // Process deleted entities
+      if (changes.deleted && Array.isArray(changes.deleted)) {
+        changes.deleted.forEach(entityId => {
+          try {
+            const entity = Array.from(this.entities).find(e => e.id === entityId);
+            if (!entity) {
+              warn(`[ClientWorld] Cannot delete entity ${entityId}: not found`);
+              return;
+            }
+
+            this.removeEntity(entity);
+            log(`[ClientWorld] Removed entity ${entityId}`);
+          } catch (err) {
+            log(`[ClientWorld] Failed to remove entity ${entityId}:`, err);
           }
-        }
-      });
+        });
+      }
+    } catch (err) {
+      log('[ClientWorld] Error applying state delta:', err);
     }
-
-    // Process deleted entities - NEW: Actually remove them!
-    if (changes.deleted && Array.isArray(changes.deleted)) {
-      log('[ClientWorld] 🔴 Processing', changes.deleted.length, 'deleted entities');
-      changes.deleted.forEach(entityId => {
-        log('[ClientWorld] 🗑️ Removing entity:', entityId);
-        const entity = Array.from(this.entities).find(e => e.id === entityId);
-        if (entity) {
-          // Get scene IDs before removing entity
-          const sceneIds = entity.getComponent(SceneAssignment)?.sceneIds || [];
-
-          // Emit scene removal event
-          this.eventBus.emit("scenes:multiple:objects:single:remove", {
-            sceneIds,
-            entityId: entity.id
-          });
-
-          // Remove the entity
-          this.removeEntity(entity);
-          log('[ClientWorld] ✅ Entity removed:', entityId);
-        } else {
-          log('[ClientWorld] ⚠️ Entity not found for deletion:', entityId);
-        }
-      });
-    }
-
-    log(`Applied state delta: ${changes.created?.length || 0} created, ` +
-      `${changes.updated?.length || 0} updated, ${changes.deleted?.length || 0} deleted`);
   }
 
-  /**
-  * Send a place object command to the server
-  * @param {number} primitiveType - Type of primitive (0=cube, 1=sphere, etc.)
-  * @param {object} position - Position object { x, y, z }
-  * @returns {Promise} Resolves when server acknowledges
-  */
   async placeObjectViaNetwork(primitiveType, position) {
     if (!this.networkClient) {
       throw new Error('Network client not initialized');
     }
 
     if (!this.networkClient.isConnected) {
+      log('[ClientWorld] Cannot place object: not connected to server');
       throw new Error('Not connected to server');
     }
 
     try {
-      log(`[ClientWorld] Sending PLACE_OBJECT command: type=${primitiveType}, position=`, position);
+      log(`[ClientWorld] Placing object: type=${primitiveType}, position=`, position);
 
       const ack = await this.networkClient.sendCommand(
         MESSAGE_TYPES.PLACE_OBJECT,
-        { primitiveType, position }
+        { primitiveType, position },
+        5000 // 5 second timeout
       );
 
-      log('[ClientWorld] PLACE_OBJECT acknowledged by server');
+      log('[ClientWorld] Object placement acknowledged');
       return ack;
     } catch (err) {
-      log('[ClientWorld] Error placing object via network:', err);
+      console.error('[ClientWorld] Failed to place object:', err);
+      // Could emit a user-facing error event here
+      this.eventBus.emit('network:error', {
+        operation: 'place_object',
+        error: err.message
+      });
       throw err;
     }
   }
 
-  /**
-   * Send a remove object command to the server
-   * @param {number} entityId - ID of the entity to remove
-   * @returns {Promise} Resolves when server acknowledges
-   */
   async removeObjectViaNetwork(entityId) {
     if (!this.networkClient) {
       throw new Error('Network client not initialized');
     }
 
     if (!this.networkClient.isConnected) {
+      log('[ClientWorld] Cannot remove object: not connected to server');
       throw new Error('Not connected to server');
     }
 
     try {
-      log(`[ClientWorld] Sending REMOVE_OBJECT command: entityId=${entityId}`);
+      log(`[ClientWorld] Removing object: entityId=${entityId}`);
 
       const ack = await this.networkClient.sendCommand(
         MESSAGE_TYPES.REMOVE_OBJECT,
-        { entityId }
+        { entityId },
+        5000 // 5 second timeout
       );
 
-      log('[ClientWorld] REMOVE_OBJECT acknowledged by server');
+      log('[ClientWorld] Object removal acknowledged');
       return ack;
     } catch (err) {
-      log('[ClientWorld] Error removing object via network:', err);
+      console.error('[ClientWorld] Failed to remove object:', err);
+      this.eventBus.emit('network:error', {
+        operation: 'remove_object',
+        error: err.message
+      });
       throw err;
     }
   }
