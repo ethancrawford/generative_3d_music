@@ -13,6 +13,8 @@ import {
   CONNECTION_REJECTION_REASONS
 } from '../../src/network/message_protocol.js';
 import { ConnectedClient, CLIENT_STATES } from './connected_client.js';
+import { NetworkError, ValidationError, SystemError } from '../../src/domain/errors.js';
+import { ErrorHandler } from '../../src/utils/error_handler.js';
 
 const log = debug('app:network-server');
 log.log = console.log.bind(console);
@@ -29,6 +31,7 @@ export class NetworkServer {
     this.heartbeatCheckInterval = null;
     this.isRunning = false;
     this.commandHandlers = new Map();
+    this.errorHandler = new ErrorHandler(coreWorld.eventBus);
     this.registerDefaultCommands();
     // Use configured access token or generate one
     this.accessToken = config.development.useMockAuth
@@ -38,28 +41,77 @@ export class NetworkServer {
 
   registerDefaultCommands() {
     this.registerCommand(MESSAGE_TYPES.PLACE_OBJECT, (payload) => {
-      console.log('[NetworkServer] PLACE_OBJECT command received');
-      this.coreWorld.eventBus.emit('objects:placement:preview', {
-        type: payload.primitiveType,
-        args: { position: payload.position }
-      });
+      try {
+        console.log('[NetworkServer] PLACE_OBJECT command received');
+
+        if (!payload || typeof payload !== 'object') {
+          throw new ValidationError('payload', payload, 'Must be an object');
+        }
+
+        if (payload.primitiveType === undefined || payload.primitiveType === null) {
+          throw new ValidationError('primitiveType', payload.primitiveType, 'Required field');
+        }
+
+        if (!payload.position || typeof payload.position !== 'object') {
+          throw new ValidationError('position', payload.position, 'Must be an object with x, y, z');
+        }
+        this.coreWorld.eventBus.emit('objects:placement:preview', {
+          type: payload.primitiveType,
+          args: { position: payload.position }
+        });
+      } catch (err) {
+        const error = err instanceof ValidationError
+          ? err
+          : new SystemError('NetworkServer', 'PLACE_OBJECT', err);
+
+        this.errorHandler.handle(error);
+        throw error;
+      }
     });
 
     this.registerCommand(MESSAGE_TYPES.REMOVE_OBJECT, (payload) => {
-      console.log('[NetworkServer] REMOVE_OBJECT command received');
-      this.coreWorld.eventBus.emit('objects:single:remove', {
-        id: payload.entityId
-      });
+      try {
+        console.log('[NetworkServer] REMOVE_OBJECT command received');
+
+        if (!payload || typeof payload !== 'object') {
+          throw new ValidationError('payload', payload, 'Must be an object');
+        }
+
+        if (payload.entityId === undefined || payload.entityId === null) {
+          throw new ValidationError('entityId', payload.entityId, 'Required field');
+        }
+
+        this.coreWorld.eventBus.emit('objects:single:remove', {
+          id: payload.entityId
+        });
+      } catch (err) {
+        const error = err instanceof ValidationError
+          ? err
+          : new SystemError('NetworkServer', 'REMOVE_OBJECT', err);
+
+        this.errorHandler.handle(error);
+        throw error;
+      }
     });
 
     this.registerCommand(MESSAGE_TYPES.MODIFY_RULES, (payload) => {
+      try {
       this.coreWorld.eventBus.emit('rules:modify', payload);
+      } catch (err) {
+        const error = new SystemError('NetworkServer', 'MODIFY_RULES', err);
+        this.errorHandler.handle(error);
+        throw error;
+      }
     });
   }
 
   registerCommand(messageType, handler) {
     if (typeof handler !== 'function') {
-      throw new Error(`Command handler must be a function for type ${messageType}`);
+      throw new ValidationError(
+        'handler',
+        typeof handler,
+        `Command handler must be a function for type ${messageType}`
+      );
     }
     this.commandHandlers.set(messageType, handler);
     log(`Registered command handler for ${messageType}`);
@@ -78,8 +130,11 @@ export class NetworkServer {
 
         this.wss.on('error', (err) => {
           log('WebSocket server error:', err);
+          const error = new NetworkError('server_start', err);
+          this.errorHandler.handle(error);
+
           if (!this.isRunning) {
-            reject(err);
+            reject(error);
           }
         });
 
@@ -88,7 +143,9 @@ export class NetworkServer {
         resolve();
       } catch (err) {
         this.isRunning = false;
-        reject(err);
+        const error = new NetworkError('server_start', err);
+        this.errorHandler.handle(error);
+        reject(error);
       }
     });
   }
@@ -133,8 +190,15 @@ export class NetworkServer {
       if (!validation.valid) {
         log('Invalid message received:', validation.error);
 
+        const error = new ValidationError(
+          'message',
+          message,
+          validation.error
+        );
+        this.errorHandler.handle(error);
+
         this.sendToWebSocket(
-          ws, MESSAGE_TYPES.COMMAND_REJECTED, { reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND }
+          ws, MESSAGE_TYPES.COMMAND_REJECTED, { reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND, message: validation.error }
         );
 
         return;
@@ -160,7 +224,9 @@ export class NetworkServer {
         this.routeMessage(client, message);
       }
     } catch (err) {
-      log('Error handling message:', err);
+      const error = new NetworkError('handle_message', err);
+      this.errorHandler.handle(error);
+      log('Error handling message:', error);
     }
   }
 
@@ -257,6 +323,13 @@ export class NetworkServer {
 
       if (!handler) {
         warn(`[NetworkServer] Unknown command type: ${type}`);
+        const error = new ValidationError(
+          'messageType',
+          type,
+          'Unknown command type'
+        );
+        this.errorHandler.handle(error);
+
         this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
           reason: COMMAND_REJECTION_REASONS.INVALID_COMMAND,
           message: `Unknown command type: ${type}`
@@ -271,6 +344,11 @@ export class NetworkServer {
       log(`[NetworkServer] Executed ${type} from ${client.clientId}`);
     } catch (err) {
       console.error(`[NetworkServer] Error handling command from ${client.clientId}:`, err);
+      const error = err instanceof ValidationError || err instanceof SystemError
+        ? err
+        : new NetworkError('handle_command', err, { commandType: type, clientId: client.clientId });
+
+      this.errorHandler.handle(error);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
         reason: COMMAND_REJECTION_REASONS.SERVER_ERROR,
         message: err.message
@@ -345,6 +423,7 @@ export class NetworkServer {
   }
 
   broadcastStateDelta(delta) {
+    try {
     const message = createBroadcast(MESSAGE_TYPES.STATE_DELTA, delta);
     const serialised = serializeMessage(message);
     const deadClients = [];
@@ -361,6 +440,8 @@ export class NetworkServer {
           successCount++;
         } catch (err) {
           console.error(`[NetworkServer] Error sending to client ${client.clientId}:`, err);
+          const error = new NetworkError('broadcast_to_client', err, { clientId: client.clientId });
+          this.errorHandler.handle(error);
           deadClients.push(client);
         }
       }
@@ -373,6 +454,11 @@ export class NetworkServer {
 
     if (successCount > 0) {
       log(`[NetworkServer] Broadcast state delta to ${successCount} client(s)`);
+    }
+    } catch (err) {
+      const error = new NetworkError('broadcast_state_delta', err, { delta });
+      this.errorHandler.handle(error);
+      console.error('[NetworkServer] Critical error in broadcast:', error);
     }
   }
 

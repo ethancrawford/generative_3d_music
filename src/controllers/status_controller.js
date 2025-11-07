@@ -28,9 +28,16 @@ export default class extends Controller {
       this.oscConnectedValue = connected;
     });
 
-    // NEW: Listen for network errors
-    this.eventBus.subscribe("network:error", ({ operation, error }) => {
-      this.showNetworkError(operation, error);
+    this.eventBus.subscribe("app:error", ({ error, context }) => {
+      this.showError(error, context);
+    });
+
+    this.eventBus.subscribe("network:error", ({ operation, error, userMessage }) => {
+      if (userMessage) {
+        this.showNotification(userMessage, 'error');
+      } else {
+        this.showNotification(`Network error: ${error}`, 'error');
+      }
     });
   }
 
@@ -64,16 +71,22 @@ export default class extends Controller {
     }
   }
 
-  // NEW: Show network error notification
-  showNetworkError(operation, error) {
-    console.error(`Network error during ${operation}:`, error);
+  showError(error, context) {
+    console.error('Application error:', error, context);
 
-    // You could display this in the UI
-    // For now, just log it - you can enhance this later
-    const message = `Failed to ${operation.replace('_', ' ')}: ${error}`;
+    // Show user-friendly notification
+    let message = error.message || 'An error occurred';
 
-    // Optional: show a temporary notification
-    this.showNotification(message, 'error');
+    // Simplify error messages for users
+    if (error.name === 'NetworkError') {
+      message = 'Connection problem. Please check your network.';
+    } else if (error.name === 'ValidationError') {
+      message = `Invalid input: ${error.reason}`;
+    } else if (error.name === 'SimulationError') {
+      message = 'Simulation error occurred';
+    }
+
+    this.showNotification(message, 'error', 5000);
   }
 
   showNotification(message, type = 'info', duration = 3000) {

@@ -16,7 +16,9 @@ import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { primitiveFactories } from "../../src/factories/primitives.js";
 import { PRIMITIVES } from "../../src/state_store.js";
 import { NetworkServer } from './network_server.js';
-import { ThreeMesh } from "../../src/ecs/components/three_mesh.js";
+import { SimulationError, EntityError, SystemError } from '../../src/domain/errors.js';
+import { ErrorHandler } from '../../src/utils/error_handler.js';
+
 const log = debug("app:core-world");
 log.log = console.log.bind(console);
 log.enabled = true;
@@ -36,6 +38,7 @@ class CoreWorld {
     this.networkServer = null;
     this.currentState = null;
     this.previousState = null;
+    this.errorHandler = new ErrorHandler(eventBus);
 
     log("CoreWorld initialized");
   }
@@ -174,7 +177,32 @@ class CoreWorld {
   createObject(data) {
     try {
       log('[CoreWorld] Creating object:', data);
+      if (!data || typeof data !== 'object') {
+        throw new SimulationError(
+          'create_object',
+          new Error('Invalid data parameter'),
+          { data }
+        );
+      }
+
       const { type, args } = data;
+
+      if (type === undefined || type === null) {
+        throw new SimulationError(
+          'create_object',
+          new Error('Missing type parameter'),
+          { data }
+        );
+      }
+
+      if (!args || typeof args !== 'object') {
+        throw new SimulationError(
+          'create_object',
+          new Error('Missing or invalid args parameter'),
+          { data }
+        );
+      }
+
       const entityId = args?.entityId;
       const createSnapPoints = args?.createSnapPoints !== false;
 
@@ -195,19 +223,43 @@ class CoreWorld {
       log(`[CoreWorld] Created entity ${entity.id}`);
       return entity;
     } catch (err) {
-      log('[CoreWorld] Failed to create object:', err);
-      throw err;
+      const error = err instanceof SimulationError
+        ? err
+        : new SimulationError('create_object', err, { data });
+
+      this.errorHandler.handle(error);
+      throw error;
     }
   }
 
   removeObject(data) {
     try {
+      if (!data || typeof data !== 'object') {
+        throw new SimulationError(
+          'remove_object',
+          new Error('Invalid data parameter'),
+          { data }
+        );
+      }
+
       const { id } = data;
+
+      if (id === undefined || id === null) {
+        throw new SimulationError(
+          'remove_object',
+          new Error('Missing id parameter'),
+          { data }
+        );
+      }
+
       const objectData = Array.from(this.entities).find(e => e.id === id);
 
       if (!objectData) {
-        console.warn(`[CoreWorld] Cannot remove entity ${id}: not found`);
-        return false;
+        throw new EntityError(
+          id,
+          'remove',
+          'Entity not found'
+        );
       }
 
       const snappable = objectData.getComponent(Snappable);
@@ -224,25 +276,54 @@ class CoreWorld {
       log(`[CoreWorld] Removed entity ${id}`);
       return true;
     } catch (err) {
-      log(`[CoreWorld] Failed to remove object ${data.id}:`, err);
-      throw err;
+      const error = err instanceof SimulationError || err instanceof EntityError
+        ? err
+        : new SimulationError('remove_object', err, { data });
+
+      this.errorHandler.handle(error);
+      throw error;
     }
   }
 
   createSnapPoints(entity, snapPointDefinitions) {
-    const parentSceneAssignment = entity.getComponent(SceneAssignment);
-
-    snapPointDefinitions.forEach(def => {
-      const snapPointEntity = this.createEntity()
-                                  .addComponent(new SnapPoint(def.pos, def.normal, def.type || "surface"))
-                                  .addComponent(new Transform(def.pos.x, def.pos.y, def.pos.z));
-      snapPointEntity.getComponent(SnapPoint).parentEntityId = entity.id;
-
-      if (parentSceneAssignment) {
-        snapPointEntity.addComponent(new SceneAssignment(parentSceneAssignment.sceneIds));
+    try {
+      if (!Array.isArray(snapPointDefinitions)) {
+        throw new SimulationError(
+          'create_snap_points',
+          new Error('snapPointDefinitions must be an array'),
+          { entityId: entity.id, snapPointDefinitions }
+        );
       }
-      entity.getComponent(Snappable).snapPointEntityIds.push(snapPointEntity.id);
-    });
+
+      const parentSceneAssignment = entity.getComponent(SceneAssignment);
+
+      snapPointDefinitions.forEach((def, index) => {
+        try {
+          const snapPointEntity = this.createEntity()
+                                      .addComponent(new SnapPoint(def.pos, def.normal, def.type || "surface"))
+                                      .addComponent(new Transform(def.pos.x, def.pos.y, def.pos.z));
+          snapPointEntity.getComponent(SnapPoint).parentEntityId = entity.id;
+
+          if (parentSceneAssignment) {
+            snapPointEntity.addComponent(new SceneAssignment(parentSceneAssignment.sceneIds));
+          }
+          entity.getComponent(Snappable).snapPointEntityIds.push(snapPointEntity.id);
+        } catch (err) {
+          throw new SimulationError(
+            'create_snap_point',
+            err,
+            { entityId: entity.id, snapPointIndex: index, definition: def }
+          );
+        }
+      });
+    } catch (err) {
+      const error = err instanceof SimulationError
+        ? err
+        : new SimulationError('create_snap_points', err, { entityId: entity.id });
+
+      this.errorHandler.handle(error);
+      throw error;
+    }
   }
 
   countPrimitives() {
@@ -292,7 +373,14 @@ class CoreWorld {
         try {
           system.update(deltaTime);
         } catch (err) {
-          console.error(`[CoreWorld] Error updating system ${system.constructor.name}:`, err);
+          const error = new SystemError(
+            system.constructor.name,
+            'update',
+            err,
+            { deltaTime }
+          );
+          this.errorHandler.handle(error);
+          console.error(`System ${system.constructor.name} failed, continuing with other systems`);
         }
       }
 
@@ -309,7 +397,10 @@ class CoreWorld {
         }
       }
     } catch (err) {
-      console.error('[CoreWorld] Error in update loop:', err);
+      const error = new SimulationError('update', err, { deltaTime });
+      this.errorHandler.handle(error);
+      console.error('[CoreWorld] Error in update loop:', error);
+      throw(error);
     }
   }
 

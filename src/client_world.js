@@ -11,6 +11,8 @@ import { ThreeMesh } from "./ecs/components/three_mesh.js";
 import { Transform } from "./ecs/components/transform.js";
 import { PrimitiveType } from "./ecs/components/primitive_type.js";
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
+import { NetworkError, SimulationError } from "./domain/errors.js";
+import { ErrorHandler } from "./utils/error_handler.js";
 
 /**
  * ClientWorld - Wraps CoreWorld with rendering capabilities
@@ -35,6 +37,7 @@ class ClientWorld extends CoreWorld {
     this.viewCollection = viewCollection;
     this.orbitControls = [];
     this.networkClient = null;
+    this.errorHandler = new ErrorHandler(eventBus);
 
     container.append(this.renderer.domElement);
 
@@ -150,17 +153,35 @@ class ClientWorld extends CoreWorld {
       this.networkClient.on(MESSAGE_TYPES.INITIAL_STATE_SYNC, (msg) => {
         log('initial state sync full state', msg.payload.fullState);
         log('[ClientWorld] Received INITIAL_STATE_SYNC, entities:', msg.payload.fullState.entityCount);
-        this.applyFullState(msg.payload.fullState);
+
+        try {
+          this.applyFullState(msg.payload.fullState);
+        } catch (err) {
+          const error = new NetworkError('apply_initial_state', err);
+          this.errorHandler.handle(error);
+        }
       });
 
       this.networkClient.on(MESSAGE_TYPES.STATE_DELTA, (msg) => {
         log('[ClientWorld] Received STATE_DELTA:', msg.payload);
-        this.applyStateDelta(msg.payload);
+
+        try {
+          this.applyStateDelta(msg.payload);
+        } catch (err) {
+          const error = new NetworkError('apply_state_delta', err);
+          this.errorHandler.handle(error);
+        }
       });
 
       this.networkClient.on(MESSAGE_TYPES.FULL_STATE_REFRESH, (msg) => {
         log('[ClientWorld] Received FULL_STATE_REFRESH');
-        this.applyFullState(msg.payload.fullState);
+
+        try {
+          this.applyFullState(msg.payload.fullState);
+        } catch (err) {
+          const error = new NetworkError('apply_full_state', err);
+          this.errorHandler.handle(error);
+        }
       });
 
       // Connect to server
@@ -180,30 +201,67 @@ class ClientWorld extends CoreWorld {
       log('Connected to network server');
 
     } catch (err) {
-      log('Failed to setup networking:', err);
-      throw err;
+      const error = new NetworkError('setup_networking', err);
+      this.errorHandler.handle(error);
+      throw error;
     }
   }
 
   applyFullState(fullState) {
-    // Clear existing entities (keep lights, cameras, etc.)
-    const entitiesToRemove = Array.from(this.entities).filter(e =>
-      e.hasComponent(PrimitiveType)
-    );
+    try {
+      // ✅ ADD VALIDATION:
+      if (!fullState || typeof fullState !== 'object') {
+        throw new NetworkError(
+          'apply_full_state',
+          new Error('Invalid fullState parameter')
+        );
+      }
 
-    entitiesToRemove.forEach(e => this.removeEntity(e));
+      if (!Array.isArray(fullState.entities)) {
+        throw new NetworkError(
+          'apply_full_state',
+          new Error('fullState.entities must be an array')
+        );
+      }
 
-    // Recreate entities from state
-    fullState.entities.forEach(entityData => {
-      this.createObject({
-        type: entityData.type,
-        args: {
-          position: entityData.position
+      // Clear existing entities (keep lights, cameras, etc.)
+      const entitiesToRemove = Array.from(this.entities).filter(e =>
+        e.hasComponent(PrimitiveType)
+      );
+
+      entitiesToRemove.forEach(e => this.removeEntity(e));
+
+      // Recreate entities from state
+      fullState.entities.forEach((entityData, index) => {
+        try {
+          this.createObject({
+            type: entityData.type,
+            args: {
+              position: entityData.position,
+              entityId: entityData.id,
+              createSnapPoints: false
+            }
+          });
+        } catch (err) {
+          // Log error but continue with other entities
+          const error = new SimulationError(
+            'apply_entity_from_state',
+            err,
+            { entityIndex: index, entityData }
+          );
+          this.errorHandler.handle(error);
         }
       });
-    });
 
-    log(`Applied full state with ${fullState.entityCount} entities`);
+      log(`Applied full state with ${fullState.entityCount} entities`);
+    } catch (err) {
+      const error = err instanceof NetworkError
+        ? err
+        : new NetworkError('apply_full_state', err, { fullState });
+
+      this.errorHandler.handle(error);
+      throw error;
+    }
   }
 
   applyStateDelta(changes) {
@@ -211,9 +269,17 @@ class ClientWorld extends CoreWorld {
         `${changes.updated?.length || 0} updated, ${changes.deleted?.length || 0} deleted`);
 
     try {
+      // ✅ ADD VALIDATION:
+      if (!changes || typeof changes !== 'object') {
+        throw new NetworkError(
+          'apply_state_delta',
+          new Error('Invalid changes parameter')
+        );
+      }
+
       // Process created entities
       if (changes.created && changes.created.length > 0) {
-        changes.created.forEach(entityData => {
+        changes.created.forEach((entityData, index) => {
           const existing = Array.from(this.entities).find(e => e.id === entityData.id);
           if (existing) {
             log(`[ClientWorld] Entity ${entityData.id} already exists, skipping`);
@@ -233,14 +299,19 @@ class ClientWorld extends CoreWorld {
             this.eventBus.emit("objects:entity:created", { entity });
             log(`[ClientWorld] Created entity ${entity.id}`);
           } catch (err) {
-            log(`[ClientWorld] Failed to create entity ${entityData.id}:`, err);
+            const error = new SimulationError(
+              'apply_created_entity',
+              err,
+              { entityIndex: index, entityData }
+            );
+            this.errorHandler.handle(error);
           }
         });
       }
 
       // Process updated entities
       if (changes.updated && Array.isArray(changes.updated)) {
-        changes.updated.forEach(updateData => {
+        changes.updated.forEach((updateData, index) => {
           try {
             const entity = Array.from(this.entities).find(e => e.id === updateData.id);
             if (!entity) {
@@ -258,14 +329,19 @@ class ClientWorld extends CoreWorld {
               }
             }
           } catch (err) {
-            log(`[ClientWorld] Failed to update entity ${updateData.id}:`, err);
+            const error = new SimulationError(
+              'apply_updated_entity',
+              err,
+              { entityIndex: index, updateData }
+            );
+            this.errorHandler.handle(error);
           }
         });
       }
 
       // Process deleted entities
       if (changes.deleted && Array.isArray(changes.deleted)) {
-        changes.deleted.forEach(entityId => {
+        changes.deleted.forEach((entityId, index) => {
           try {
             const entity = Array.from(this.entities).find(e => e.id === entityId);
             if (!entity) {
@@ -276,23 +352,42 @@ class ClientWorld extends CoreWorld {
             this.removeEntity(entity);
             log(`[ClientWorld] Removed entity ${entityId}`);
           } catch (err) {
-            log(`[ClientWorld] Failed to remove entity ${entityId}:`, err);
+            const error = new SimulationError(
+              'apply_deleted_entity',
+              err,
+              { entityIndex: index, entityId }
+            );
+            this.errorHandler.handle(error);
           }
         });
       }
     } catch (err) {
-      log('[ClientWorld] Error applying state delta:', err);
+      const error = err instanceof NetworkError
+        ? err
+        : new NetworkError('apply_state_delta', err, { changes });
+
+      this.errorHandler.handle(error);
+      throw error;
     }
   }
 
   async placeObjectViaNetwork(primitiveType, position) {
     if (!this.networkClient) {
-      throw new Error('Network client not initialized');
+      const error = new NetworkError(
+        'place_object',
+        new Error('Network client not initialized')
+      );
+      this.errorHandler.handle(error);
+      throw error;
     }
 
     if (!this.networkClient.isConnected) {
-      log('[ClientWorld] Cannot place object: not connected to server');
-      throw new Error('Not connected to server');
+      const error = new NetworkError(
+        'place_object',
+        new Error('Not connected to server')
+      );
+      this.errorHandler.handle(error);
+      throw error;
     }
 
     try {
@@ -301,30 +396,43 @@ class ClientWorld extends CoreWorld {
       const ack = await this.networkClient.sendCommand(
         MESSAGE_TYPES.PLACE_OBJECT,
         { primitiveType, position },
-        5000 // 5 second timeout
+        5000
       );
 
       log('[ClientWorld] Object placement acknowledged');
       return ack;
     } catch (err) {
-      console.error('[ClientWorld] Failed to place object:', err);
-      // Could emit a user-facing error event here
+      const error = new NetworkError('place_object', err, { primitiveType, position });
+      this.errorHandler.handle(error);
+
+      // ✅ EMIT USER-FACING ERROR EVENT:
       this.eventBus.emit('network:error', {
         operation: 'place_object',
-        error: err.message
+        error: error.message,
+        userMessage: 'Failed to place object. Please check your connection.'
       });
-      throw err;
+
+      throw error;
     }
   }
 
   async removeObjectViaNetwork(entityId) {
     if (!this.networkClient) {
-      throw new Error('Network client not initialized');
+      const error = new NetworkError(
+        'remove_object',
+        new Error('Network client not initialized')
+      );
+      this.errorHandler.handle(error);
+      throw error;
     }
 
     if (!this.networkClient.isConnected) {
-      log('[ClientWorld] Cannot remove object: not connected to server');
-      throw new Error('Not connected to server');
+      const error = new NetworkError(
+        'remove_object',
+        new Error('Not connected to server')
+      );
+      this.errorHandler.handle(error);
+      throw error;
     }
 
     try {
@@ -333,18 +441,23 @@ class ClientWorld extends CoreWorld {
       const ack = await this.networkClient.sendCommand(
         MESSAGE_TYPES.REMOVE_OBJECT,
         { entityId },
-        5000 // 5 second timeout
+        5000
       );
 
       log('[ClientWorld] Object removal acknowledged');
       return ack;
     } catch (err) {
-      console.error('[ClientWorld] Failed to remove object:', err);
+      const error = new NetworkError('remove_object', err, { entityId });
+      this.errorHandler.handle(error);
+
+      // ✅ EMIT USER-FACING ERROR EVENT:
       this.eventBus.emit('network:error', {
         operation: 'remove_object',
-        error: err.message
+        error: error.message,
+        userMessage: 'Failed to remove object. Please check your connection.'
       });
-      throw err;
+
+      throw error;
     }
   }
 

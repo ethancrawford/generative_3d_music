@@ -1,6 +1,7 @@
 import debug from 'debug';
 import { config } from '../../config/default.js';
 import { MESSAGE_TYPES, validateMessage, serializeMessage, deserializeMessage, createCommand } from './message_protocol.js';
+import { NetworkError } from '../domain/errors.js';
 
 const log = debug('app:network-client');
 log.log = console.log.bind(console);
@@ -39,7 +40,9 @@ export class NetworkClient {
   connect(serverUrl = 'ws://localhost:8080') {
     if (this.connectionState !== CONNECTION_STATES.DISCONNECTED &&
         this.connectionState !== CONNECTION_STATES.RECONNECTING) {
-      return Promise.reject(new Error('Already connected or connecting'));
+      return Promise.reject(
+        new NetworkError('connect', new Error('Already connected or connecting'))
+      );
     }
 
     this.connectionState = CONNECTION_STATES.CONNECTING;
@@ -73,6 +76,12 @@ export class NetworkClient {
             this.handleMessage(message);
           } catch (err) {
             log('Error processing message:', err);
+            if (this.eventBus) {
+              this.eventBus.emit('network:error', {
+                operation: 'process_message',
+                error: err.message
+              });
+            }
           }
         };
 
@@ -94,14 +103,33 @@ export class NetworkClient {
 
         this.ws.onerror = (error) => {
           log('WebSocket error:', error);
+          // ✅ UPDATE ERROR HANDLING:
           if (this.connectionState === CONNECTION_STATES.CONNECTING) {
             this.cleanupConnection();
-            reject(error);
+            const networkError = new NetworkError('connect', error);
+
+            if (this.eventBus) {
+              this.eventBus.emit('network:error', {
+                operation: 'connect',
+                error: networkError.message
+              });
+            }
+
+            reject(networkError);
           }
         };
       } catch (err) {
         this.connectionState = CONNECTION_STATES.DISCONNECTED;
-        reject(err);
+        const networkError = new NetworkError('connect', err);
+
+        if (this.eventBus) {
+          this.eventBus.emit('network:error', {
+            operation: 'connect',
+            error: networkError.message
+          });
+        }
+
+        reject(networkError);
       }
     });
   }
@@ -119,6 +147,11 @@ export class NetworkClient {
       if (this.eventBus) {
         this.eventBus.emit('network:connection:failed', {
           attempts: this.reconnectAttempts
+        });
+        this.eventBus.emit('network:error', {
+          operation: 'reconnect',
+          error: 'Maximum reconnection attempts reached',
+          userMessage: 'Could not connect to server. Please check your connection and try again.'
         });
       }
       return;
@@ -182,7 +215,11 @@ export class NetworkClient {
 
     const validation = validateMessage(message);
     if (!validation.valid) {
-      throw new Error(`Invalid message: ${validation.error}`);
+      throw new NetworkError(
+        'send',
+        new Error(`Invalid message: ${validation.error}`),
+        { messageType, payload }
+      );
     }
 
     // Queue message if not yet connected
@@ -204,7 +241,7 @@ export class NetworkClient {
       // Real mode: send over WebSocket
       this.ws.send(serializeMessage(message));
     } else if (!this.isConnected && this.connectionState !== CONNECTION_STATES.CONNECTING) {
-      throw new Error('Not connected to server');
+      throw new NetworkError('send_message', new Error('Not connected to server'));
     }
   }
 
@@ -222,6 +259,13 @@ export class NetworkClient {
         this.send(messageType, payload);
       } catch (err) {
         log(`Error flushing queued message (${messageType}):`, err);
+        if (this.eventBus) {
+          this.eventBus.emit('network:error', {
+            operation: 'flush_message_queue',
+            error: err.message,
+            context: { messageType }
+          });
+        }
       }
     }
   }
@@ -238,6 +282,13 @@ export class NetworkClient {
     const validation = validateMessage(message);
     if (!validation.valid) {
       log('Received invalid message:', message, validation.error);
+      if (this.eventBus) {
+        this.eventBus.emit('network:error', {
+          operation: 'handle_message',
+          error: `Invalid message: ${validation.error}`,
+          context: { messageType: message?.type }
+        });
+      }
       return;
     }
 
@@ -256,7 +307,15 @@ export class NetworkClient {
       const pending = this.pendingCommands.get(message.sequenceNumber);
       if (pending) {
         clearTimeout(pending.timeout);
-        pending.reject(new Error(message.message));
+        const error = new NetworkError(
+          'command_rejected',
+          new Error(message.payload?.message || 'Command rejected by server'),
+          {
+            sequenceNumber: message.sequenceNumber,
+            reason: message.payload?.reason
+          }
+        );
+        pending.reject(error);
         this.pendingCommands.delete(message.sequenceNumber);
         return;
       }
@@ -268,7 +327,13 @@ export class NetworkClient {
       try {
         handler(message);
       } catch (err) {
-        log(`Error in message handler for ${message.type}:`, err);
+        if (this.eventBus) {
+          this.eventBus.emit('network:error', {
+            operation: 'message_handler',
+            error: err.message,
+            context: { messageType: message.type }
+          });
+        }
       }
     }
   }
@@ -281,7 +346,12 @@ export class NetworkClient {
     return new Promise((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         this.pendingCommands.delete(sequenceNumber);
-        reject(new Error(`Command timeout: ${messageType}`));
+        const error = new NetworkError(
+          'command_timeout',
+          new Error(`Command timeout: ${messageType}`),
+          { messageType, timeout }
+        );
+        reject(error);
       }, timeout);
 
       this.pendingCommands.set(sequenceNumber, { resolve, reject, timeout: timeoutId });
@@ -312,7 +382,12 @@ export class NetworkClient {
   rejectPendingCommands(reason = 'Client disconnected') {
     for (const [seqNum, pending] of this.pendingCommands.entries()) {
       clearTimeout(pending.timeout);
-      pending.reject(new Error(reason));
+      const error = new NetworkError(
+        'pending_command_rejected',
+        new Error(reason),
+        { sequenceNumber: seqNum }
+      );
+      pending.reject(error);
     }
     this.pendingCommands.clear();
   }
