@@ -38,9 +38,7 @@ import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
 import { EventBus } from "./event_bus.js";
 import { createCamera } from "./factories/camera.js";
 import { createScene } from "./factories/scene.js";
-// import { OSCManager } from './osc_manager.js';
 // import { SceneManager } from './scene_manager.js';
-// import { UIManager } from './ui_manager.js';
 import { ViewportClickHandler } from "./event_handlers/viewport_click_handler.js";
 import { ViewportRightClickHandler } from "./event_handlers/viewport_right_click_handler.js";
 import { ViewportKeyHandler } from "./event_handlers/viewport_key_handler.js";
@@ -165,22 +163,7 @@ class App {
   }
 
   initializeManagers() {
-    // Initialize Three.js scene
-    // this.sceneManager = new SceneManager();
-
-    // Initialize object management
-    // this.objectManager = new ObjectManager(this.sceneManager);
-
-    // Initialize OSC communication
-    // this.oscManager = new OSCManager();
     this.oscSystem = new OSCSystem(this.world, this.eventBus);
-
-    // Initialize UI management
-    // this.uiManager = new UIManager(this);
-
-    // Connect managers
-    // this.objectManager.setOSCManager(this.oscManager);
-    // this.oscManager.setObjectManager(this.objectManager);
   }
 
   setupEventListeners(canvas, viewSystem, eventBus) {
@@ -204,6 +187,5 @@ document.addEventListener('DOMContentLoaded', () => {
   application.register("primitives", PrimitivesController);
   application.register("status", StatusController);
   application.register("tools", ToolsController);
-  // application.register("world", WorldController);
 });
 
