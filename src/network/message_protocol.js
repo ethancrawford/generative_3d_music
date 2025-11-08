@@ -222,15 +222,6 @@ function generateClientId() {
   return crypto.randomUUID();
 }
 
-/**
- * Generate a random access token for authentication
- * @returns {string} Random token
- */
-function generateAccessToken() {
-  return Math.random().toString(36).substring(2, 15) +
-         Math.random().toString(36).substring(2, 15);
-}
-
 export {
   MESSAGE_TYPES,
   CLIENT_TYPES,
@@ -245,6 +236,5 @@ export {
   deserializeMessage,
   isCommandMessage,
   isBroadcastMessage,
-  generateClientId,
-  generateAccessToken
+  generateClientId
 };

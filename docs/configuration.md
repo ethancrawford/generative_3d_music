@@ -277,6 +277,34 @@ const timeout = getConfig('myNewFeature.timeout');
 
 ## Best Practices
 
+### Security
+
+#### Access Tokens
+Access tokens are used to authenticate clients connecting to the server.
+
+**Development:**
+- The server uses a hardcoded mock token: `dev-token-12345`
+- This is convenient for local testing but **NEVER use in production**
+
+**Production:**
+- Generate a secure token using Node.js crypto:
+```bash
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+- Set it via environment variable:
+```bash
+  ACCESS_TOKEN=your_generated_token_here yarn server
+```
+- Or configure it in your deployment platform's secrets/environment variables
+
+**Security Notes:**
+- Tokens are generated server-side only using `crypto.randomBytes()`
+- Never generate tokens in client code
+- Never commit production tokens to version control
+- Rotate tokens regularly in production environments
+
+### General
+
 1. Always use getConfig() instead of accessing config directly
 2. Cache config values in constructors rather than calling getConfig() repeatedly
 3. Provide sensible defaults for all values

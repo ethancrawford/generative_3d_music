@@ -11,7 +11,11 @@ const config = {
       port: parseInt(process.env.SERVER_PORT) || 8080,
       host: process.env.SERVER_HOST || '0.0.0.0',
       maxClients: parseInt(process.env.MAX_CLIENTS) || 20,
-      accessToken: process.env.ACCESS_TOKEN || null,
+      // Access token for authentication
+      // In production: generate with `crypto.randomBytes(32).toString('hex')` and store securely
+      // In development: uses mock token (see development.mockAccessToken)
+      // If null: auto-generates a secure token on server startup
+      accessToken: process.env.ACCESS_TOKEN || null
     },
 
     // Client settings

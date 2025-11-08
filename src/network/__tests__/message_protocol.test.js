@@ -9,8 +9,7 @@ import {
   deserializeMessage,
   isCommandMessage,
   isBroadcastMessage,
-  generateClientId,
-  generateAccessToken
+  generateClientId
 } from '../message_protocol.js';
 
 describe('Message Protocol', () => {
@@ -262,20 +261,6 @@ describe('Message Protocol', () => {
       const id1 = generateClientId();
       const id2 = generateClientId();
       expect(id1).not.toBe(id2);
-    });
-  });
-
-  describe('generateAccessToken()', () => {
-    it('is expected to generate a random token string', () => {
-      const token = generateAccessToken();
-      expect(typeof token).toBe('string');
-      expect(token.length).toBeGreaterThan(20);
-    });
-
-    it('is expected to generate unique tokens', () => {
-      const token1 = generateAccessToken();
-      const token2 = generateAccessToken();
-      expect(token1).not.toBe(token2);
     });
   });
 });

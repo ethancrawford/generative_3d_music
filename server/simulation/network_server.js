@@ -3,7 +3,6 @@ import debug from 'debug';
 import { config } from '../../config/default.js';
 import {
   MESSAGE_TYPES,
-  generateAccessToken,
   createBroadcast,
   validateMessage,
   serializeMessage,
@@ -15,6 +14,7 @@ import {
 import { ConnectedClient, CLIENT_STATES } from './connected_client.js';
 import { NetworkError, ValidationError, SystemError } from '../../src/domain/errors.js';
 import { ErrorHandler } from '../../src/utils/error_handler.js';
+import { generateAccessToken } from '../utils/token_generator.js';
 
 const log = debug('app:network-server');
 log.log = console.log.bind(console);
