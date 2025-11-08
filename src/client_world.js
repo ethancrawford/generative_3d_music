@@ -189,15 +189,8 @@ class ClientWorld extends CoreWorld {
       const accessToken = this.stateStore.get('accessToken');
 
       // Send access token in CLIENT_CONNECT payload
-      const originalSend = this.networkClient.send.bind(this.networkClient);
-      this.networkClient.send = function(messageType, payload) {
-        if (messageType === MESSAGE_TYPES.CLIENT_CONNECT) {
-          payload.accessToken = accessToken;
-        }
-        return originalSend(messageType, payload);
-      };
 
-      await this.networkClient.connect(serverUrl);
+      await this.networkClient.connect(serverUrl, accessToken);
       log('Connected to network server');
 
     } catch (err) {

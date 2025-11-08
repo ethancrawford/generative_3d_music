@@ -31,13 +31,14 @@ export class NetworkClient {
     this.maxReconnectDelay = config.network.client.maxReconnectDelay;
     this.currentReconnectDelay = this.baseReconnectDelay;
     this.reconnectTimeoutId = null;
+    this.accessToken = null;
   }
 
   get isConnected() {
     return this.connectionState === CONNECTION_STATES.CONNECTED;
   }
 
-  connect(serverUrl = 'ws://localhost:8080') {
+  connect(serverUrl = 'ws://localhost:8080', accessToken = null) {
     if (this.connectionState !== CONNECTION_STATES.DISCONNECTED &&
         this.connectionState !== CONNECTION_STATES.RECONNECTING) {
       return Promise.reject(
@@ -46,6 +47,7 @@ export class NetworkClient {
     }
 
     this.connectionState = CONNECTION_STATES.CONNECTING;
+    this.accessToken = accessToken;
 
     return new Promise((resolve, reject) => {
       try {
@@ -204,7 +206,7 @@ export class NetworkClient {
   sendConnect() {
     this.send(MESSAGE_TYPES.CLIENT_CONNECT, {
       clientType: this.clientType,
-      accessToken: null,
+      accessToken: this.accessToken,
       appVersion: '1.0.0'
     });
   }
