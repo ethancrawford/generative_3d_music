@@ -308,12 +308,12 @@ export class NetworkServer {
       return;
     }
 
-    // Case 2: Out of order (gap in sequence numbers)
-    if (!client.isValidInboundSequence(sequenceNumber)) {
-      console.warn(`[NetworkServer] Out-of-order sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
+    // Case 2: Old, already-skipped message.
+    if (sequenceNumber <= client.lastInboundSequence) {
+      console.warn(`[NetworkServer] Stale sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
         reason: COMMAND_REJECTION_REASONS.OUT_OF_ORDER,
-        message: "Missing previous commands"
+        message: `Stale sequence number: ${sequenceNumber}`
       }, sequenceNumber);
       return;
     }

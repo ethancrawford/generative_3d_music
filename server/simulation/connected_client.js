@@ -97,20 +97,6 @@ class ConnectedClient {
   }
 
   // ========================================================================
-  // Sequence Tracking
-  // ========================================================================
-
-  /**
-   * Check if an inbound sequence number is valid (not duplicate/out-of-order)
-   * @param {number} sequenceNumber
-   * @returns {boolean}
-   */
-  isValidInboundSequence(sequenceNumber) {
-    if (!sequenceNumber || (this.lastInboundSequence == 0)) return true; // Non-sequenced messages always valid
-    return sequenceNumber === this.lastInboundSequence + 1;
-  }
-
-  // ========================================================================
   // State Checks
   // ========================================================================
 
