@@ -1,9 +1,25 @@
-class ViewportKeyHandler {
-  constructor(eventBus) {
-    this.eventBus = eventBus;
+import { Disposable } from "../utils/disposable.js";
 
-    window.addEventListener('keydown', (event) => this.handleKeyDown(event));
-    window.addEventListener('keyup', (event) => this.handleKeyUp(event));
+class ViewportKeyHandler extends Disposable {
+  constructor(eventBus) {
+    super();
+
+    this.eventBus = eventBus;
+    this.setUpEventListeners();
+  }
+
+  setUpEventListeners() {
+    this.registerEventListener(
+      window,
+      'keydown',
+      (event) => this.handleKeyDown(event)
+    );
+
+    this.registerEventListener(
+      window,
+      'keyup',
+      (event) => this.handleKeyUp(event)
+    );
   }
 
   handleKeyDown(event) {
@@ -16,6 +32,11 @@ class ViewportKeyHandler {
     this.eventBus.emit("window:keyup", {
       event
     })
+  }
+
+  dispose() {
+    this.eventBus = null;
+    super.dispose();
   }
 }
 

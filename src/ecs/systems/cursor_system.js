@@ -32,8 +32,10 @@ class CursorSystem extends System {
       y: false,
       z: false
     };
+    this.subscriptions = [];
+
     this.show();
-    this.setupEventListeners();
+    this.setUpEventListeners();
   }
 
   static get requiredComponents() {
@@ -73,29 +75,40 @@ class CursorSystem extends System {
     return constrainedPosition;
   }
 
-  setupEventListeners() {
-    // this.stateStore.subscribe('axisConstraints', (constraints) => {
-    //   this.updateAxisConstraints(constraints);
-    // });
-    this.stateStore.subscribe("mode", (mode) => {
-      mode == MODES.USER ? this.show() : this.hide();
-    });
-    this.eventBus.subscribe('mouse:down', (mouseData) => {
-      this.dragStartPosition.copy(mouseData.worldPosition10);
-      this.axisGuides.position.copy(mouseData.worldPosition10);
-      this.handleCursorMove(mouseData);
-    });
-    this.eventBus.subscribe("mouse:drag", (mouseData) => {
-      this.isDragging = true;
-      this.handleCursorMove(mouseData);
-    });
-    this.eventBus.subscribe("mouse:drag:end", (_mouseData) => {
-      this.isDragging = false;
-      this.setAxisVisibility(false, false, false);
-    });
-    this.eventBus.subscribe("window:keydown", ({event}) => {
-      this.onKeyDown(event)
-    });
+  setUpEventListeners() {
+    this.subscriptions.push(
+      this.stateStore.subscribe("mode", (mode) => {
+        mode == MODES.USER ? this.show() : this.hide();
+      })
+    );
+
+    this.subscriptions.push(
+      this.eventBus.subscribe('mouse:down', (mouseData) => {
+        this.dragStartPosition.copy(mouseData.worldPosition10);
+        this.axisGuides.position.copy(mouseData.worldPosition10);
+        this.handleCursorMove(mouseData);
+      })
+    );
+
+    this.subscriptions.push(
+      this.eventBus.subscribe("mouse:drag", (mouseData) => {
+        this.isDragging = true;
+        this.handleCursorMove(mouseData);
+      })
+    );
+
+    this.subscriptions.push(
+      this.eventBus.subscribe("mouse:drag:end", (_mouseData) => {
+        this.isDragging = false;
+        this.setAxisVisibility(false, false, false);
+      })
+    );
+
+    this.subscriptions.push(
+      this.eventBus.subscribe("window:keydown", ({event}) => {
+        this.onKeyDown(event);
+      })
+    );
   }
 
   onKeyDown(event) {
@@ -236,6 +249,86 @@ class CursorSystem extends System {
 
   getCursorPosition() {
     return this.cursorPosition.clone();
+  }
+
+  dispose() {
+    // Unsubscribe from all events
+    this.subscriptions.forEach(unsubscribe => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    });
+    this.subscriptions = [];
+
+    // Remove and dispose visual objects
+    if (this.cursor3D) {
+      for (const [_id, scene] of this.sceneCollection) {
+        scene.remove(this.cursor3D);
+      }
+      this.disposeObject3D(this.cursor3D);
+      this.cursor3D = null;
+    }
+
+    if (this.axisGuides) {
+      for (const [_id, scene] of this.sceneCollection) {
+        scene.remove(this.axisGuides);
+      }
+      this.disposeObject3D(this.axisGuides);
+      this.axisGuides = null;
+    }
+
+    // Clear references
+    this.stateStore = null;
+    this.eventBus = null;
+    this.viewSystem = null;
+    this.sceneCollection = null;
+    this.cameraCollection = null;
+    this.raycaster = null;
+  }
+
+  /**
+   * Helper to properly dispose Three.js Object3D
+   */
+  disposeObject3D(object) {
+    if (!object) return;
+
+    object.traverse((child) => {
+      if (child.geometry) {
+        child.geometry.dispose();
+      }
+
+      if (child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach(mat => this.disposeMaterial(mat));
+        } else {
+          this.disposeMaterial(child.material);
+        }
+      }
+    });
+  }
+
+  /**
+   * Helper to properly dispose Three.js Material
+   */
+  disposeMaterial(material) {
+    if (!material) return;
+
+    // Dispose textures
+    if (material.map) material.map.dispose();
+    if (material.lightMap) material.lightMap.dispose();
+    if (material.bumpMap) material.bumpMap.dispose();
+    if (material.normalMap) material.normalMap.dispose();
+    if (material.specularMap) material.specularMap.dispose();
+    if (material.envMap) material.envMap.dispose();
+    if (material.alphaMap) material.alphaMap.dispose();
+    if (material.aoMap) material.aoMap.dispose();
+    if (material.displacementMap) material.displacementMap.dispose();
+    if (material.emissiveMap) material.emissiveMap.dispose();
+    if (material.metalnessMap) material.metalnessMap.dispose();
+    if (material.roughnessMap) material.roughnessMap.dispose();
+
+    // Dispose the material itself
+    material.dispose();
   }
 }
 

@@ -1,8 +1,11 @@
 import { Raycaster, Plane, Vector3, Vector2 } from "three";
 import { getConfig } from "../../config/default.js";
+import { Disposable } from "../utils/disposable.js";
 
-class ViewportClickHandler {
+class ViewportClickHandler extends Disposable {
   constructor(canvas, viewSystem, eventBus) {
+    super();
+
     this.canvas = canvas;
     this.viewSystem = viewSystem;
     this.raycaster = new Raycaster();
@@ -14,17 +17,39 @@ class ViewportClickHandler {
     this.mouseDownPos = { x: 0, y: 0 };
     this.dragThreshold = getConfig('interaction.mouse.dragThreshold');
 
-    this.setupEventListeners();
+    this.setUpEventListeners();
   }
 
-  setupEventListeners() {
-    this.canvas.addEventListener('mousedown', (event) => this.handleMouseDown(event));
-    this.canvas.addEventListener('mousemove', (event) => this.handleMouseMove(event));
-    this.canvas.addEventListener('mouseup', (event) => this.handleMouseUp(event));
+  setUpEventListeners() {
+    this.registerEventListener(
+      this.canvas,
+      'mousedown',
+      (event) => this.handleMouseDown(event)
+    );
 
-    // Handle mouse leaving canvas during drag
-    this.canvas.addEventListener('mouseenter', (event) => this.handleMouseEnter(event));
-    this.canvas.addEventListener('mouseleave', (event) => this.handleMouseLeave(event));
+    this.registerEventListener(
+      this.canvas,
+      'mousemove',
+      (event) => this.handleMouseMove(event)
+    );
+
+    this.registerEventListener(
+      this.canvas,
+      'mouseup',
+      (event) => this.handleMouseUp(event)
+    );
+
+    this.registerEventListener(
+      this.canvas,
+      'mouseenter',
+      (event) => this.handleMouseEnter(event)
+    );
+
+    this.registerEventListener(
+      this.canvas,
+      'mouseleave',
+      (event) => this.handleMouseLeave(event)
+    );
   }
 
   handleMouseDown(event) {
@@ -210,6 +235,17 @@ class ViewportClickHandler {
     const intersectPoint = new Vector3();
     ray.intersectPlane(groundPlane, intersectPoint);
     return intersectPoint;
+  }
+
+  dispose() {
+    // Clean up references
+    this.raycaster = null;
+    this.canvas = null;
+    this.viewSystem = null;
+    this.eventBus = null;
+
+    // Call parent dispose to clean up event listeners
+    super.dispose();
   }
 }
 

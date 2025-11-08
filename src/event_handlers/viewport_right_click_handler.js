@@ -1,18 +1,31 @@
 import { Raycaster, Vector2 } from "three";
 import { ThreeMesh } from "../ecs/components/three_mesh";
+import { Disposable } from "../utils/disposable.js";
 
-class ViewportRightClickHandler {
+class ViewportRightClickHandler extends Disposable {
   constructor(canvas, viewSystem, eventBus, world) {
+    super();
+
     this.canvas = canvas;
     this.viewSystem = viewSystem;
     this.raycaster = new Raycaster();
     this.eventBus = eventBus;
     this.world = world;
 
-    canvas.addEventListener('contextmenu', (event) => this.handleRightClick(event));
+    this.setUpEventListeners();
+  }
+
+  setUpEventListeners() {
+    this.registerEventListener(
+      this.canvas,
+      'contextmenu',
+      (event) => this.handleRightClick(event)
+    );
   }
 
   handleRightClick(event) {
+    event.preventDefault();
+
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
@@ -63,6 +76,16 @@ class ViewportRightClickHandler {
     }
 
     return meshObjects;
+  }
+
+  dispose() {
+    this.raycaster = null;
+    this.canvas = null;
+    this.viewSystem = null;
+    this.eventBus = null;
+    this.world = null;
+
+    super.dispose();
   }
 }
 

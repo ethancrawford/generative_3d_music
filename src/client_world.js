@@ -13,6 +13,7 @@ import { PrimitiveType } from "./ecs/components/primitive_type.js";
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
 import { NetworkError, SimulationError } from "./domain/errors.js";
 import { ErrorHandler } from "./utils/error_handler.js";
+import { Disposable } from "./utils/disposable.js";
 
 /**
  * ClientWorld - Wraps CoreWorld with rendering capabilities
@@ -37,6 +38,7 @@ class ClientWorld extends CoreWorld {
     this.viewCollection = viewCollection;
     this.orbitControls = [];
     this.networkClient = null;
+    this.inputHandlers = [];
     this.errorHandler = new ErrorHandler(eventBus);
 
     container.append(this.renderer.domElement);
