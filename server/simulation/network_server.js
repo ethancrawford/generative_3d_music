@@ -513,7 +513,6 @@ export class NetworkServer {
 
 
   isValidClientId(clientId) {
-    // Basic validation: non-empty string, alphanumeric with hyphens/underscores
-    return typeof clientId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(clientId);
+    return typeof clientId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId);
   }
 }
