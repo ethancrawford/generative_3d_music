@@ -3,6 +3,7 @@ import { Vector3, Raycaster, Vector2 } from "three";
 import { createCursor3D } from "../../factories/cursor_3d.js";
 import { createInfiniteAxisGuides } from "../../factories/infinite_axis_guides.js";
 import { MODES, TOOLS } from "../../state_store.js";
+import { Disposable } from "../../utils/disposable.js";
 import { getConfig } from "../../../config/default.js";
 
 class CursorSystem extends System {
@@ -32,9 +33,11 @@ class CursorSystem extends System {
       y: false,
       z: false
     };
-    this.subscriptions = [];
+    this.disposable = new Disposable();
 
-    this.show();
+    if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
+      this.show();
+    }
     this.setUpEventListeners();
   }
 
@@ -76,35 +79,43 @@ class CursorSystem extends System {
   }
 
   setUpEventListeners() {
-    this.subscriptions.push(
+    this.disposable.registerDisposable(
       this.stateStore.subscribe("mode", (mode) => {
-        mode == MODES.USER ? this.show() : this.hide();
+        (mode == MODES.USER) && (this.stateStore.get("currentTool") == TOOLS.CURSOR) ? this.show() : this.hide();
       })
     );
 
-    this.subscriptions.push(
+    this.disposable.registerDisposable(
+      this.stateStore.subscribe("currentTool", (tool) => {
+        (this.stateStore.get("mode") == MODES.USER) && (tool == TOOLS.CURSOR) ? this.show() : this.hide();
+      })
+    );
+
+    this.disposable.registerSubscription(
       this.eventBus.subscribe('mouse:down', (mouseData) => {
-        this.dragStartPosition.copy(mouseData.worldPosition10);
-        this.axisGuides.position.copy(mouseData.worldPosition10);
-        this.handleCursorMove(mouseData);
+        if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
+          this.dragStartPosition.copy(mouseData.worldPosition10);
+          this.axisGuides.position.copy(mouseData.worldPosition10);
+          this.handleCursorMove(mouseData);
+        }
       })
     );
 
-    this.subscriptions.push(
+    this.disposable.registerSubscription(
       this.eventBus.subscribe("mouse:drag", (mouseData) => {
         this.isDragging = true;
         this.handleCursorMove(mouseData);
       })
     );
 
-    this.subscriptions.push(
+    this.disposable.registerSubscription(
       this.eventBus.subscribe("mouse:drag:end", (_mouseData) => {
         this.isDragging = false;
         this.setAxisVisibility(false, false, false);
       })
     );
 
-    this.subscriptions.push(
+    this.disposable.registerSubscription(
       this.eventBus.subscribe("window:keydown", ({event}) => {
         this.onKeyDown(event);
       })
@@ -170,7 +181,6 @@ class CursorSystem extends System {
 
   show() {
     this.isVisible = true;
-
     if (!this.cursor3D) {
       this.cursor3D = createCursor3D();
       this.axisGuides = createInfiniteAxisGuides();
@@ -252,13 +262,9 @@ class CursorSystem extends System {
   }
 
   dispose() {
+    console.log('[CursorSystem] dispose() called');
     // Unsubscribe from all events
-    this.subscriptions.forEach(unsubscribe => {
-      if (typeof unsubscribe === 'function') {
-        unsubscribe();
-      }
-    });
-    this.subscriptions = [];
+    this.disposable.dispose();
 
     // Remove and dispose visual objects
     if (this.cursor3D) {

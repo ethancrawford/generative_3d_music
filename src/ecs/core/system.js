@@ -21,6 +21,7 @@ class System {
   onEntityAdded(entity) {}
   onEntityRemoved(entity) {}
   update(deltaTime) {}
+  dispose() {}
 }
 
 export { System };

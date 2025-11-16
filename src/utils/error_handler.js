@@ -15,6 +15,9 @@ export class ErrorHandler {
     this.errorLog = [];
     this.maxLogSize = 100;
     this.errorCounts = new Map(); // Track error frequency
+    this.lastCleanup = Date.now();
+    this.cleanupInterval = 60000; // Clean every minute
+    this.maxErrorAge = 3600000; // Keep errors for 1 hour
   }
 
   /**
@@ -54,6 +57,13 @@ export class ErrorHandler {
       if (error.stack) {
         console.error('📚 Stack trace:', error.stack);
       }
+    }
+
+    // Periodic cleanup of old errors
+    const now = Date.now();
+    if (now - this.lastCleanup > this.cleanupInterval) {
+      this.pruneOldErrors();
+      this.lastCleanup = now;
     }
 
     return error;
@@ -123,11 +133,61 @@ export class ErrorHandler {
   }
 
   /**
+   * Remove errors older than maxErrorAge
+   */
+  pruneOldErrors() {
+    const cutoffTime = Date.now() - this.maxErrorAge;
+    const sizeBefore = this.errorLog.length;
+
+    // Remove old errors from log
+    this.errorLog = this.errorLog.filter(entry => entry.timestamp > cutoffTime);
+
+    // Also prune error counts for errors we no longer have in the log
+    // Build set of error keys still in the log
+    const activeErrorKeys = new Set();
+    this.errorLog.forEach(entry => {
+      const key = `${entry.error.name}:${entry.error.message}`;
+      activeErrorKeys.add(key);
+    });
+
+    // Remove counts for errors no longer in log
+    for (const [key] of this.errorCounts) {
+      if (!activeErrorKeys.has(key)) {
+        this.errorCounts.delete(key);
+      }
+    }
+
+    const sizeAfter = this.errorLog.length;
+    const removed = sizeBefore - sizeAfter;
+
+    if (removed > 0) {
+      console.log(`[ErrorHandler] Pruned ${removed} old errors (older than ${this.maxErrorAge / 1000}s)`);
+    }
+  }
+
+  /**
+   * Manually trigger cleanup and return stats
+   */
+  cleanup() {
+    this.pruneOldErrors();
+
+    return {
+      errorLogSize: this.errorLog.length,
+      uniqueErrorTypes: this.errorCounts.size,
+      oldestError: this.errorLog.length > 0 ?
+        new Date(this.errorLog[0].timestamp).toISOString() : null,
+      newestError: this.errorLog.length > 0 ?
+        new Date(this.errorLog[this.errorLog.length - 1].timestamp).toISOString() : null
+    };
+}
+
+  /**
    * Clear error log
    */
   clearLog() {
     this.errorLog = [];
     this.errorCounts.clear();
+    this.lastCleanup = Date.now(); // Reset cleanup timer
   }
 
   /**

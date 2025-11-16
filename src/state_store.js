@@ -100,6 +100,15 @@ class StateStore {
       }
     });
   }
+
+  /**
+   * Clear all subscribers and state
+   * Call this when shutting down the application
+   */
+  dispose() {
+    // Clear all subscribers
+    this.subscribers.clear();
+  }
 }
 
 export { NETWORK_MODES, MODES, PLACEMENT_METHODS, PRIMITIVES, TOOLS, StateStore };

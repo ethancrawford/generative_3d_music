@@ -47,6 +47,9 @@ import { UserObjectPlacement } from "./user_object_placement.js";
 import { PlacementPreview } from "./placement_preview.js";
 // import { ObjectManager } from './object_manager.js';
 import { NETWORK_MODES } from "./state_store.js";
+import { startMemoryMonitoring, stopMemoryMonitoring } from "./utils/memory_monitor.js";
+
+let appInstance = null;
 
 class App {
   constructor() {
@@ -71,6 +74,72 @@ class App {
 
     this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
     this.placementPreview = new PlacementPreview(this.stateStore, this.eventBus, this.world, sceneCollection);
+    this.inputHandlers = [];
+
+    if (import.meta.env.DEV) {
+      // Add memory inspection helper
+      window.app.memoryStats = async () => {
+        console.log('Checking memory...');
+
+        // Try modern API first
+        if (typeof performance !== 'undefined' && 
+            typeof performance.measureUserAgentSpecificMemory === 'function') {
+          try {
+            const memory = await performance.measureUserAgentSpecificMemory();
+
+            let totalBytes = 0;
+            const breakdown = {};
+
+            if (memory.breakdown) {
+              for (const entry of memory.breakdown) {
+                totalBytes += entry.bytes;
+                const type = entry.types?.join('/') || 'unknown';
+                breakdown[type] = (entry.bytes / 1024 / 1024).toFixed(2) + ' MB';
+              }
+            }
+
+            const stats = {
+              api: 'modern',
+              total: (totalBytes / 1024 / 1024).toFixed(2) + ' MB',
+              breakdown
+            };
+
+            console.log('Memory Stats (modern API):', stats);
+            return stats;
+          } catch (err) {
+            console.warn('Modern API failed:', err.message);
+          }
+        }
+
+        // Try legacy API
+        if (typeof performance !== 'undefined' && performance.memory) {
+          const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2) + ' MB';
+
+          const stats = {
+            api: 'legacy (deprecated)',
+            used: mb(performance.memory.usedJSHeapSize),
+            total: mb(performance.memory.totalJSHeapSize),
+            limit: mb(performance.memory.jsHeapSizeLimit),
+            percentage: ((performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit) * 100).toFixed(1) + '%'
+          };
+
+          console.log('Memory Stats (legacy API):', stats);
+          return stats;
+        }
+
+        // Fallback: show app state
+        const stats = {
+          api: 'none',
+          entities: this.world?.entities?.size || 0,
+          systems: this.world?.systems?.size || 0,
+          subscriptions: this.eventBus?.listeners?.size || 0,
+          note: 'No memory API available - showing object counts'
+        };
+
+        console.log('App State:', stats);
+        return stats;
+      };
+    }
 
     const [ambientLight, directionalLight, accentLight] = this.initialiseLights();
 
@@ -170,22 +239,82 @@ class App {
     // Need to figure out where to put eventListeners that set the current view.
 
     // Canvas click events for object placement
-    new ViewportClickHandler(canvas, viewSystem, eventBus);
-    new ViewportRightClickHandler(canvas, viewSystem, eventBus, this.world);
-    new ViewportKeyHandler(eventBus);
+    this.inputHandlers.push(
+      new ViewportClickHandler(canvas, viewSystem, eventBus),
+      new ViewportRightClickHandler(canvas, viewSystem, eventBus, this.world),
+      new ViewportKeyHandler(eventBus)
+    );
     // Handle window resize
     // window.addEventListener('resize', () => {
     //   this.sceneManager.handleWindowResize();
     // });
   }
+
+  /**
+   * Clean up all resources when app is shutting down
+   */
+  dispose() {
+    console.log('[App] Starting cleanup...');
+
+    // 1. Stop the world (also cleans up systems and subscriptions)
+    if (this.world) {
+      this.world.stop();
+    }
+
+    // 2. Dispose input handlers
+    this.inputHandlers.forEach(handler => {
+      if (handler.dispose) {
+        handler.dispose();
+      }
+    });
+    this.inputHandlers = [];
+
+    // 3. Dispose placement preview
+    if (this.placementPreview) {
+      this.placementPreview.dispose();
+      this.placementPreview = null;
+    }
+
+    // 4. Dispose user object placement
+    if (this.userObjectPlacement) {
+      this.userObjectPlacement.dispose();
+      this.userObjectPlacement = null;
+    }
+
+    // 5. Clear event bus
+    if (this.eventBus) {
+      this.eventBus.clear();
+    }
+
+    // 6. Dispose state store
+    if (this.stateStore) {
+      this.stateStore.dispose();
+    }
+
+    console.log('[App] Cleanup complete');
+  }
 }
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-  new App();
+  appInstance = new App();
   application.register("mode", ModeController);
   application.register("primitives", PrimitivesController);
   application.register("status", StatusController);
   application.register("tools", ToolsController);
+
+  if (import.meta.env.DEV) {
+    console.log('🔍 Memory monitoring enabled');
+    startMemoryMonitoring(5000); // Sample every 5 seconds
+  }
 });
 
+window.addEventListener('beforeunload', () => {
+  if (appInstance && !appInstance._isDisposed) {
+    if (import.meta.env.DEV) {
+      console.log('[App] Page unloading, cleaning up...');
+      stopMemoryMonitoring();
+    }
+    appInstance.dispose();
+  }
+});

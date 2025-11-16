@@ -1,5 +1,5 @@
-import { SystemError } from "./domain/errors";
-import { ErrorHandler } from '../../src/utils/error_handler.js';
+import { SystemError } from "./domain/errors.js";
+import { ErrorHandler } from './utils/error_handler.js';
 
 class EventBus {
   constructor() {

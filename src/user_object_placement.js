@@ -1,21 +1,28 @@
-import { PLACEMENT_METHODS } from "./state_store";
+import { PLACEMENT_METHODS } from "./state_store.js";
+import { Disposable } from "./utils/disposable.js";
 
-class UserObjectPlacement {
+class UserObjectPlacement extends Disposable {
   constructor(stateStore, eventBus) {
+    super();
+
     this.stateStore = stateStore;
     this.eventBus = eventBus;
 
-    this.eventBus.subscribe("window:keyup", ({ event }) => {
-      if (event.key === "a" && this.stateStore.get("placementMethod") === PLACEMENT_METHODS.CURSOR) {
-        this.placeObjectAtCursor();
-      }
-    })
+    this.registerSubscription(
+      this.eventBus.subscribe("window:keyup", ({ event }) => {
+        if (event.key === "a" && this.stateStore.get("placementMethod") === PLACEMENT_METHODS.CURSOR) {
+          this.placeObjectAtCursor();
+        }
+      })
+    );
 
-    this.eventBus.subscribe("mouse:click", (clickData) => {
-      if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        this.placeObjectAtPreview(clickData.worldPosition10);
-      }
-    })
+    this.registerSubscription(
+      this.eventBus.subscribe("mouse:click", (clickData) => {
+        if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
+          this.placeObjectAtPreview(clickData.worldPosition10);
+        }
+      })
+    );
   }
 
   placeObjectAtCursor() {
@@ -24,6 +31,7 @@ class UserObjectPlacement {
       console.warn("Cannot place object: cursor position not set");
       return;
     }
+
     this.eventBus.emit("objects:placement:cursor", {
       type: this.stateStore.get("selectedPrimitive"),
       args: { position: cursorPosition }
@@ -35,6 +43,15 @@ class UserObjectPlacement {
       type: this.stateStore.get("selectedPrimitive"),
       args: { position }
     })
+  }
+
+  dispose() {
+    // Clear references
+    this.stateStore = null;
+    this.eventBus = null;
+
+    // Call parent to handle subscriptions cleanup
+    super.dispose();
   }
 }
 

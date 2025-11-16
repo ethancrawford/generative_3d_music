@@ -7,7 +7,8 @@ import { ThreeMesh } from "../components/three_mesh.js";
 const log = debug("app:oscSystem");
 log.log = console.log.bind(console);
 log.enabled = false;
-
+const warn = debug("app:client-world");
+warn.log = console.warn.bind(console);
 const error = debug("app:oscSystem:error");
 
 

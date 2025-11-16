@@ -38,7 +38,7 @@ class ClientWorld extends CoreWorld {
     this.viewCollection = viewCollection;
     this.orbitControls = [];
     this.networkClient = null;
-    this.inputHandlers = [];
+    this.disposable = new Disposable();
     this.errorHandler = new ErrorHandler(eventBus);
 
     container.append(this.renderer.domElement);
@@ -79,32 +79,38 @@ class ClientWorld extends CoreWorld {
     if (this.isStandalone) {
       super.initialiseEventListeners();
     } else {
-      this.eventBus.subscribe('objects:placement:cursor', async (createData) => {
-        log('[ClientWorld] Intercepting placement:cursor - sending to server');
-        try {
-          await this.placeObjectViaNetwork(createData.type, createData.args.position);
-        } catch (err) {
-          console.error('[ClientWorld] Failed to place object:', err);
-        }
-      });
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe('objects:placement:cursor', async (createData) => {
+          log('[ClientWorld] Intercepting placement:cursor - sending to server');
+          try {
+            await this.placeObjectViaNetwork(createData.type, createData.args.position);
+          } catch (err) {
+            console.error('[ClientWorld] Failed to place object:', err);
+          }
+        })
+      );
 
-      this.eventBus.subscribe('objects:placement:preview', async (createData) => {
-        console.log('[ClientWorld] Intercepting placement:preview - sending to server');
-        try {
-          await this.placeObjectViaNetwork(createData.type, createData.args.position);
-        } catch (err) {
-          console.error('[ClientWorld] Failed to place object:', err);
-        }
-      });
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe('objects:placement:preview', async (createData) => {
+          console.log('[ClientWorld] Intercepting placement:preview - sending to server');
+          try {
+            await this.placeObjectViaNetwork(createData.type, createData.args.position);
+          } catch (err) {
+            console.error('[ClientWorld] Failed to place object:', err);
+          }
+        })
+      );
 
-      this.eventBus.subscribe('objects:single:remove', async (data) => {
-        log('[ClientWorld] Intercepting removal - sending to server');
-        try {
-          await this.removeObjectViaNetwork(data.id);
-        } catch (err) {
-          console.error('[ClientWorld] Failed to remove object:', err);
-        }
-      });
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe('objects:single:remove', async (data) => {
+          log('[ClientWorld] Intercepting removal - sending to server');
+          try {
+            await this.removeObjectViaNetwork(data.id);
+          } catch (err) {
+            console.error('[ClientWorld] Failed to remove object:', err);
+          }
+        })
+      );
     }
   }
 
@@ -113,34 +119,40 @@ class ClientWorld extends CoreWorld {
   */
   initialiseECSEventListeners(viewSystem) {
     // When objects are created, add their meshes to scenes
-    this.eventBus.subscribe("objects:entity:created", ({ entity }) => {
-      try {
-        const mesh = entity.getComponent(ThreeMesh)?.mesh;
-        if (!mesh) {
-          warn(`[ClientWorld] Entity ${entity.id} has no mesh component`);
-          return;
+    this.disposable.registerSubscription(
+      this.eventBus.subscribe("objects:entity:created", ({ entity }) => {
+        try {
+          const mesh = entity.getComponent(ThreeMesh)?.mesh;
+          if (!mesh) {
+            warn(`[ClientWorld] Entity ${entity.id} has no mesh component`);
+            return;
+          }
+
+          const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
+          scenes.forEach(scene => scene.add(mesh));
+
+          log(`[ClientWorld] Added entity ${entity.id} to ${scenes.length} scene(s)`);
+        } catch (err) {
+          log(`[ClientWorld] Error adding entity to scenes:`, err);
         }
-
-        const scenes = viewSystem.getScenesFromViewCollection(this.viewCollection);
-        scenes.forEach(scene => scene.add(mesh));
-
-        log(`[ClientWorld] Added entity ${entity.id} to ${scenes.length} scene(s)`);
-      } catch (err) {
-        log(`[ClientWorld] Error adding entity to scenes:`, err);
-      }
-    });
+      })
+    );
 
     // Update view collection
-    this.eventBus.subscribe("view-collections:single:set", ({ viewCollection }) => {
-      this.viewCollection = viewCollection;
-      log('[ClientWorld] View collection updated');
-    });
+    this.disposable.registerSubscription(
+      this.eventBus.subscribe("view-collections:single:set", ({ viewCollection }) => {
+        this.viewCollection = viewCollection;
+        log('[ClientWorld] View collection updated');
+      })
+    );
 
     // Listen for state updates from server (when not standalone)
     if (!this.isStandalone) {
-      this.eventBus.subscribe("server:state:update", (state) => {
-        this.applyServerState(state);
-      });
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe("server:state:update", (state) => {
+          this.applyServerState(state);
+        })
+      );
     }
   }
 
@@ -204,7 +216,6 @@ class ClientWorld extends CoreWorld {
 
   applyFullState(fullState) {
     try {
-      // ✅ ADD VALIDATION:
       if (!fullState || typeof fullState !== 'object') {
         throw new NetworkError(
           'apply_full_state',
@@ -264,7 +275,6 @@ class ClientWorld extends CoreWorld {
         `${changes.updated?.length || 0} updated, ${changes.deleted?.length || 0} deleted`);
 
     try {
-      // ✅ ADD VALIDATION:
       if (!changes || typeof changes !== 'object') {
         throw new NetworkError(
           'apply_state_delta',
@@ -400,7 +410,6 @@ class ClientWorld extends CoreWorld {
       const error = new NetworkError('place_object', err, { primitiveType, position });
       this.errorHandler.handle(error);
 
-      // ✅ EMIT USER-FACING ERROR EVENT:
       this.eventBus.emit('network:error', {
         operation: 'place_object',
         error: error.message,
@@ -445,7 +454,6 @@ class ClientWorld extends CoreWorld {
       const error = new NetworkError('remove_object', err, { entityId });
       this.errorHandler.handle(error);
 
-      // ✅ EMIT USER-FACING ERROR EVENT:
       this.eventBus.emit('network:error', {
         operation: 'remove_object',
         error: error.message,
@@ -479,10 +487,45 @@ class ClientWorld extends CoreWorld {
     });
   }
 
-  // Update disconnect on cleanup
+  async stop() {
+    await this.disconnect();
+    await super.stop();
+  }
+
   async disconnect() {
+    // Clean up all event subscriptions
+    this.disposable.dispose();
+
+    this.orbitControls.forEach(controls => {
+      if (controls && controls.dispose) {
+        controls.dispose();
+      }
+    });
+
+    this.orbitControls = [];
+    // Disconnect network client
     if (this.networkClient) {
-      await this.networkClient.disconnect();
+      this.networkClient.dispose();
+      this.networkClient = null;
+    }
+
+    if (this.viewSystem && this.viewCollection) {
+      const scenes = this.viewSystem.getScenesFromViewCollection(this.viewCollection);
+      scenes.forEach(scene => {
+        if (scene && infiniteGrid) {
+          scene.remove(infiniteGrid);
+        }
+      });
+    }
+
+    // Dispose grid resources
+    if (infiniteGrid) {
+      if (infiniteGrid.geometry) {
+        infiniteGrid.geometry.dispose();
+      }
+      if (infiniteGrid.material) {
+        infiniteGrid.material.dispose();
+      }
     }
   }
 

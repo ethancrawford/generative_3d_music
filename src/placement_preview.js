@@ -2,9 +2,11 @@ import { Vector3 } from "three";
 import { ObjectSnapping } from "./object_snapping.js";
 import { primitiveFactories } from "./factories/primitives.js";
 import { PLACEMENT_METHODS, PRIMITIVES } from "./state_store.js";
+import { Disposable } from "./utils/disposable.js";
 
-class PlacementPreview {
+class PlacementPreview extends Disposable {
   constructor(stateStore, eventBus, world, sceneCollection) {
+    super();
     this.world = world;  // Access to entities for snapping
     this.eventBus = eventBus;
     this.stateStore = stateStore;
@@ -17,21 +19,29 @@ class PlacementPreview {
   }
 
   setupEventListeners() {
-    this.eventBus.subscribe("mouse:enter", (_mouseData) => {
-      if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        this.updatePreviewObject(this.stateStore.get("selectedPrimitive"));
-      }
-    });
-    this.eventBus.subscribe("mouse:move", (mouseData) => {
-      if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        this.updatePreviewPosition(mouseData);
-      }
-    });
-    this.eventBus.subscribe("mouse:leave", (_mouseData) => {
-      if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
-        this.removePreviewObject();
-      }
-    });
+    this.registerSubscription(
+      this.eventBus.subscribe("mouse:enter", (_mouseData) => {
+        if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
+          this.updatePreviewObject(this.stateStore.get("selectedPrimitive"));
+        }
+      })
+    );
+
+    this.registerSubscription(
+      this.eventBus.subscribe("mouse:move", (mouseData) => {
+        if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
+          this.updatePreviewPosition(mouseData);
+        }
+      })
+    );
+
+    this.registerSubscription(
+      this.eventBus.subscribe("mouse:leave", (_mouseData) => {
+        if (this.stateStore.get("placementMethod") === PLACEMENT_METHODS.PREVIEW) {
+          this.removePreviewObject();
+        }
+      })
+    );
   }
 
   updatePreviewObject(primitive) {
@@ -66,6 +76,21 @@ class PlacementPreview {
       this.previewObject.material.dispose();
       this.previewObject = null;
     }
+  }
+
+  dispose() {
+    // Remove any active preview object
+    this.removePreviewObject();
+
+    // Clear references
+    this.world = null;
+    this.eventBus = null;
+    this.stateStore = null;
+    this.sceneCollection = null;
+    this.previewObject = null;
+
+    // Call parent to handle subscriptions cleanup
+    super.dispose();
   }
 }
 

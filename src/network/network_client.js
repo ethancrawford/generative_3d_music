@@ -2,6 +2,7 @@ import debug from 'debug';
 import { config } from '../../config/default.js';
 import { MESSAGE_TYPES, validateMessage, serializeMessage, deserializeMessage, createCommand } from './message_protocol.js';
 import { NetworkError } from '../domain/errors.js';
+import { Disposable } from '../utils/disposable.js';
 
 const log = debug('app:network-client');
 log.log = console.log.bind(console);
@@ -13,8 +14,10 @@ const CONNECTION_STATES = {
   RECONNECTING: 'reconnecting'
 };
 
-export class NetworkClient {
+export class NetworkClient extends Disposable {
   constructor(clientId, clientType, eventBus) {
+    super();
+
     this.clientId = clientId;
     this.clientType = clientType;
     this.eventBus = eventBus;
@@ -30,7 +33,6 @@ export class NetworkClient {
     this.baseReconnectDelay = config.network.client.reconnectDelay;
     this.maxReconnectDelay = config.network.client.maxReconnectDelay;
     this.currentReconnectDelay = this.baseReconnectDelay;
-    this.reconnectTimeoutId = null;
     this.accessToken = null;
   }
 
@@ -90,7 +92,6 @@ export class NetworkClient {
         this.ws.onclose = () => {
           log('WebSocket closed');
           this.connectionState = CONNECTION_STATES.DISCONNECTED;
-          this.stopHeartbeat();
           this.cleanupConnection();
 
           // NEW: Emit disconnection
@@ -105,7 +106,6 @@ export class NetworkClient {
 
         this.ws.onerror = (error) => {
           log('WebSocket error:', error);
-          // ✅ UPDATE ERROR HANDLING:
           if (this.connectionState === CONNECTION_STATES.CONNECTING) {
             this.cleanupConnection();
             const networkError = new NetworkError('connect', error);
@@ -173,18 +173,20 @@ export class NetworkClient {
 
     log(`Reconnecting in ${this.currentReconnectDelay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
 
-    this.reconnectTimeoutId = setTimeout(async () => {
-      try {
-        await this.connect();
-      } catch (err) {
-        log('Reconnection failed:', err);
-        this.currentReconnectDelay = Math.min(
-          this.currentReconnectDelay * 2,
-          this.maxReconnectDelay
-        );
-        this.attemptReconnect();
-      }
-    }, this.currentReconnectDelay);
+    this.registerTimer(
+      setTimeout(async () => {
+        try {
+          await this.connect();
+        } catch (err) {
+          log('Reconnection failed:', err);
+          this.currentReconnectDelay = Math.min(
+            this.currentReconnectDelay * 2,
+            this.maxReconnectDelay
+          );
+          this.attemptReconnect();
+        }
+      }, this.currentReconnectDelay)
+    );
   }
 
   // Mock connection for testing/standalone mode
@@ -362,8 +364,7 @@ export class NetworkClient {
 
   startHeartbeat(intervalMs = 30000) {
     const interval = intervalMs || config.network.client.heartbeatInterval;
-    this.stopHeartbeat();
-    this.heartbeatInterval = setInterval(() => {
+    const id = setInterval(() => {
       if (this.isConnected) {
         try {
           this.send(MESSAGE_TYPES.HEARTBEAT, {});
@@ -372,13 +373,8 @@ export class NetworkClient {
         }
       }
     }, interval);
-  }
 
-  stopHeartbeat() {
-    if (this.heartbeatInterval) {
-      clearInterval(this.heartbeatInterval);
-      this.heartbeatInterval = null;
-    }
+    this.heartbeatInterval = this.registerTimer(id, 'interval');
   }
 
   rejectPendingCommands(reason = 'Client disconnected') {
@@ -394,16 +390,41 @@ export class NetworkClient {
     this.pendingCommands.clear();
   }
 
+  clearTimers() {
+    // Manually clear timers from Disposable's tracking
+    // but don't call dispose() which would prevent reconnection
+
+    for (let i = this._disposables.length - 1; i >= 0; i--) {
+      const disposable = this._disposables[i];
+      try {
+        if (typeof disposable.dispose === 'function') {
+          disposable.dispose();
+        } else if (typeof disposable === 'function') {
+          disposable();
+        }
+      } catch (error) {
+        console.error('Error clearing timer:', error);
+      }
+    }
+    this._disposables = [];
+
+    this.heartbeatInterval = null;
+    this.reconnectTimeoutId = null;
+  }
+
   cleanupConnection() {
-    this.stopHeartbeat();
     this.rejectPendingCommands('Connection closed');
     if (this.ws) {
       this.ws.onopen = null;
       this.ws.onmessage = null;
       this.ws.onclose = null;
       this.ws.onerror = null;
-      if (this.ws.readyState === WebSocket.OPEN) {
-        this.ws.close();
+      if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
+        try {
+          this.ws.close();
+        } catch (err) {
+          log('Error closing WebSocket:', err);
+        }
       }
       this.ws = null;
     }
@@ -413,15 +434,26 @@ export class NetworkClient {
   async disconnect() {
     log('Disconnecting client');
 
-    // Clear any pending reconnection attempt
-    if (this.reconnectTimeoutId) {
-      clearTimeout(this.reconnectTimeoutId);
-      this.reconnectTimeoutId = null;
-    }
-
+    this.clearTimers();
     this.cleanupConnection();
     this.messageQueue = [];
     this.reconnectAttempts = 0;
     this.currentReconnectDelay = this.baseReconnectDelay;
+    this.messageHandlers.clear();
+    this.pendingCommands.clear();
+  }
+
+  dispose() {
+    if (this._isDisposed) {
+      return;
+    }
+
+    log('Disposing network client permanently');
+
+    // Disconnect first
+    this.disconnect();
+
+    // Then mark as disposed
+    super.dispose();
   }
 }

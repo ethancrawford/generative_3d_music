@@ -5,6 +5,7 @@ import { Snappable } from "../components/snappable.js";
 import { SnapPoint } from "../components/snap_point.js";
 import { ThreeMesh } from "../components/three_mesh.js";
 import { Transform } from "../components/transform.js";
+import { Disposable } from "../../utils/disposable.js";
 
 class SnapPointSystem extends System {
   constructor(world, eventBus, sceneCollection = null) {
@@ -12,13 +13,19 @@ class SnapPointSystem extends System {
     this.sceneCollection = sceneCollection;
     this.hasRendering = !!sceneCollection;
     this.visualObjects = new Map();
-    eventBus.subscribe("object:moved", ({ entityId }) => {
-      this.updateSnapPointTransforms(entityId);
-    });
-    eventBus.subscribe("objects:entity:created", ({ entity }) => {
-      this.updateSnapPointTransforms(entity.id);
-      this.updateAllSnapPointVisuals();
-    });
+    this.disposable = new Disposable();
+
+    this.disposable.registerSubscription(
+      eventBus.subscribe("object:moved", ({ entityId }) => {
+        this.updateSnapPointTransforms(entityId);
+      })
+    );
+    this.disposable.registerSubscription(
+      eventBus.subscribe("objects:entity:created", ({ entity }) => {
+        this.updateSnapPointTransforms(entity.id);
+        this.updateAllSnapPointVisuals();
+      })
+    );
   }
 
   static get requiredComponents() {
@@ -127,6 +134,35 @@ class SnapPointSystem extends System {
     // } else {
     //   visual.scale.setScalar(1.0);
     // }
+  }
+
+  dispose() {
+    console.log('[SnapPointSystem] dispose() called');
+    this.disposable.dispose();
+
+    if (this.hasRendering) {
+      for (const [_entityId, visual] of this.visualObjects) {
+        // Remove from scenes
+        if (this.sceneCollection) {
+          for (const [_sceneId, scene] of this.sceneCollection) {
+            scene.remove(visual);
+          }
+        }
+
+        // Dispose Three.js resources
+        if (visual.geometry) {
+          visual.geometry.dispose();
+        }
+        if (visual.material) {
+          visual.material.dispose();
+        }
+      }
+      this.visualObjects.clear();
+    }
+
+    // Clear references
+    this.sceneCollection = null;
+    this.eventBus = null;
   }
 
   /**

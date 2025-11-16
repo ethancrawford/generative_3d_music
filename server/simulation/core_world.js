@@ -18,6 +18,7 @@ import { PRIMITIVES } from "../../src/state_store.js";
 import { NetworkServer } from './network_server.js';
 import { SimulationError, EntityError, SystemError } from '../../src/domain/errors.js';
 import { ErrorHandler } from '../../src/utils/error_handler.js';
+import { Disposable } from "../../src/utils/disposable.js";
 
 const log = debug("app:core-world");
 log.log = console.log.bind(console);
@@ -39,6 +40,7 @@ class CoreWorld {
     this.currentState = null;
     this.previousState = null;
     this.errorHandler = new ErrorHandler(eventBus);
+    this.disposable = new Disposable();
 
     log("CoreWorld initialized");
   }
@@ -61,27 +63,33 @@ class CoreWorld {
     // Object creation from user input or OSC
 
     if (this.isAuthoritative || this.isStandalone) {
-      this.eventBus.subscribe("objects:placement:cursor", (createData) => {
-        log('placement:cursor on server')
-        const entity = this.createObject(createData);
-        this.eventBus.emit("objects:entity:created", { entity });
-        this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      });
-
-      this.eventBus.subscribe("objects:placement:preview", (createData) => {
-        log('placement:preview on server')
-        const entity = this.createObject(createData);
-        this.eventBus.emit("objects:entity:created", { entity });
-        this.eventBus.emit("objects:count:changed", this.countPrimitives());
-      });
-
-      this.eventBus.subscribe("objects:single:remove", (data) => {
-        const success = this.removeObject(data);
-        if (success) {
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe("objects:placement:cursor", (createData) => {
+          log('placement:cursor on server')
+          const entity = this.createObject(createData);
+          this.eventBus.emit("objects:entity:created", { entity });
           this.eventBus.emit("objects:count:changed", this.countPrimitives());
-          this.eventBus.emit("world:state:changed", this.getSerializableState());
-        }
-      });
+        })
+      );
+
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe("objects:placement:preview", (createData) => {
+          log('placement:preview on server')
+          const entity = this.createObject(createData);
+          this.eventBus.emit("objects:entity:created", { entity });
+          this.eventBus.emit("objects:count:changed", this.countPrimitives());
+        })
+      );
+
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe("objects:single:remove", (data) => {
+          const success = this.removeObject(data);
+          if (success) {
+            this.eventBus.emit("objects:count:changed", this.countPrimitives());
+            this.eventBus.emit("world:state:changed", this.getSerializableState());
+          }
+        })
+      );
     }
   }
 
@@ -93,12 +101,13 @@ class CoreWorld {
 
       log(`Network server started on port ${serverPort}`);
       log(`Access token: ${this.networkServer.accessToken}`);
-
-      this.eventBus.subscribe('world:state:delta', (delta) => {
-        if (this.networkServer?.isRunning) {
-          this.networkServer.broadcastStateDelta(delta.toJSON());
-        }
-      });
+      this.disposable.registerSubscription(
+        this.eventBus.subscribe('world:state:delta', (delta) => {
+          if (this.networkServer?.isRunning) {
+            this.networkServer.broadcastStateDelta(delta.toJSON());
+          }
+        })
+      );
     } catch (err) {
       log('Failed to start network server:', err);
       throw err;
@@ -155,6 +164,19 @@ class CoreWorld {
   }
 
   removeSystem(system) {
+    if (system.dispose && typeof system.dispose === 'function') {
+      try {
+        system.dispose();
+      } catch (err) {
+        const error = new SystemError(
+          system.constructor.name,
+          'dispose',
+          err
+        );
+        this.errorHandler.handle(error);
+        console.error(`System ${system.constructor.name} disposal failed:`, err);
+      }
+    }
     this.systems.delete(system);
   }
 
@@ -349,7 +371,27 @@ class CoreWorld {
       clearInterval(this.animationFrameId);
     }
 
-    // NEW: Stop network server
+    // Dispose all systems
+    for (const system of this.systems) {
+      if (system.dispose) {
+        try {
+          system.dispose();
+        } catch (err) {
+          const error = new SystemError(
+            system.constructor.name,
+            'dispose',
+            err
+          );
+          this.errorHandler.handle(error);
+          console.error(`System ${system.constructor.name} disposal failed:`, err);
+        }
+      }
+    }
+
+    // Clean up event subscriptions
+    this.disposable.dispose();
+
+    // Stop network server if present
     if (this.networkServer) {
       await this.networkServer.stop();
     }

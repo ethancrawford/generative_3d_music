@@ -24,7 +24,7 @@ export default class extends Controller {
       this.messageCountValue = count;
     });
 
-    this.eventBus.subscribe("osc:status:changed", (connected) => {
+    this.eventBus.subscribe("osc:status:changed", ({ connected }) => {
       this.oscConnectedValue = connected;
     });
 
