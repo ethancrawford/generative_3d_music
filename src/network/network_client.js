@@ -46,7 +46,7 @@ export class NetworkClient extends Disposable {
         new NetworkError('connect', new Error('Already connected or connecting'))
       );
     }
-
+    log(`NetworkClient received accessToken ${accessToken}`);
     this.connectionState = CONNECTION_STATES.CONNECTING;
     this.accessToken = accessToken;
 

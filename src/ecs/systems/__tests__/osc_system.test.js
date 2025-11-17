@@ -23,7 +23,7 @@ describe('OSCSystem', () => {
   });
 
   describe('Disposal', () => {
-    it('should close WebSocket', () => {
+    it('is expected to close WebSocket', () => {
       // Mock WebSocket
       system.ws = {
         readyState: 1, // OPEN
@@ -36,7 +36,7 @@ describe('OSCSystem', () => {
       expect(wsCloseSpy).toHaveBeenCalledOnce();
     });
 
-    it('should null WebSocket reference', () => {
+    it('is expected to null WebSocket reference', () => {
       system.ws = { close: vi.fn() };
 
       system.dispose();
@@ -44,7 +44,7 @@ describe('OSCSystem', () => {
       expect(system.ws).toBeNull();
     });
 
-    it('should null eventBus reference', () => {
+    it('is expected to null eventBus reference', () => {
       expect(system.eventBus).toBe(eventBus);
 
       system.dispose();
@@ -52,7 +52,7 @@ describe('OSCSystem', () => {
       expect(system.eventBus).toBeNull();
     });
 
-    it('should handle missing WebSocket gracefully', () => {
+    it('is expected to handle missing WebSocket gracefully', () => {
       system.ws = null;
 
       expect(() => {
@@ -60,7 +60,7 @@ describe('OSCSystem', () => {
       }).not.toThrow();
     });
 
-    it('should handle WebSocket close error gracefully', () => {
+    it('is expected to handle WebSocket close error gracefully', () => {
       system.ws = {
         close: vi.fn(() => {
           throw new Error('Close error');
@@ -79,7 +79,7 @@ describe('OSCSystem', () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it('should clear reconnection timers via Disposable', () => {
+    it('is expected to clear reconnection timers via Disposable', () => {
       vi.useFakeTimers();
 
       // Simulate reconnection timer
@@ -94,7 +94,7 @@ describe('OSCSystem', () => {
       vi.useRealTimers();
     });
 
-    it('should prevent reconnection after disposal', () => {
+    it('is expected to prevent reconnection after disposal', () => {
       system.dispose();
 
       // Should not attempt reconnection

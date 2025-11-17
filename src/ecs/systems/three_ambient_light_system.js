@@ -1,5 +1,6 @@
 import { System } from "../core/system.js";
 import { AmbientLight } from "three";
+import { ThreeObject } from "../components/three_object.js";
 import { ThreeAmbientLight } from "../components/three_ambient_light.js";
 import { ThreeLight } from "../components/three_light.js";
 
@@ -7,11 +8,10 @@ class ThreeAmbientLightSystem extends System {
   constructor(world, sceneCollection) {
     super(world);
     this.sceneCollection = sceneCollection;
-    this.lightObjects = new Map();
   }
 
   static get requiredComponents() {
-    return [ ThreeLight, ThreeAmbientLight ];
+    return [ ThreeObject, ThreeLight, ThreeAmbientLight ];
   }
 
   static get runOn() {
@@ -32,27 +32,24 @@ class ThreeAmbientLightSystem extends System {
 
   updateAmbientLight(entity) {
     const lightComp = entity.getComponent(ThreeLight);
+    const threeObjComp = entity.getComponent(ThreeObject);
 
-    let light = this.lightObjects.get(entity.id);
+    let light = threeObjComp.object;
+
     if (!light) {
       light = new AmbientLight(lightComp.color, lightComp.intensity);
-      this.lightObjects.set(entity.id, light);
+      threeObjComp.object = light;
       this.addToActiveScenes(light);
+    } else {
+      // Update existing light properties if needed
+      light.color.setHex(lightComp.color);
+      light.intensity = lightComp.intensity;
     }
   }
 
   dispose() {
     console.log('[ThreeAmbientLightSystem] Disposing lights');
-
-    // Clean up lights
-    for (const [_id, light] of this.lightObjects) {
-      for (const [_, scene] of this.sceneCollection) {
-        scene.remove(light);
-      }
-    }
-    this.lightObjects.clear();
     this.sceneCollection = null;
-
     super.dispose();
   }
 }

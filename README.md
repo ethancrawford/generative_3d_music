@@ -42,6 +42,50 @@ The project now supports both **standalone** and **distributed client-server** m
               └─────┘
 ```
 
+### Three.js Resource Management
+
+The application uses a component-based approach to manage Three.js object lifecycle:
+
+- **Entity-Managed Objects** (primitives, lights): Cleaned up by `ThreeObjectCleanupSystem`
+  - All entities with Three.js objects have a `ThreeObject` component
+  - Automatic cleanup when entities are removed
+  - Centralized disposal logic for meshes, lights, and materials
+
+- **System-Owned Visuals** (cursor, snap points): Cleaned up by owning system
+  - Visual aids that don't represent entities
+  - Lifecycle tied to system enable/disable
+  - Manual disposal in system's `dispose()` method
+
+- **Infrastructure** (renderer, grid, controls): Cleaned up by `ClientWorld`
+  - Core rendering resources
+  - Managed at world level
+  - Disposed in `ClientWorld.disconnect()`
+
+### Resource Cleanup Architecture
+
+**ThreeObjectCleanupSystem** automatically disposes Three.js resources when entities are removed:
+```javascript
+// Entity with mesh
+const entity = world.createEntity();
+entity.addComponent(new Transform(0, 5, 0))
+      .addComponent(new ThreeMesh())
+      .addComponent(new ThreeObject())  // ← Enables automatic cleanup
+      .addComponent(new SceneAssignment(['main']));
+
+// When entity is removed:
+world.removeEntity(entity);
+// → ThreeObjectCleanupSystem.onEntityRemoved() called
+// → Mesh removed from scenes
+// → Geometry and materials disposed
+```
+
+The `ThreeObject` component marks entities that have Three.js resources requiring cleanup. This includes:
+- Primitive meshes (cubes, spheres, cylinders, etc.)
+- Lights (ambient, directional, point)
+- Any Three.js Object3D attached to an entity
+
+**Note:** System-owned visuals (cursor, snap point markers) are managed by their respective systems and do NOT use `ThreeObject`.
+
 ## Features
 
 ### Core Functionality
@@ -265,6 +309,12 @@ osc_receive 8082
 │   │   ├── core/                # ECS framework (Entity, Component, System)
 │   │   ├── components/          # Reusable components (Transform, Mesh, etc.)
 │   │   └── systems/             # Game logic systems
+│   │       ├── three_object_cleanup_system.js  # Centralized Three.js cleanup
+│   │       ├── scene_system.js                 # Scene membership management
+│   │       ├── transform_system.js             # Position/rotation updates
+│   │       ├── cursor_system.js                # 3D cursor (owns visuals)
+│   │       ├── snap_point_system.js            # Snap points (owns visuals)
+│   │       └── ...                             # Other systems
 │   ├── factories/               # Object creation functions
 │   ├── event_handlers/          # Input event handling
 │   ├── network/                 # Client-side networking

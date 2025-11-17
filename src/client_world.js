@@ -3,7 +3,7 @@ import { NetworkClient } from './network/network_client.js';
 import { MESSAGE_TYPES } from './network/message_protocol.js';
 import { createOrbitControls } from "./factories/orbit_controls.js";
 import { createRenderer } from "./factories/renderer.js";
-import { infiniteGrid } from "./factories/grid.js";
+import { createInfiniteGrid } from "./factories/grid.js";
 import { CoreWorld } from "../server/simulation/core_world.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 import { View } from "./ecs/components/view.js";
@@ -36,6 +36,7 @@ class ClientWorld extends CoreWorld {
     this.sceneCollection = sceneCollection;
     this.cameraCollection = cameraCollection;
     this.viewCollection = viewCollection;
+    this.grid = createInfiniteGrid();
     this.orbitControls = [];
     this.networkClient = null;
     this.disposable = new Disposable();
@@ -57,7 +58,7 @@ class ClientWorld extends CoreWorld {
     // Set up rendering for each view
     const views = viewSystem.getScenesAndCamerasFromViewCollection(this.viewCollection);
     views.forEach(([scene, camera]) => {
-      scene.add(infiniteGrid);
+      scene.add(this.grid);
       this.orbitControls.push(createOrbitControls(camera, this.renderer.domElement));
       return true;
     });
@@ -512,19 +513,19 @@ class ClientWorld extends CoreWorld {
     if (this.viewSystem && this.viewCollection) {
       const scenes = this.viewSystem.getScenesFromViewCollection(this.viewCollection);
       scenes.forEach(scene => {
-        if (scene && infiniteGrid) {
-          scene.remove(infiniteGrid);
+        if (scene && this.grid) {
+          scene.remove(this.grid);
         }
       });
     }
 
     // Dispose grid resources
-    if (infiniteGrid) {
-      if (infiniteGrid.geometry) {
-        infiniteGrid.geometry.dispose();
+    if (this.grid) {
+      if (this.grid.geometry) {
+        this.grid.geometry.dispose();
       }
-      if (infiniteGrid.material) {
-        infiniteGrid.material.dispose();
+      if (this.grid.material) {
+        this.grid.material.dispose();
       }
     }
 

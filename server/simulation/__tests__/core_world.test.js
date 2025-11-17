@@ -33,30 +33,30 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('Initialization', () => {
-    it('should create a CoreWorld instance', () => {
+    it('is expected to create a CoreWorld instance', () => {
       expect(world).toBeDefined();
       expect(world instanceof CoreWorld).toBe(true);
     });
 
-    it('should be authoritative by default', () => {
+    it('is expected to be authoritative by default', () => {
       expect(world.isAuthoritative).toBe(true);
     });
 
-    it('should have no renderer (headless)', () => {
+    it('is expected to have no renderer (headless)', () => {
       expect(world.renderer).toBeUndefined();
     });
 
-    it('should initialize with empty entities', () => {
+    it('is expected to initialize with empty entities', () => {
       expect(world.entities.size).toBe(0);
     });
 
-    it('should have systems registered', () => {
+    it('is expected to have systems registered', () => {
       expect(world.systems.size).toBeGreaterThan(0);
     });
   });
 
   describe('Object Creation', () => {
-    it('should create a cube object', () => {
+    it('is expected to create a cube object', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('objects:entity:created', ({ entity }) => {
           expect(entity).toBeDefined();
@@ -73,7 +73,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should create multiple objects', () => {
+    it('is expected to create multiple objects', () => {
       return new Promise((resolve) => {
         let created = 0;
         eventBus.subscribe('objects:entity:created', () => {
@@ -101,7 +101,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should assign unique IDs to entities', () => {
+    it('is expected to assign unique IDs to entities', () => {
       return new Promise((resolve) => {
         const ids = new Set();
         let created = 0;
@@ -134,7 +134,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('Object Removal', () => {
-    it('should remove an object', () => {
+    it('is expected to remove an object', () => {
       return new Promise((resolve) => {
         let createdId;
 
@@ -158,7 +158,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should update count when removing objects', () => {
+    it('is expected to update count when removing objects', () => {
       return new Promise((resolve) => {
         const ids = [];
         let created = 0;
@@ -201,7 +201,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('State Serialization', () => {
-    it('should serialize world state to JSON', () => {
+    it('is expected to serialize world state to JSON', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('objects:entity:created', () => {
           const state = world.getSerializableState();
@@ -221,7 +221,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should include entity data in serialization', () => {
+    it('is expected to include entity data in serialization', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('objects:entity:created', () => {
           const state = world.getSerializableState();
@@ -249,7 +249,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should create valid delta updates', () => {
+    it('is expected to create valid delta updates', () => {
       return new Promise((resolve) => {
         const simState = new SimulationState();
         const states = [];
@@ -289,7 +289,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('SimulationState', () => {
-    it('should serialize and deserialize without data loss', () => {
+    it('is expected to serialize and deserialize without data loss', () => {
       return new Promise((resolve) => {
         const simState = new SimulationState();
         let serialized;
@@ -330,21 +330,21 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('Systems', () => {
-    it('should have TransformSystem', () => {
+    it('is expected to have TransformSystem', () => {
       const hasTransformSystem = Array.from(world.systems).some(
         s => s.constructor.name === 'TransformSystem'
       );
       expect(hasTransformSystem).toBe(true);
     });
 
-    it('should have OSCSystem', () => {
+    it('is expected to have OSCSystem', () => {
       const hasOSCSystem = Array.from(world.systems).some(
         s => s.constructor.name === 'OSCSystem'
       );
       expect(hasOSCSystem).toBe(true);
     });
 
-    it('should have SnapPointSystem', () => {
+    it('is expected to have SnapPointSystem', () => {
       const hasSnapPointSystem = Array.from(world.systems).some(
         s => s.constructor.name === 'SnapPointSystem'
       );
@@ -353,7 +353,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('Entity Authority', () => {
-    it('should mark entities as authoritative on server', () => {
+    it('is expected to mark entities as authoritative on server', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('objects:entity:created', ({ entity }) => {
           expect(entity.isAuthoritative).toBe(true);
@@ -369,7 +369,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('Event Emissions', () => {
-    it('should emit count changed event', () => {
+    it('is expected to emit count changed event', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('objects:count:changed', (count) => {
           expect(count).toBe(1);
@@ -383,7 +383,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should emit state changed event', () => {
+    it('is expected to emit state changed event', () => {
       return new Promise((resolve) => {
         eventBus.subscribe('world:state:changed', (state) => {
           expect(state).toHaveProperty('entityCount');
@@ -399,7 +399,7 @@ describe('CoreWorld - Headless Simulation', () => {
   });
 
   describe('System Disposal', () => {
-    it('should dispose all systems on stop', async () => {
+    it('is expected to dispose all systems on stop', async () => {
       const system1 = world.systems.values().next().value;
       const system2 = Array.from(world.systems)[1];
 
@@ -412,7 +412,7 @@ describe('CoreWorld - Headless Simulation', () => {
       expect(disposeSpy2).toHaveBeenCalledOnce();
     });
 
-    it('should mark systems as disposed', async () => {
+    it('is expected to mark systems as disposed', async () => {
       const systems = Array.from(world.systems);
 
       await world.stop();
@@ -422,7 +422,7 @@ describe('CoreWorld - Headless Simulation', () => {
       });
     });
 
-    it('should continue disposing systems even if one throws', async () => {
+    it('is expected to continue disposing systems even if one throws', async () => {
       const systems = Array.from(world.systems);
       const firstSystem = systems[0];
       const secondSystem = systems[1];
@@ -441,7 +441,7 @@ describe('CoreWorld - Headless Simulation', () => {
       expect(secondDisposeSpy).toHaveBeenCalledOnce();
     });
 
-    it('should handle error during system disposal', async () => {
+    it('is expected to handle error during system disposal', async () => {
       const system = world.systems.values().next().value;
 
       vi.spyOn(system, 'dispose').mockImplementation(() => {

@@ -27,31 +27,14 @@ describe('ThreeDirectionalLightSystem', () => {
   });
 
   describe('Initialization', () => {
-    it('should initialize with empty light objects', () => {
-      expect(system.lightObjects).toBeInstanceOf(Map);
-      expect(system.lightObjects.size).toBe(0);
-    });
-
-    it('should extend System (and Disposable)', () => {
+    it('is expected to extend System (and Disposable)', () => {
       expect(system._isDisposed).toBe(false);
       expect(typeof system.dispose).toBe('function');
     });
   });
 
   describe('Disposal', () => {
-    it('should clear light objects map', () => {
-      // Simulate creating some lights
-      system.lightObjects.set(1, { light: 'mock' });
-      system.lightObjects.set(2, { light: 'mock' });
-
-      expect(system.lightObjects.size).toBe(2);
-
-      system.dispose();
-
-      expect(system.lightObjects.size).toBe(0);
-    });
-
-    it('should null sceneCollection reference', () => {
+    it('is expected to null sceneCollection reference', () => {
       expect(system.sceneCollection).toBe(sceneCollection);
 
       system.dispose();
@@ -59,21 +42,7 @@ describe('ThreeDirectionalLightSystem', () => {
       expect(system.sceneCollection).toBeNull();
     });
 
-    it('should remove lights from scenes', () => {
-      const scene = sceneCollection.get('main');
-      const mockLight = { type: 'DirectionalLight' };
-
-      system.lightObjects.set(1, mockLight);
-      scene.add(mockLight);
-
-      expect(scene.children).toContain(mockLight);
-
-      system.dispose();
-
-      expect(scene.children).not.toContain(mockLight);
-    });
-
-    it('should call super.dispose()', () => {
+    it('is expected to call super.dispose()', () => {
       system.dispose();
 
       expect(system._isDisposed).toBe(true);

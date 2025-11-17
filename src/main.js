@@ -16,6 +16,7 @@ import { SceneAssignment } from "./ecs/components/scene_assignment.js";
 import { ThreeDirectionalLight } from "./ecs/components/three_directional_light.js";
 import { ThreeDirectionalLightTarget } from "./ecs/components/three_directional_light_target.js";
 import { ThreeAmbientLight } from "./ecs/components/three_ambient_light.js";
+import { ThreeObject } from "./ecs/components/three_object.js";
 import { ThreeLight } from "./ecs/components/three_light.js";
 import { ThreeLightShadow } from "./ecs/components/three_light_shadow.js";
 import { ThreePointLight } from "./ecs/components/three_point_light.js";
@@ -30,7 +31,7 @@ import { ThreeAmbientLightSystem } from "./ecs/systems/three_ambient_light_syste
 import { ThreePointLightSystem } from "./ecs/systems/three_point_light_system.js";
 import { TransformSystem } from './ecs/systems/transform_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
-import { EntityCleanupSystem } from "./ecs/systems/entity_cleanup_system.js";
+import { ThreeObjectCleanupSystem } from "./ecs/systems/three_object_cleanup_system.js";
 import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { CursorSystem } from "./ecs/systems/cursor_system.js";
 import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
@@ -145,7 +146,7 @@ class App {
 
     const viewSystem = new ViewSystem(this.world, this.eventBus, sceneCollection, cameraCollection, viewCollections);
     this.world.addSystem(viewSystem);
-    this.world.addSystem(new EntityCleanupSystem(this.world, sceneCollection));
+    this.world.addSystem(new ThreeObjectCleanupSystem(this.world, sceneCollection));
     this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
     this.world.addSystem(new ThreeAmbientLightSystem(this.world, sceneCollection));
     this.world.addSystem(new TransformSystem(this.world));
@@ -212,11 +213,13 @@ class App {
 
   initialiseLights() {
     const ambientLight = this.world.createEntity();
-    ambientLight.addComponent(new ThreeLight({ colour: 0x808080, intensity: 0.8 }))
+    ambientLight.addComponent(new ThreeObject())
+                .addComponent(new ThreeLight({ colour: 0x808080, intensity: 0.8 }))
                 .addComponent(new ThreeAmbientLight())
                 .addComponent(new SceneAssignment([ "main" ]));
     const directionalLight = this.world.createEntity();
-    directionalLight.addComponent(new ThreeLight({ color: 0xffffff, intensity: 1 }))
+    directionalLight.addComponent(new ThreeObject())
+                    .addComponent(new ThreeLight({ color: 0xffffff, intensity: 1 }))
                     .addComponent(new ThreeDirectionalLight())
                     .addComponent(new ThreeDirectionalLightTarget())
                     .addComponent(new ThreeLightShadow())
@@ -224,7 +227,8 @@ class App {
                     .addComponent(new SceneAssignment([ "main" ]));
 
     const accentLight = this.world.createEntity();
-    accentLight.addComponent(new ThreeLight({ color: 0x0066ff, intensity: 0.5 }))
+    accentLight.addComponent(new ThreeObject())
+               .addComponent(new ThreeLight({ color: 0x0066ff, intensity: 0.5 }))
                .addComponent(new ThreePointLight({ distance: 30 }))
                .addComponent(new Transform(-10, 5, 10))
                .addComponent(new SceneAssignment([ "main" ]));

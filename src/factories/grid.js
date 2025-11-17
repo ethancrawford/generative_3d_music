@@ -39,21 +39,21 @@ const gridConfig = {
   planeSize: getConfig('rendering.grid.planeSize'),
 };
 
-// Create the infinite grid
-const gridMaterial = new ShaderMaterial({
-  vertexShader,
-  fragmentShader,
-  uniforms: {
-    gridSize: { value: gridConfig.size },
-    lineWidth: { value: gridConfig.lineWidth }
-  },
-  transparent: true,
-  side: DoubleSide
-});
+const createInfiniteGrid = () => {
+  const gridMaterial = new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: {
+      gridSize: { value: gridConfig.size },
+      lineWidth: { value: gridConfig.lineWidth }
+    },
+    transparent: true,
+    side: DoubleSide
+  });
+  const gridGeometry = new PlaneGeometry(gridConfig.planeSize, gridConfig.planeSize);
+  gridGeometry.rotateX(-Math.PI / 2); // Rotate to be horizontal
 
-// Create a large plane for the grid
-const gridGeometry = new PlaneGeometry(gridConfig.planeSize, gridConfig.planeSize);
-gridGeometry.rotateX(-Math.PI / 2); // Rotate to be horizontal
-const infiniteGrid = new Mesh(gridGeometry, gridMaterial);
+  return new Mesh(gridGeometry, gridMaterial);
+}
 
-export { infiniteGrid };
+export { createInfiniteGrid };

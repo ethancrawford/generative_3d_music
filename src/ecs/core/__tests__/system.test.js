@@ -44,25 +44,25 @@ describe('System Base Class', () => {
   });
 
   describe('Initialization', () => {
-    it('should extend Disposable', () => {
+    it('is expected to extend Disposable', () => {
       expect(system._isDisposed).toBe(false);
       expect(typeof system.dispose).toBe('function');
       expect(typeof system.registerSubscription).toBe('function');
       expect(typeof system.registerTimer).toBe('function');
     });
 
-    it('should initialize with world reference', () => {
+    it('is expected to initialize with world reference', () => {
       expect(system.world).toBe(world);
     });
 
-    it('should initialize with empty entity set', () => {
+    it('is expected to initialize with empty entity set', () => {
       expect(system.entities).toBeInstanceOf(Set);
       expect(system.entities.size).toBe(0);
     });
   });
 
   describe('Disposal', () => {
-    it('should clear entities on dispose', () => {
+    it('is expected to clear entities on dispose', () => {
       const entity1 = new Entity();
       const entity2 = new Entity();
 
@@ -76,7 +76,7 @@ describe('System Base Class', () => {
       expect(system.entities.size).toBe(0);
     });
 
-    it('should null world reference on dispose', () => {
+    it('is expected to null world reference on dispose', () => {
       expect(system.world).toBe(world);
 
       system.dispose();
@@ -84,7 +84,7 @@ describe('System Base Class', () => {
       expect(system.world).toBeNull();
     });
 
-    it('should set _isDisposed flag', () => {
+    it('is expected to set _isDisposed flag', () => {
       expect(system._isDisposed).toBe(false);
 
       system.dispose();
@@ -92,7 +92,7 @@ describe('System Base Class', () => {
       expect(system._isDisposed).toBe(true);
     });
 
-    it('should be idempotent', () => {
+    it('is expected to be idempotent', () => {
       system.dispose();
 
       expect(() => {
@@ -105,7 +105,7 @@ describe('System Base Class', () => {
   });
 
   describe('Disposable Integration', () => {
-    it('should clean up registered subscriptions', () => {
+    it('is expected to clean up registered subscriptions', () => {
       const unsubscribe = vi.fn();
 
       system.registerSubscription(unsubscribe);
@@ -115,7 +115,7 @@ describe('System Base Class', () => {
       expect(unsubscribe).toHaveBeenCalledOnce();
     });
 
-    it('should clear registered timers', () => {
+    it('is expected to clear registered timers', () => {
       vi.useFakeTimers();
 
       const callback = vi.fn();
@@ -132,7 +132,7 @@ describe('System Base Class', () => {
       vi.useRealTimers();
     });
 
-    it('should remove registered event listeners', () => {
+    it('is expected to remove registered event listeners', () => {
       const element = document.createElement('div');
       const handler = vi.fn();
 
@@ -154,7 +154,7 @@ describe('System Base Class', () => {
   });
 
   describe('Entity Management', () => {
-    it('should add entities', () => {
+    it('is expected to add entities', () => {
       const entity = new Entity();
 
       system.addEntity(entity);
@@ -162,7 +162,7 @@ describe('System Base Class', () => {
       expect(system.entities.has(entity)).toBe(true);
     });
 
-    it('should remove entities', () => {
+    it('is expected to remove entities', () => {
       const entity = new Entity();
 
       system.addEntity(entity);
@@ -172,7 +172,7 @@ describe('System Base Class', () => {
       expect(system.entities.has(entity)).toBe(false);
     });
 
-    it('should call onEntityAdded', () => {
+    it('is expected to call onEntityAdded', () => {
       const onEntityAddedSpy = vi.spyOn(system, 'onEntityAdded');
       const entity = new Entity();
 
@@ -181,7 +181,7 @@ describe('System Base Class', () => {
       expect(onEntityAddedSpy).toHaveBeenCalledWith(entity);
     });
 
-    it('should call onEntityRemoved', () => {
+    it('is expected to call onEntityRemoved', () => {
       const onEntityRemovedSpy = vi.spyOn(system, 'onEntityRemoved');
       const entity = new Entity();
 
@@ -193,7 +193,7 @@ describe('System Base Class', () => {
   });
 
   describe('Update', () => {
-    it('should call update method', () => {
+    it('is expected to call update method', () => {
       expect(system.updateCalls).toBe(0);
 
       system.update(0.016);
@@ -203,11 +203,11 @@ describe('System Base Class', () => {
   });
 
   describe('Required Components', () => {
-    it('should define requiredComponents', () => {
+    it('is expected to define requiredComponents', () => {
       expect(TestSystem.requiredComponents).toEqual([TestComponent]);
     });
 
-    it('should default to empty array', () => {
+    it('is expected to default to empty array', () => {
       expect(System.requiredComponents).toEqual([]);
     });
   });

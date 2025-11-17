@@ -8,6 +8,7 @@ This document explains how the application handles resource cleanup and prevents
 - [Disposal Pattern](#disposal-pattern)
 - [Cleanup Hierarchy](#cleanup-hierarchy)
 - [Key Classes and Their Cleanup](#key-classes-and-their-cleanup)
+- [Three.js Resource Management Strategy](#threejs-resource-management-strategy)
 - [Adding New Features](#adding-new-features)
 - [Testing for Memory Leaks](#testing-for-memory-leaks)
 - [Troubleshooting](#troubleshooting)
@@ -512,7 +513,7 @@ class CursorSystem extends System {
 #### Example System: ThreeDirectionalLightSystem
 
 **Resources:**
-- Light objects (Map)
+- Light objects stored in entity's `ThreeObject` component
 - Scene collection reference
 
 **Implementation:**
@@ -521,7 +522,6 @@ class ThreeDirectionalLightSystem extends System {
   constructor(world, sceneCollection) {
     super(world); // ✅ Gets Disposable powers
     this.sceneCollection = sceneCollection;
-    this.lightObjects = new Map();
   }
 
   update(deltaTime) {
@@ -532,28 +532,23 @@ class ThreeDirectionalLightSystem extends System {
 
   dispose() {
     console.log('[ThreeDirectionalLightSystem] Disposing lights');
-
-    // Remove lights from scenes
-    for (const [id, light] of this.lightObjects) {
-      for (const [_, scene] of this.sceneCollection) {
-        scene.remove(light);
-      }
-      // Note: DirectionalLight itself doesn't need disposal (no geometry/material)
-    }
-
-    // Clear collections
-    this.lightObjects.clear();
     this.sceneCollection = null;
-
-    // ✅ Parent handles base cleanup
     super.dispose();
   }
 }
 ```
+**Key Changes from Previous Version:**
+- ❌ **Removed** `lightObjects` Map (no manual tracking)
+- ✅ **Added** `ThreeObject` to required components
+- ✅ **Stores light** in `ThreeObject.object` instead of separate Map
+- ✅ **Simplified `dispose()`** - no manual cleanup needed
+- ✅ **Cleanup handled by** `ThreeObjectCleanupSystem`
 
 **Same pattern applies to:**
 - `ThreeAmbientLightSystem`
 - `ThreePointLightSystem`
+
+All light systems now follow this pattern: create/update light in `ThreeObject` component, let `ThreeObjectCleanupSystem` handle disposal.
 
 ---
 
@@ -616,6 +611,127 @@ class OSCSystem extends System {
   }
 }
 ```
+
+---
+
+#### ThreeObjectCleanupSystem
+
+**Resources:**
+- Three.js meshes (via `ThreeMesh` component)
+- Three.js lights (via `ThreeLight` component)
+- Any Three.js Object3D (via `ThreeObject` component)
+- Scene assignments
+
+**Implementation:**
+```javascript
+class ThreeObjectCleanupSystem extends System {
+  static get requiredComponents() {
+    return [ThreeObject, SceneAssignment];
+  }
+
+  static get runOn() {
+    return ['client'];
+  }
+
+  onEntityRemoved(entity) {
+    const threeObjectComp = entity.getComponent(ThreeObject);
+    const sceneAssignment = entity.getComponent(SceneAssignment);
+
+    if (!threeObjectComp?.object) return;
+
+    const object = threeObjectComp.object;
+
+    // Remove from all assigned scenes
+    sceneAssignment.sceneIds.forEach(sceneId => {
+      const scene = this.sceneCollection.get(sceneId);
+      if (scene) {
+        scene.remove(object);
+      }
+    });
+
+    // Dispose based on object type
+    if (object.isMesh) {
+      this.disposeMesh(object);
+    } else if (object.isLight) {
+      this.disposeLight(object);
+    } else if (object.isObject3D) {
+      this.disposeObject3D(object);
+    }
+  }
+
+  disposeMesh(mesh) {
+    if (mesh.geometry) mesh.geometry.dispose();
+    if (mesh.material) {
+      if (Array.isArray(mesh.material)) {
+        mesh.material.forEach(mat => this.disposeMaterial(mat));
+      } else {
+        this.disposeMaterial(mesh.material);
+      }
+    }
+  }
+
+  disposeLight(light) {
+    // Dispose shadow map if present
+    if (light.shadow?.map) {
+      light.shadow.map.dispose();
+    }
+
+    // Remove target object if present
+    if (light.target && light.target.parent) {
+      light.target.parent.remove(light.target);
+    }
+  }
+
+  disposeObject3D(object) {
+    object.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach(mat => this.disposeMaterial(mat));
+        } else {
+          this.disposeMaterial(child.material);
+        }
+      }
+    });
+  }
+
+  disposeMaterial(material) {
+    // Dispose all texture types
+    if (material.map) material.map.dispose();
+    if (material.lightMap) material.lightMap.dispose();
+    if (material.bumpMap) material.bumpMap.dispose();
+    if (material.normalMap) material.normalMap.dispose();
+    if (material.specularMap) material.specularMap.dispose();
+    if (material.envMap) material.envMap.dispose();
+    if (material.alphaMap) material.alphaMap.dispose();
+    if (material.aoMap) material.aoMap.dispose();
+    if (material.displacementMap) material.displacementMap.dispose();
+    if (material.emissiveMap) material.emissiveMap.dispose();
+    if (material.metalnessMap) material.metalnessMap.dispose();
+    if (material.roughnessMap) material.roughnessMap.dispose();
+
+    material.dispose();
+  }
+
+  dispose() {
+    this.sceneCollection = null;
+    super.dispose();
+  }
+}
+```
+
+**When Called:**
+- Automatically when any entity with `ThreeObject` component is removed
+- Handles primitives (cubes, spheres, etc.)
+- Handles lights (ambient, directional, point)
+- Handles any other Three.js objects attached to entities
+
+**Why This Works:**
+- ✅ **Centralized cleanup** for all entity-managed Three.js objects
+- ✅ **Type-aware disposal** (meshes vs lights vs generic objects)
+- ✅ **Automatic** - just add `ThreeObject` component
+- ✅ **Testable** - component presence guarantees cleanup
+- ✅ **Clear separation** from system-owned visuals
 
 ---
 
@@ -991,6 +1107,102 @@ pruneOldErrors() {
 
 ---
 
+## Three.js Resource Management Strategy
+
+### Overview
+
+The application manages Three.js resources using a **component-based cleanup architecture** with three distinct categories:
+
+### Category 1: Entity-Managed Three.js Objects
+
+**What:** Three.js objects that represent ECS entities
+**Examples:** Primitive meshes, lights
+**Cleanup:** `ThreeObjectCleanupSystem` (automatic)
+**Component:** `ThreeObject`
+```javascript
+// Creating an entity with Three.js object
+const entity = world.createEntity();
+entity.addComponent(new Transform(0, 5, 0))
+      .addComponent(new ThreeMesh())
+      .addComponent(new ThreeObject())  // ← Marks for automatic cleanup
+      .addComponent(new SceneAssignment(['main']));
+
+// Cleanup is automatic when entity is removed
+world.removeEntity(entity);
+```
+
+**Key Point:** If a Three.js object represents an entity in the simulation, it should have a `ThreeObject` component.
+
+### Category 2: System-Owned Visuals
+
+**What:** Visual aids owned by systems
+**Examples:** Cursor mesh, snap point markers, axis guides
+**Cleanup:** Owning system's `dispose()` method (manual)
+**Component:** None (not entities)
+```javascript
+class CursorSystem extends System {
+  constructor(world, stateStore, eventBus, viewSystem, sceneCollection, cameraCollection) {
+    super(world);
+    // ... setup ...
+    this.cursor3D = createCursor3D();  // System owns this
+
+    sceneCollection.forEach(scene => scene.add(this.cursor3D));
+  }
+
+  dispose() {
+    // Manual cleanup - system owns this visual
+    if (this.cursor3D) {
+      for (const [_id, scene] of this.sceneCollection) {
+        scene.remove(this.cursor3D);
+      }
+      this.disposeObject3D(this.cursor3D);
+      this.cursor3D = null;
+    }
+
+    super.dispose();
+  }
+}
+```
+
+**Key Point:** If a Three.js object is a visual aid that doesn't represent an entity, the owning system cleans it up.
+
+### Category 3: Infrastructure
+
+**What:** Core rendering resources
+**Examples:** Renderer, grid, orbit controls, scenes, cameras
+**Cleanup:** `ClientWorld.disconnect()` (manual)
+**Component:** None (world-level resources)
+```javascript
+async disconnect() {
+  // Dispose orbit controls
+  this.orbitControls.forEach(controls => {
+    if (controls && controls.dispose) {
+      controls.dispose();
+    }
+  });
+
+  // Dispose grid
+  if (this.grid) {
+    this.grid.geometry.dispose();
+    this.grid.material.dispose();
+  }
+
+  // Dispose renderer
+  if (this.renderer) {
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+}
+```
+
+**Key Point:** Infrastructure is managed at the world level, not per-entity or per-system.
+
+### Decision Tree: Where Should Cleanup Go?
+```
+Is it a Three.js object?
+```
+
 ## Adding New Features
 
 ### When Creating a New Class
@@ -1087,6 +1299,103 @@ this.world.addSystem(new MyNewSystem(this.world, this.eventBus));
 
 // That's it! CoreWorld.stop() will automatically call dispose()
 ```
+
+---
+
+### Adding a New Entity with Three.js Object
+
+**Template:**
+```javascript
+// In a factory function (e.g., factories/my_object.js)
+import { ThreeObject } from "../ecs/components/three_object.js";
+
+function createMyObject(entity, args) {
+  const { position: { x, y, z } } = args;
+
+  // Create Three.js object
+  const geometry = new MyGeometry();
+  const material = new MeshBasicMaterial({ color: 0xff0000 });
+  const mesh = new Mesh(geometry, material);
+
+  // Store in ThreeMesh component (if it's a mesh)
+  const meshComp = new ThreeMesh();
+  meshComp.mesh = mesh;
+  mesh.userData.entityId = entity.id;
+
+  // ✅ Add ThreeObject component for automatic cleanup
+  const threeObj = new ThreeObject();
+  threeObj.object = mesh;
+
+  entity.addComponent(new Transform(x, y, z))
+        .addComponent(meshComp)
+        .addComponent(threeObj)  // ← Enables automatic cleanup
+        .addComponent(new SceneAssignment(['main']));
+
+  return entity;
+}
+```
+
+**Key Points:**
+- ✅ Always add `ThreeObject` component when creating entity-managed Three.js objects
+- ✅ Store the Three.js object in `threeObj.object`
+- ✅ No manual cleanup needed - `ThreeObjectCleanupSystem` handles it
+- ✅ Works for meshes, lights, and any Object3D
+
+### Adding System-Owned Visuals
+
+If your system creates visual aids (not representing entities):
+
+**Template:**
+```javascript
+class MyVisualizationSystem extends System {
+  constructor(world, sceneCollection) {
+    super(world);
+    this.sceneCollection = sceneCollection;
+    this.visualObjects = new Map();
+  }
+
+  createVisual(id, position) {
+    const geometry = new SphereGeometry(0.5);
+    const material = new MeshBasicMaterial({ color: 0x00ff00 });
+    const visual = new Mesh(geometry, material);
+    visual.position.copy(position);
+
+    // Add to scenes
+    for (const [_sceneId, scene] of this.sceneCollection) {
+      scene.add(visual);
+    }
+
+    this.visualObjects.set(id, visual);
+  }
+
+  dispose() {
+    console.log('[MyVisualizationSystem] Disposing');
+
+    // ✅ Manual cleanup - system owns these visuals
+    for (const [_id, visual] of this.visualObjects) {
+      // Remove from scenes
+      for (const [_sceneId, scene] of this.sceneCollection) {
+        scene.remove(visual);
+      }
+
+      // Dispose resources
+      visual.geometry.dispose();
+      visual.material.dispose();
+    }
+
+    this.visualObjects.clear();
+    this.sceneCollection = null;
+
+    super.dispose();
+  }
+}
+```
+
+**Key Points:**
+- ✅ System owns the visuals (not entities)
+- ✅ Manual cleanup in system's `dispose()`
+- ✅ Do NOT use `ThreeObject` component (these aren't entities)
+- ✅ Common examples: cursor, snap point markers, debug visualizations
 
 ---
 

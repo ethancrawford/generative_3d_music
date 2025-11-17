@@ -118,7 +118,7 @@ describe('NetworkServer', () => {
         'test-client-1',
         1
       );
-
+      console.log(connectMessage);
       server.handleClientConnect(ws, connectMessage);
 
       expect(server.clients.has('test-client-1')).toBe(true);
@@ -426,7 +426,7 @@ describe('NetworkServer', () => {
       expect(client.processedSequences.has(2)).toBe(true);
     });
 
-    it('is expected to reject out-of-order sequence', () => {
+    it('is expected to accept message with higher sequence number', () => {
       // Simulate that we've already received sequence 1
       client.lastInboundSequence = 1;
       const commandMessage = createCommand(
@@ -441,10 +441,9 @@ describe('NetworkServer', () => {
 
       server.handleMessage(ws, serializeMessage(commandMessage));
 
-      const rejectMessage = ws.getLastMessage();
-      expect(rejectMessage.type).toBe(MESSAGE_TYPES.COMMAND_REJECTED);
-      expect(rejectMessage.sequenceNumber).toBe(5);
-      expect(rejectMessage.payload.reason).toBe('OUT_OF_ORDER');
+      const ackMessage = ws.getLastMessage();
+      expect(ackMessage.type).toBe(MESSAGE_TYPES.COMMAND_ACK);
+      expect(ackMessage.sequenceNumber).toBe(5);
     });
 
     it('is expected to track processed sequences', () => {

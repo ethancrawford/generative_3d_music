@@ -41,6 +41,10 @@ class EventBus {
    * @param {*} data - Event data
    */
   emit(event, data) {
+    if (!this.listeners || this.listeners.size === 0) {
+      return;
+    }
+
     if (this.listeners.has(event)) {
       // Create a copy to avoid issues if a handler modifies the array
       const callbacks = [...this.listeners.get(event)];

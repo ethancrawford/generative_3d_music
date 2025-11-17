@@ -37,6 +37,8 @@ export class NetworkServer {
     this.accessToken = config.development.useMockAuth
       ? config.development.mockAccessToken
       : (config.network.server.accessToken || generateAccessToken());
+
+    log(`NetworkServer has accessToken ${this.accessToken}`);
   }
 
   registerDefaultCommands() {
@@ -236,7 +238,7 @@ export class NetworkServer {
     const accessToken = message.payload?.accessToken;
 
     // Validate clientId format
-    if (!this.isValidClientId(clientId)) {
+    if (!import.meta.env?.DEV && !this.isValidClientId(clientId)) {
       log(`Invalid clientId format: ${clientId}`);
       this.sendToWebSocket(
         ws, MESSAGE_TYPES.CONNECTION_REJECTED, { reason: CONNECTION_REJECTION_REASONS.INVALID_CLIENT_ID }
@@ -246,6 +248,7 @@ export class NetworkServer {
     }
 
     // Validate access token
+
     if (accessToken !== this.accessToken) {
       log(`Invalid access token from ${clientId}`);
       this.sendToWebSocket(

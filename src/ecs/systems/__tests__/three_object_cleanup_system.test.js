@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { EntityCleanupSystem } from '../entity_cleanup_system.js';
+import { ThreeObjectCleanupSystem } from '../three_object_cleanup_system.js';
 import { CoreWorld } from '../../../../server/simulation/core_world.js';
 import { StateStore } from '../../../state_store.js';
 import { EventBus } from '../../../event_bus.js';
 import { Scene, BoxGeometry, MeshBasicMaterial, Mesh } from 'three';
 
-describe('EntityCleanupSystem', () => {
+describe('ThreeObjectCleanupSystem', () => {
   let world;
   let sceneCollection;
   let system;
@@ -18,7 +18,7 @@ describe('EntityCleanupSystem', () => {
     sceneCollection = new Map();
     sceneCollection.set('main', new Scene());
 
-    system = new EntityCleanupSystem(world, sceneCollection);
+    system = new ThreeObjectCleanupSystem(world, sceneCollection);
     world.addSystem(system);
   });
 
@@ -27,7 +27,7 @@ describe('EntityCleanupSystem', () => {
   });
 
   describe('Disposal', () => {
-    it('should null sceneCollection reference', () => {
+    it('is expected to null sceneCollection reference', () => {
       expect(system.sceneCollection).toBe(sceneCollection);
 
       system.dispose();
@@ -35,7 +35,7 @@ describe('EntityCleanupSystem', () => {
       expect(system.sceneCollection).toBeNull();
     });
 
-    it('should call super.dispose()', () => {
+    it('is expected to call super.dispose()', () => {
       system.dispose();
 
       expect(system._isDisposed).toBe(true);

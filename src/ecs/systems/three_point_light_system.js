@@ -1,4 +1,5 @@
 import { System } from "../core/system.js";
+import { ThreeObject } from "../components/three_object.js";
 import { PointLight } from "three";
 import { ThreeLight } from "../components/three_light.js";
 import { ThreePointLight } from "../components/three_point_light.js";
@@ -7,11 +8,10 @@ class ThreePointLightSystem extends System {
   constructor(world, sceneCollection) {
     super(world);
     this.sceneCollection = sceneCollection;
-    this.lightObjects = new Map();
   }
 
   static get requiredComponents() {
-    return [ ThreeLight, ThreePointLight ];
+    return [ ThreeObject, ThreeLight, ThreePointLight ];
   }
 
   static get runOn() {
@@ -32,12 +32,14 @@ class ThreePointLightSystem extends System {
 
   updatePointLight(entity) {
     const lightComp = entity.getComponent(ThreeLight);
+    const threeObjComp = entity.getComponent(ThreeObject);
     const pointLightComp = entity.getComponent(ThreePointLight);
 
-    let light = this.lightObjects.get(entity.id);
+    let light = threeObjComp.object;
+
     if (!light) {
       light = new PointLight(lightComp.color, lightComp.intensity);
-      this.lightObjects.set(entity.id, light);
+      threeObjComp.object = light;
       this.addToActiveScenes(light);
     }
 
@@ -47,16 +49,7 @@ class ThreePointLightSystem extends System {
 
   dispose() {
     console.log('[ThreePointLightSystem] Disposing lights');
-
-    // Clean up lights
-    for (const [_id, light] of this.lightObjects) {
-      for (const [_, scene] of this.sceneCollection) {
-        scene.remove(light);
-      }
-    }
-    this.lightObjects.clear();
     this.sceneCollection = null;
-
     super.dispose();
   }
 }

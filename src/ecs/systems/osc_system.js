@@ -98,16 +98,21 @@ class OSCSystem extends System {
   }
 
   attemptReconnect() {
-    if (this.reconnectInterval) return; // Already attempting to reconnect
+    if (this._isDisposed || this.reconnectInterval) {
+      return;
+    }
 
     log(`Attempting to reconnect in ${this.reconnectDelay / 1000} seconds...`);
 
-    this.reconnectInterval = setInterval(() => {
-      if (!this.isConnected) {
-        log("Attempting WebSocket reconnection...");
-        this.initializeWebSocket();
-      }
-    }, this.reconnectDelay);
+    this.registerTimer(
+      setInterval(() => {
+        if (!this.isConnected) {
+          log("Attempting WebSocket reconnection...");
+          this.initializeWebSocket();
+        }
+      }, this.reconnectDelay),
+      'interval'
+    );
   }
 
   handleIncomingMessage(message) {
@@ -283,6 +288,9 @@ class OSCSystem extends System {
 
 
   updateConnectionStatus() {
+    if (!this.eventBus || this._isDisposed) {
+      return;
+    }
     this.eventBus.emit("osc:status:changed", { connected: this.isConnected });
   }
 
@@ -306,13 +314,21 @@ class OSCSystem extends System {
 
   // Clean shutdown
   dispose() {
-    if (this.reconnectInterval) {
-      clearInterval(this.reconnectInterval);
-      this.reconnectInterval = null;
+    if (this._isDisposed) {
+      return;
     }
 
     if (this.ws) {
-      this.ws.close();
+      this.ws.onopen = null;
+      this.ws.onmessage = null;
+      this.ws.onclose = null;
+      this.ws.onerror = null;
+
+      try {
+        this.ws.close();
+      } catch (err) {
+        console.error('Error closing WebSocket:', err);
+      }
       this.ws = null;
     }
     this.eventBus = null;

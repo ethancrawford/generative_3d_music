@@ -1,4 +1,5 @@
 import { Mesh, CylinderGeometry, MeshLambertMaterial, Vector3 } from "three";
+import { ThreeObject } from "../ecs/components/three_object.js";
 import { ThreeMesh } from "../ecs/components/three_mesh.js";
 import { Transform } from "../ecs/components/transform.js";
 import { getConfig } from "../../config/default.js";
@@ -21,8 +22,13 @@ function createComponentCylinder(entity, args) {
   const mesh = new ThreeMesh();
   mesh.mesh = createCylinder(args);
   mesh.mesh.userData.entityId = entity.id;
+
+  const threeObj = new ThreeObject();
+  threeObj.object = mesh.mesh;
+
   entity.addComponent(new Transform(x, y, z))
-        .addComponent(mesh);
+        .addComponent(mesh)
+        .addComponent(threeObj);
   return entity;
 }
 

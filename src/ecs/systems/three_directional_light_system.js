@@ -1,4 +1,5 @@
 import { System } from "../core/system.js";
+import { ThreeObject } from "../components/three_object.js";
 import { DirectionalLight } from "three";
 import { ThreeLight } from "../components/three_light.js";
 import { ThreeDirectionalLight } from "../components/three_directional_light.js";
@@ -10,11 +11,10 @@ class ThreeDirectionalLightSystem extends System {
   constructor(world, sceneCollection) {
     super(world);
     this.sceneCollection = sceneCollection;
-    this.lightObjects = new Map();
   }
 
   static get requiredComponents() {
-    return [ ThreeLight, ThreeDirectionalLight, ThreeDirectionalLightTarget, ThreeLightShadow, Transform ];
+    return [ ThreeObject, ThreeLight, ThreeDirectionalLight, ThreeDirectionalLightTarget, ThreeLightShadow, Transform ];
   }
 
   static get runOn() {
@@ -35,17 +35,17 @@ class ThreeDirectionalLightSystem extends System {
 
   updateDirectionalLight(entity) {
     const lightComp = entity.getComponent(ThreeLight);
+    const threeObjComp = entity.getComponent(ThreeObject);
     const directionalLightComp = entity.getComponent(ThreeDirectionalLight);
     const directionalLightTargetComp = entity.getComponent(ThreeDirectionalLightTarget);
     const transformComp = entity.getComponent(Transform);
     const shadowComp = entity.getComponent(ThreeLightShadow);
 
-    let light = this.lightObjects.get(entity.id);
+    let light = threeObjComp.object;
 
     if (!light) {
-      // Direct constructor call - no ambiguity
       light = new DirectionalLight(lightComp.color, lightComp.intensity);
-      this.lightObjects.set(entity.id, light);
+      threeObjComp.object = light;
       this.addToActiveScenes(light);
     }
 
@@ -81,16 +81,7 @@ class ThreeDirectionalLightSystem extends System {
 
   dispose() {
     console.log('[ThreeDirectionalLightSystem] Disposing lights');
-
-    // Clean up lights
-    for (const [_id, light] of this.lightObjects) {
-      for (const [_, scene] of this.sceneCollection) {
-        scene.remove(light);
-      }
-    }
-    this.lightObjects.clear();
     this.sceneCollection = null;
-
     super.dispose();
   }
 }

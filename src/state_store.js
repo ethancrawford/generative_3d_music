@@ -36,7 +36,7 @@ class StateStore {
     this.state = {
       networkMode: NETWORK_MODES.CLIENT, // 'standalone' | 'client' | 'server'
       serverUrl: 'ws://localhost:8080',
-      clientId: generateClientId(),
+      clientId: "test-client-1", // generateClientId(),
       clientType: CLIENT_TYPES.CONTROL, // 'control' | 'display'
       accessToken: "dev-token-12345", // TODO: Remove hardcoded dummy token once the SvelteKit UI is merged.
       worldRunning: false,
@@ -78,7 +78,17 @@ class StateStore {
     }
     this.subscribers.get(key).add(callback);
 
-    return () => this.subscribers.get(key).delete(callback);
+    return () => {
+      const callbacks = this.subscribers.get(key);
+      if (callbacks) {
+        callbacks.delete(callback);
+
+        // Optional: Clean up empty Sets
+        if (callbacks.size === 0) {
+          this.subscribers.delete(key);
+        }
+      }
+    };
   }
 
   // Batch updates for related state changes
