@@ -144,6 +144,12 @@ class ConnectedClient {
     this.ws = null;
   }
 
+  dispose() {
+    this.close();
+    this.processedSequences.clear();
+    this.ws = null;
+  }
+
   // ========================================================================
   // Debug/Info
   // ========================================================================

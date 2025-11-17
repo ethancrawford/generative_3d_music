@@ -27,7 +27,6 @@ export class NetworkClient extends Disposable {
     this.messageHandlers = new Map();
     this.pendingCommands = new Map();
     this.messageQueue = [];
-    this.heartbeatInterval = null;
     this.reconnectAttempts = 0;
     this.maxReconnectAttempts = config.network.client.maxReconnectAttempts;
     this.baseReconnectDelay = config.network.client.reconnectDelay;
@@ -137,7 +136,7 @@ export class NetworkClient extends Disposable {
   }
 
   attemptReconnect() {
-    if (this.connectionState === CONNECTION_STATES.CONNECTED) {
+    if (this._isDisposed || this.connectionState === CONNECTION_STATES.CONNECTED) {
       return;
     }
 
@@ -374,7 +373,7 @@ export class NetworkClient extends Disposable {
       }
     }, interval);
 
-    this.heartbeatInterval = this.registerTimer(id, 'interval');
+    this.registerTimer(id, 'interval');
   }
 
   rejectPendingCommands(reason = 'Client disconnected') {
@@ -388,28 +387,6 @@ export class NetworkClient extends Disposable {
       pending.reject(error);
     }
     this.pendingCommands.clear();
-  }
-
-  clearTimers() {
-    // Manually clear timers from Disposable's tracking
-    // but don't call dispose() which would prevent reconnection
-
-    for (let i = this._disposables.length - 1; i >= 0; i--) {
-      const disposable = this._disposables[i];
-      try {
-        if (typeof disposable.dispose === 'function') {
-          disposable.dispose();
-        } else if (typeof disposable === 'function') {
-          disposable();
-        }
-      } catch (error) {
-        console.error('Error clearing timer:', error);
-      }
-    }
-    this._disposables = [];
-
-    this.heartbeatInterval = null;
-    this.reconnectTimeoutId = null;
   }
 
   cleanupConnection() {
@@ -434,7 +411,6 @@ export class NetworkClient extends Disposable {
   async disconnect() {
     log('Disconnecting client');
 
-    this.clearTimers();
     this.cleanupConnection();
     this.messageQueue = [];
     this.reconnectAttempts = 0;

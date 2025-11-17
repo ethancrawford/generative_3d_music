@@ -527,6 +527,13 @@ class ClientWorld extends CoreWorld {
         infiniteGrid.material.dispose();
       }
     }
+
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+      this.renderer.domElement.remove();
+      this.renderer = null;
+    }
   }
 
   /**

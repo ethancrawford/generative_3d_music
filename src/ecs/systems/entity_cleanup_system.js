@@ -1,6 +1,10 @@
+import debug from "debug";
 import { System } from "../core/system.js";
 import { ThreeMesh } from "../components/three_mesh.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
+
+const log = debug("app:entityCleanupSystem");
+log.log = console.log.bind(console);
 
 /**
  * EntityCleanupSystem - Handles cleanup of Three.js resources when entities are removed
@@ -26,9 +30,10 @@ class EntityCleanupSystem extends System {
   onEntityRemoved(entity) {
     const meshComp = entity.getComponent(ThreeMesh);
     const sceneAssignment = entity.getComponent(SceneAssignment);
-    
+
     if (!meshComp?.mesh) return;
 
+    log("About to remove mesh ${meshComp} from all assigned scenes");
     // Remove from all assigned scenes
     sceneAssignment.sceneIds.forEach(sceneId => {
       const scene = this.sceneCollection.get(sceneId);
@@ -39,6 +44,11 @@ class EntityCleanupSystem extends System {
 
     // Dispose of Three.js resources
     this.disposeMesh(meshComp.mesh);
+  }
+
+  dispose() {
+    this.sceneCollection = null;
+    super.dispose();
   }
 
   /**
@@ -69,7 +79,7 @@ class EntityCleanupSystem extends System {
     if (material.normalMap) material.normalMap.dispose();
     if (material.specularMap) material.specularMap.dispose();
     if (material.envMap) material.envMap.dispose();
-    
+
     // Dispose the material itself
     material.dispose();
   }

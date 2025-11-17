@@ -40,6 +40,21 @@ class ThreeAmbientLightSystem extends System {
       this.addToActiveScenes(light);
     }
   }
+
+  dispose() {
+    console.log('[ThreeAmbientLightSystem] Disposing lights');
+
+    // Clean up lights
+    for (const [_id, light] of this.lightObjects) {
+      for (const [_, scene] of this.sceneCollection) {
+        scene.remove(light);
+      }
+    }
+    this.lightObjects.clear();
+    this.sceneCollection = null;
+
+    super.dispose();
+  }
 }
 
 export { ThreeAmbientLightSystem };

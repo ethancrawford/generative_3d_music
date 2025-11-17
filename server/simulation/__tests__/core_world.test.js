@@ -1,5 +1,4 @@
-// server/simulation/__tests__/core_world.test.js
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CoreWorld } from '../core_world.js';
 import { SimulationState } from '../simulation_state.js';
 import { StateStore } from '../../../src/state_store.js';
@@ -396,6 +395,65 @@ describe('CoreWorld - Headless Simulation', () => {
           args: { position: { x: 0, y: 0, z: 0 } }
         });
       });
+    });
+  });
+
+  describe('System Disposal', () => {
+    it('should dispose all systems on stop', async () => {
+      const system1 = world.systems.values().next().value;
+      const system2 = Array.from(world.systems)[1];
+
+      const disposeSpy1 = vi.spyOn(system1, 'dispose');
+      const disposeSpy2 = vi.spyOn(system2, 'dispose');
+
+      await world.stop();
+
+      expect(disposeSpy1).toHaveBeenCalledOnce();
+      expect(disposeSpy2).toHaveBeenCalledOnce();
+    });
+
+    it('should mark systems as disposed', async () => {
+      const systems = Array.from(world.systems);
+
+      await world.stop();
+
+      systems.forEach(system => {
+        expect(system._isDisposed).toBe(true);
+      });
+    });
+
+    it('should continue disposing systems even if one throws', async () => {
+      const systems = Array.from(world.systems);
+      const firstSystem = systems[0];
+      const secondSystem = systems[1];
+
+      // Make first system throw
+      vi.spyOn(firstSystem, 'dispose').mockImplementation(() => {
+        throw new Error('Test error');
+      });
+
+      const secondDisposeSpy = vi.spyOn(secondSystem, 'dispose');
+
+      // Should not throw
+      await expect(world.stop()).resolves.not.toThrow();
+
+      // Second system should still be disposed
+      expect(secondDisposeSpy).toHaveBeenCalledOnce();
+    });
+
+    it('should handle error during system disposal', async () => {
+      const system = world.systems.values().next().value;
+
+      vi.spyOn(system, 'dispose').mockImplementation(() => {
+        throw new Error('Disposal error');
+      });
+
+      const errorHandlerSpy = vi.spyOn(world.errorHandler, 'handle');
+
+      await world.stop();
+
+      expect(errorHandlerSpy).toHaveBeenCalled();
+      expect(errorHandlerSpy.mock.calls[0][0].name).toBe('SystemError');
     });
   });
 });

@@ -13,14 +13,13 @@ class SnapPointSystem extends System {
     this.sceneCollection = sceneCollection;
     this.hasRendering = !!sceneCollection;
     this.visualObjects = new Map();
-    this.disposable = new Disposable();
 
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       eventBus.subscribe("object:moved", ({ entityId }) => {
         this.updateSnapPointTransforms(entityId);
       })
     );
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       eventBus.subscribe("objects:entity:created", ({ entity }) => {
         this.updateSnapPointTransforms(entity.id);
         this.updateAllSnapPointVisuals();
@@ -138,7 +137,6 @@ class SnapPointSystem extends System {
 
   dispose() {
     console.log('[SnapPointSystem] dispose() called');
-    this.disposable.dispose();
 
     if (this.hasRendering) {
       for (const [_entityId, visual] of this.visualObjects) {
@@ -163,6 +161,7 @@ class SnapPointSystem extends System {
     // Clear references
     this.sceneCollection = null;
     this.eventBus = null;
+    super.dispose();
   }
 
   /**

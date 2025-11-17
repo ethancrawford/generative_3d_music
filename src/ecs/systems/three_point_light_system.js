@@ -44,6 +44,21 @@ class ThreePointLightSystem extends System {
     light.decay = pointLightComp.decay;
     light.distance = pointLightComp.distance;
   }
+
+  dispose() {
+    console.log('[ThreePointLightSystem] Disposing lights');
+
+    // Clean up lights
+    for (const [_id, light] of this.lightObjects) {
+      for (const [_, scene] of this.sceneCollection) {
+        scene.remove(light);
+      }
+    }
+    this.lightObjects.clear();
+    this.sceneCollection = null;
+
+    super.dispose();
+  }
 }
 
 export { ThreePointLightSystem };

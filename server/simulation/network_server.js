@@ -385,8 +385,8 @@ export class NetworkServer {
     }
 
     this.clients.delete(client.clientId);
-    client.close();
-    log(`Client disconnected: ${client.clientId}`);
+    client.dispose();
+    log(`Client disconnected and disposed: ${client.clientId}`);
   }
 
   startHeartbeatCheck() {

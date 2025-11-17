@@ -33,7 +33,6 @@ class CursorSystem extends System {
       y: false,
       z: false
     };
-    this.disposable = new Disposable();
 
     if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
       this.show();
@@ -79,19 +78,19 @@ class CursorSystem extends System {
   }
 
   setUpEventListeners() {
-    this.disposable.registerDisposable(
+    this.registerSubscription(
       this.stateStore.subscribe("mode", (mode) => {
         (mode == MODES.USER) && (this.stateStore.get("currentTool") == TOOLS.CURSOR) ? this.show() : this.hide();
       })
     );
 
-    this.disposable.registerDisposable(
+    this.registerSubscription(
       this.stateStore.subscribe("currentTool", (tool) => {
         (this.stateStore.get("mode") == MODES.USER) && (tool == TOOLS.CURSOR) ? this.show() : this.hide();
       })
     );
 
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       this.eventBus.subscribe('mouse:down', (mouseData) => {
         if (this.stateStore.get("currentTool") == TOOLS.CURSOR) {
           this.dragStartPosition.copy(mouseData.worldPosition10);
@@ -101,21 +100,21 @@ class CursorSystem extends System {
       })
     );
 
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       this.eventBus.subscribe("mouse:drag", (mouseData) => {
         this.isDragging = true;
         this.handleCursorMove(mouseData);
       })
     );
 
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       this.eventBus.subscribe("mouse:drag:end", (_mouseData) => {
         this.isDragging = false;
         this.setAxisVisibility(false, false, false);
       })
     );
 
-    this.disposable.registerSubscription(
+    this.registerSubscription(
       this.eventBus.subscribe("window:keydown", ({event}) => {
         this.onKeyDown(event);
       })
@@ -264,7 +263,6 @@ class CursorSystem extends System {
   dispose() {
     console.log('[CursorSystem] dispose() called');
     // Unsubscribe from all events
-    this.disposable.dispose();
 
     // Remove and dispose visual objects
     if (this.cursor3D) {
@@ -282,6 +280,8 @@ class CursorSystem extends System {
       this.disposeObject3D(this.axisGuides);
       this.axisGuides = null;
     }
+
+    super.dispose();
 
     // Clear references
     this.stateStore = null;

@@ -305,7 +305,7 @@ class OSCSystem extends System {
   }
 
   // Clean shutdown
-  close() {
+  dispose() {
     if (this.reconnectInterval) {
       clearInterval(this.reconnectInterval);
       this.reconnectInterval = null;
@@ -313,7 +313,10 @@ class OSCSystem extends System {
 
     if (this.ws) {
       this.ws.close();
+      this.ws = null;
     }
+    this.eventBus = null;
+    super.dispose();
   }
 }
 
