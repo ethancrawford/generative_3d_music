@@ -399,7 +399,7 @@ class CoreWorld {
 
   update(deltaTime) {
     const now = Date.now();
-    log(`[CoreWorld] Update tick at ${new Date(now).toLocaleTimeString()}, entities: ${this.entities.size}`);
+    // log(`[CoreWorld] Update tick at ${new Date(now).toLocaleTimeString()}, entities: ${this.entities.size}`);
 
     try {
       // Remove inactive entities

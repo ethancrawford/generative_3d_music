@@ -37,6 +37,7 @@ export default defineConfig({
   server: {
     // You can configure port, host, etc. here if needed
     port: 3000,
+    host: true,
     open: false, // Set to true if you want browser to open automatically
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',

@@ -118,6 +118,7 @@ class StateStore {
   dispose() {
     // Clear all subscribers
     this.subscribers.clear();
+    this.state = {};
   }
 }
 

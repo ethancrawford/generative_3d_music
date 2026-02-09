@@ -179,9 +179,21 @@ export class NetworkServer {
   }
 
   handleNewConnection(ws) {
-    ws.on('message', (data) => this.handleMessage(ws, data));
-    ws.on('close', () => this.handleClientDisconnect(ws));
-    ws.on('error', (err) => log('WebSocket error:', err));
+    log('[NetworkServer] New connection');
+
+    ws.on('message', (data) => {
+      log('[NetworkServer] handling message:', data.toString());
+      this.handleMessage(ws, data);
+    });
+
+    ws.on('close', (code, reason) => {
+      log('[NetworkServer] closing connection:', { code, reason: reason.toString() });
+      this.handleClientDisconnect(ws);
+    });
+
+    ws.on('error', (err) => {
+      log('[NetworkServer] WebSocket error:', err);
+    });
   }
 
   handleMessage(ws, data) {
@@ -237,26 +249,34 @@ export class NetworkServer {
     const clientType = message.payload?.clientType;
     const accessToken = message.payload?.accessToken;
 
+    log(`[handleClientConnect] clientId: ${clientId}, clientType: ${clientType}, accessToken: ${accessToken}`);
+    log(`[handleClientConnect] Expected token: ${this.accessToken}`);
     // Validate clientId format
-    if (!import.meta.env?.DEV && !this.isValidClientId(clientId)) {
+    if (!this.isValidClientId(clientId)) {
       log(`Invalid clientId format: ${clientId}`);
       this.sendToWebSocket(
-        ws, MESSAGE_TYPES.CONNECTION_REJECTED, { reason: CONNECTION_REJECTION_REASONS.INVALID_CLIENT_ID }
+        ws, MESSAGE_TYPES.CONNECTION_REJECTED, 
+        { reason: CONNECTION_REJECTION_REASONS.INVALID_CLIENT_ID }
       );
       ws.close();
       return;
     }
 
     // Validate access token
-
     if (accessToken !== this.accessToken) {
       log(`Invalid access token from ${clientId}`);
+      log(`  Received: ${accessToken}`);
+      log(`  Expected: ${this.accessToken}`);
       this.sendToWebSocket(
-        ws, MESSAGE_TYPES.CONNECTION_REJECTED, { reason: CONNECTION_REJECTION_REASONS.INVALID_ACCESS_TOKEN }
+        ws, MESSAGE_TYPES.CONNECTION_REJECTED, 
+        { reason: CONNECTION_REJECTION_REASONS.INVALID_ACCESS_TOKEN }
       );
       ws.close();
       return;
     }
+
+    log(`✅ Client ${clientId} authentication successful`);
+
 
     // Check for duplicate connection
     if (this.clients.has(clientId)) {
@@ -313,7 +333,7 @@ export class NetworkServer {
 
     // Case 2: Old, already-skipped message.
     if (sequenceNumber <= client.lastInboundSequence) {
-      console.warn(`[NetworkServer] Stale sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
+      warn(`[NetworkServer] Stale sequence from ${client.clientId}: got ${sequenceNumber}, expected > ${client.lastInboundSequence}`);
       this.sendToClient(client, MESSAGE_TYPES.COMMAND_REJECTED, {
         reason: COMMAND_REJECTION_REASONS.OUT_OF_ORDER,
         message: `Stale sequence number: ${sequenceNumber}`
@@ -468,7 +488,7 @@ export class NetworkServer {
   sendToClientById(clientId, messageType, payload) {
     const client = this.clients.get(clientId);
     if (!client) {
-      console.log(`[NetworkServer] Client not found: ${clientId}`);
+      log(`[NetworkServer] Client not found: ${clientId}`);
       return false;
     }
     return this.sendToClient(client, messageType, payload);
@@ -514,8 +534,15 @@ export class NetworkServer {
     return this.commandHandlers.has(messageType);
   }
 
-
   isValidClientId(clientId) {
-    return typeof clientId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId);
+    if (typeof clientId !== 'string') {
+      return false;
+    }
+
+    if (config.development.verbose && clientId.startsWith('test-client-')) {
+      return true;
+    }
+
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId);
   }
 }

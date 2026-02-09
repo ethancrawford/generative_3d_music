@@ -27,7 +27,6 @@ class EventBus {
       if (index > -1) {
         callbacks.splice(index, 1);
       }
-
       // Clean up empty listener arrays
       if (callbacks.length === 0) {
         this.listeners.delete(event);
