@@ -150,7 +150,7 @@ This runs:
 
 **Option 1: All on one machine (development)**
 ```bash
-yarn dev:distributed
+yarn dev
 ```
 
 **Option 2: Separate processes**
@@ -162,7 +162,7 @@ yarn server
 
 Terminal 2 - Start the display client:
 ```bash
-yarn dev
+yarn client
 ```
 
 Terminal 3 - OSC bridge (if using OSC):
@@ -346,9 +346,9 @@ osc_receive 8082
 ### Available Scripts
 
 ```bash
-yarn dev              # Start standalone mode (client + OSC bridge)
-yarn dev:distributed  # Start distributed mode (server + client + bridge)
 yarn server           # Start server only
+yarn bridge           # Start OSC Bridge only
+yarn client           # Start client only
 yarn build            # Production build
 yarn preview          # Preview production build
 yarn test             # Run tests

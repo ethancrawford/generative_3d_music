@@ -25,6 +25,9 @@ import { View } from "./ecs/components/view.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 
 import { OSCSystem } from "./ecs/systems/osc_system.js";
+import { MetadataInterpreter } from "./domain/music/MetadataInterpreter.js";
+import { MockOSCSender } from "./dev/MockOSCSender.js";
+import { MetadataLogger } from "./dev/MetadataLogger.js";
 // import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { ThreeDirectionalLightSystem } from "./ecs/systems/three_directional_light_system.js";
 import { ThreeAmbientLightSystem } from "./ecs/systems/three_ambient_light_system.js";
@@ -152,12 +155,40 @@ class App {
     this.world.addSystem(new TransformSystem(this.world));
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
+    this.metadataInterpreter = new MetadataInterpreter(this.eventBus);
+    this.oscSystem = new OSCSystem(this.world, this.eventBus, this.stateStore, this.metadataInterpreter);
+    this.world.addSystem(this.oscSystem);
     this.world.addSystem(new OSCSystem(this.world, this.eventBus));
     this.world.addSystem(new CursorSystem(this.world, this.stateStore, this.eventBus, viewSystem, sceneCollection, cameraCollection));
     this.world.addSystem(new SnapPointSystem(this.world, this.eventBus, sceneCollection));
     // this.rulesManager = new RulesManager();
 
-    this.initializeManagers();
+    if (import.meta.env.DEV) {
+      this.mockOSC = new MockOSCSender(this.oscSystem);
+      this.metadataLogger = new MetadataLogger(this.eventBus);
+
+      // Expose to window
+      window.mockOSC = this.mockOSC;
+      window.oscSystem = this.oscSystem;
+      window.metadataLogger = this.metadataLogger;
+
+      console.log('='.repeat(60));
+      console.log('DEVELOPMENT MODE: Mock OSC Sender Available');
+      console.log('='.repeat(60));
+      console.log('Musical Mode messages (new):');
+      console.log('  mockOSC.performanceStart()');
+      console.log('  mockOSC.loopStart({ id: "test", intensity: 0.8 })');
+      console.log('  mockOSC.runSimpleSequence()');
+      console.log('');
+      console.log('Control messages (existing):');
+      console.log('  mockOSC.createObject({ type: "cube", x: 0, y: 1, z: 0 })');
+      console.log('  mockOSC.testControlMessages()');
+      console.log('');
+      console.log('Stats:');
+      console.log('  oscSystem.getMetadataStats()');
+      console.log('  metadataLogger.getEvents()');
+      console.log('='.repeat(60));
+    }
     this.setupEventListeners(this.world.renderer.domElement, viewSystem, this.eventBus);
 
     // We can also set up ECS event listeners in the world now (we needed to wait until viewSystem was created).
@@ -235,10 +266,6 @@ class App {
     return [ ambientLight, directionalLight, accentLight ];
   }
 
-  initializeManagers() {
-    this.oscSystem = new OSCSystem(this.world, this.eventBus);
-  }
-
   setupEventListeners(canvas, viewSystem, eventBus) {
     // Need to figure out where to put eventListeners that set the current view.
 
@@ -259,6 +286,16 @@ class App {
    */
   dispose() {
     console.log('[App] Starting cleanup...');
+
+    if (this.metadataLogger) {
+      this.metadataLogger.destroy();
+      this.metadataLogger = null;
+    }
+
+    if (this.mockOSC) {
+      this.mockOSC.stopSequence();
+      this.mockOSC = null;
+    }
 
     // 1. Stop the world (also cleans up systems and subscriptions)
     if (this.world) {
