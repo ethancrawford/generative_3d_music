@@ -34,7 +34,7 @@ const NETWORK_MODES = {
 class StateStore {
   constructor() {
     this.state = {
-      networkMode: NETWORK_MODES.CLIENT, // 'standalone' | 'client' | 'server'
+      networkMode: NETWORK_MODES.STANDALONE, // 'standalone' | 'client' | 'server'
       serverUrl: 'ws://localhost:8080',
       clientId: "test-client-1", // generateClientId(),
       clientType: CLIENT_TYPES.CONTROL, // 'control' | 'display'

@@ -1,0 +1,104 @@
+[
+  {
+    "id": "loop_start_spawn_objects",
+    "name": "Loop Start ? Spawn Objects",
+    "description": "When a loop starts, create visual objects for it",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_start"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "sphere_basic",
+          "quantity": 3,
+          "placement": "scatter",
+          "ownerId": "{metadata.id}",
+          "persistence": "{metadata.persistence}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "loop_stop_remove_objects",
+    "name": "Loop Stop ? Remove Objects",
+    "description": "When a loop stops, remove its visual objects",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_stop"
+    },
+    "conditions": [],
+    "actions": [
+      {
+        "type": "remove_object",
+        "params": {
+          "ownerId": "{metadata.id}",
+          "despawnStrategy": "{metadata.despawn}",
+          "duration": "{metadata.duration}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "rhythmic_loop_geometric",
+    "name": "Rhythmic Loop ? Geometric Objects",
+    "description": "Rhythmic loops use geometric shapes",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_start"
+    },
+    "conditions": [
+      {
+        "property": "loopType",
+        "operator": "equals",
+        "value": "rhythmic"
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "cube_basic",
+          "quantity": 5,
+          "placement": "grid",
+          "ownerId": "{metadata.id}",
+          "persistence": "{metadata.persistence}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "melodic_loop_organic",
+    "name": "Melodic Loop ? Organic Objects",
+    "description": "Melodic loops use organic shapes",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_start"
+    },
+    "conditions": [
+      {
+        "property": "loopType",
+        "operator": "equals",
+        "value": "melodic"
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "torus_basic",
+          "quantity": 4,
+          "placement": "scatter",
+          "ownerId": "{metadata.id}",
+          "persistence": "{metadata.persistence}"
+        }
+      }
+    ]
+  }
+]

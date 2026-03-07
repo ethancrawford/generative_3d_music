@@ -1,46 +1,78 @@
 # Generative 3D Music
 
-An interactive generative 3D art and music visualisation system that creates visual compositions whilst sending OSC messages to external music systems. Designed for live performance and interactive music creation with Sonic Pi or other OSC-compatible software.
+An interactive generative 3D art and music visualisation system that creates visual compositions driven by musical metadata from Sonic Pi or other OSC-compatible software. The system features a complete generative visual pipeline that responds to musical structure, tension, and narrative progression.
+
+## Current Status
+
+**Phase: Generative Visual System (Complete)**
+- ✅ Musical metadata interpretation (OSC → domain objects)
+- ✅ Rules-based visual generation (metadata → commands)
+- ✅ Scene director with archetype management
+- ✅ Procedural object placement with multiple algorithms
+- ✅ Object library with rich metadata
+- ⚠️ Network mode (client-server) implemented but not currently used
+- 🚧 Model loading, despawn animations, camera choreography (planned)
+
+**See [HANDOVER.md](HANDOVER.md) for complete implementation status and architecture details.**
 
 ## Architecture Overview
 
-The project now supports both **standalone** and **distributed client-server** modes:
+### Generative Visual Pipeline (Current Mode)
 
-### Standalone Mode (Current Default)
-- Single device operation
-- Full simulation runs in browser
-- Direct OSC communication via WebSocket bridge
-- Ideal for solo performances and development
-
-### Distributed Mode (In Development)
-- **Server**: Authoritative simulation running in Node.js
-- **Display Client**: High-fidelity visualisation for audience
-- **Control Clients**: Mobile/tablet interfaces for player interaction
-- **OSC Bridge**: Bidirectional OSC ↔ WebSocket translation
+The system creates visual compositions automatically in response to musical metadata from Sonic Pi:
 
 ```
-┌─────────────────┐
-│  Display Client │  (Full quality visualisation)
-│   (Browser)     │
-└────────┬────────┘
-         │
-    ┌────┴─────────────────┐
-    │   Server (Node.js)   │  (Authoritative simulation)
-    │   Network Server     │
-    │   OSC Bridge         │
-    └────┬─────────────┬───┘
-         │             │
-    ┌────┴──────┐ ┌───┴──────┐
-    │  Control  │ │  Control │  (Mobile/tablet)
-    │  Client 1 │ │  Client 2 │
-    └───────────┘ └──────────┘
-         │             │
-         └──OSC──┬─────┘
-              ┌──┴──┐
-              │Sonic│
-              │ Pi  │
-              └─────┘
+┌──────────────┐
+│   Sonic Pi   │  Sends musical metadata via OSC
+│ (Live Coding)│  (loops, tension, narrative, etc.)
+└──────┬───────┘
+       │ OSC
+   ┌───┴────────────┐
+   │  OSC Bridge    │  WebSocket ↔ OSC translation
+   └───┬────────────┘
+       │ WebSocket
+   ┌───┴──────────────────────────────────┐
+   │  Generative Visual Pipeline          │
+   │                                       │
+   │  1. Metadata Interpreter              │
+   │     OSC → Rich domain objects         │
+   │                                       │
+   │  2. Rules Engine                      │
+   │     Metadata → Visual commands        │
+   │     (JSON-defined, user-editable)     │
+   │                                       │
+   │  3. Scene Director                    │
+   │     Manages archetypes & aesthetics   │
+   │     Ensures visual coherence          │
+   │                                       │
+   │  4. Object Library                    │
+   │     Queryable object repository       │
+   │     Rich metadata (tags, affinity)    │
+   │                                       │
+   │  5. Procedural Generation             │
+   │     Commands → 3D objects in scene    │
+   │     Multiple placement algorithms     │
+   │                                       │
+   └───────────────┬───────────────────────┘
+                   │
+           ┌───────┴────────┐
+           │  Three.js      │  Visual output
+           │  Renderer      │
+           └────────────────┘
 ```
+
+**Key Modes:**
+- **Visual Mode**: (most incomplete) User places objects → generates OSC for music
+- **Musical Mode** (in progress): Sonic Pi sends metadata → generates visuals
+- **Autonomous Mode** (future): System handles both music and visuals
+
+### Distributed Mode (Implemented but Not Currently Used)
+
+The system also supports client-server architecture for multi-user interaction:
+- **Server**: Authoritative simulation in Node.js
+- **Display Client**: High-fidelity visualisation
+- **Control Clients**: Mobile/tablet interfaces
+- Currently configured for standalone operation
 
 ### Three.js Resource Management
 
@@ -88,22 +120,30 @@ The `ThreeObject` component marks entities that have Three.js resources requirin
 
 ## Features
 
-### Core Functionality
-- **Dual Mode Operation**: Switch between user-controlled and generative object placement
-- **3D Primitives**: Cube, sphere, cylinder, cone, and torus objects with snap points
-- **OSC Integration**: Bidirectional OSC communication via WebSocket bridge
-- **Real-time Interaction**: Click to place objects, right-click to remove
-- **Dynamic Messaging**: Objects send periodic OSC messages based on properties and relationships
-- **ECS Architecture**: Entity-Component-System design for flexible simulation logic
+### Generative Visual System (Current Focus)
+- **Musical Metadata Interpretation**: OSC messages parsed into rich domain objects (tension, energy, loops, phrases)
+- **Rules Engine**: JSON-defined rules map musical events to visual commands
+- **Scene Archetypes**: Three visual "worlds" (Geometric Void, Organic Flow, Kinetic Narrative)
+- **Scene Director**: Manages aesthetic coherence, smooth archetype transitions, palette management
+- **Object Library**: 5+ primitive objects with rich metadata (emotional qualities, archetype affinity, tags)
+- **Procedural Placement**: Multiple algorithms (grid, scatter, radial) with archetype-aware positioning
+- **Object Ownership**: Visual objects linked to musical loops, removed when loops stop
+- **Real-time Adaptation**: Scene responds to tension, energy, and narrative changes from music
 
-### Client-Server Features (Phase 3 - In Progress)
+### Core Functionality
+- **3D Primitives**: Cube, sphere, cylinder, cone, torus with configurable properties
+- **OSC Integration**: Bidirectional OSC communication via WebSocket bridge
+- **ECS Architecture**: Entity-Component-System design for flexible simulation logic
+- **Automatic Cleanup**: Comprehensive resource management prevents memory leaks
+
+### Client-Server Features (In Progress)
 - **Authoritative Server**: Headless Node.js simulation for multi-client synchronisation
 - **Network Protocol**: Custom message protocol with sequence numbers and acknowledgements
 - **State Synchronisation**: Delta updates and full state refresh mechanisms
 - **Auto-reconnection**: Resilient client connections with exponential backoff
 - **Error Handling**: Comprehensive error types and centralised error management
 
-### Planned Features (Phase 4)
+### Planned Features
 - **Player Queue System**: Turn-based interaction with up to 20 concurrent users
 - **Planning Mode**: Preview and select objects whilst waiting in queue
 - **Adaptive Quality**: Different visualisation fidelity for different client types
@@ -148,12 +188,7 @@ This runs:
 
 ### Running in Client-Server Mode
 
-**Option 1: All on one machine (development)**
-```bash
-yarn dev
-```
-
-**Option 2: Separate processes**
+**Separate processes***
 
 Terminal 1 - Start the simulation server:
 ```bash
@@ -167,7 +202,7 @@ yarn client
 
 Terminal 3 - OSC bridge (if using OSC):
 ```bash
-node server/osc_bridge.js
+yarn bridge
 ```
 
 ### Configuration
@@ -175,60 +210,155 @@ node server/osc_bridge.js
 Edit `config/default.js` to customise:
 - Network ports and addresses
 - OSC settings
+- **Scene defaults (archetype, palette)**
 - Rendering quality
-- Interaction parameters
 - Simulation tick rate
 
 Key configuration options:
 ```javascript
-network.server.port: 8080        // WebSocket server port
-network.server.accessToken: null // Auth token (auto-generated if null)
-osc.bridge.websocketPort: 8081   // OSC bridge WebSocket port
-osc.bridge.inputPort: 8080       // OSC input from external apps
-osc.bridge.outputPort: 8082      // OSC output to external apps
-world.tickRate: 60               // Simulation updates per second
+network.server.port: 8080          // WebSocket server port
+network.server.accessToken: null   // Auth token (auto-generated if null)
+osc.bridge.websocketPort: 8081     // OSC bridge WebSocket port
+osc.bridge.inputPort: 8080         // OSC input from Sonic Pi
+osc.bridge.outputPort: 8082        // OSC output to Sonic Pi
+scene.defaultArchetype: 'geometric_void'  // Starting archetype
+scene.defaultPalette: [...]        // Fallback color palette
+world.tickRate: 60                 // Simulation updates per second
 ```
 
 ## Usage
 
-### Controls
+### Musical Mode (Current Primary Use)
 
-- **Left Click**: Place the selected primitive object
-- **Right Click**: Remove an object
-- **Middle Mouse + Drag**: Rotate camera view
-- **Mouse Wheel**: Zoom in/out
-- **Mode Toggle**: Switch between User and Generative modes
-- **Tool Toggle**: Switch between Select and Cursor placement modes
+In Musical Mode, Sonic Pi compositions drive the visual generation:
 
-### User Mode
-In User mode, you control the simulation to generate music:
+1. **Start the system**:
+   ```bash
+   yarn dev
+   ```
+
+2. **In Sonic Pi**, send OSC messages to control visuals:
+   ```ruby
+   # Start performance
+   osc "/macro/performance/start", 120, 42, "geometric_void"
+
+   # Start a loop - creates objects
+   osc "/meso/loop/start", "drums", "rhythmic", 0.8, "section"
+
+   # Change tension - affects colors/placement
+   osc "/macro/narrative/tension", 0.7
+
+   # Stop loop - removes objects
+   osc "/meso/loop/stop", "drums", "gradual", 3.0
+
+   # Change archetype - transforms entire scene
+   osc "/macro/aesthetic/archetype", "organic_flow", 8.0
+   ```
+
+3. **Watch the scene evolve** based on your musical composition
+
+### Development/Testing Mode
+
+Use the browser console to test without Sonic Pi:
+
+```javascript
+// Send mock OSC messages
+mockOSC.performanceStart({ tempo: 120, seed: 42, archetype: 'geometric_void' });
+mockOSC.loopStart({ id: 'drums', loopType: 'rhythmic', intensity: 0.7 });
+mockOSC.narrativeTension(0.8);
+mockOSC.changeArchetype({ archetype: 'organic_flow', blendDuration: 8.0 });
+
+// Run automated test sequence
+await mockOSC.runSimpleSequence();
+
+// Check system stats
+rulesEngine.getStats();
+sceneDirector.getState();
+proceduralGenSystem.getStats();
+```
+
+### Visual Mode
+
+In Visual Mode, you manually place objects that send OSC to music software:
 1. Select a primitive from the menu
 2. Click in the 3D space to place objects
-3. Objects automatically send OSC messages to your music software
+3. Objects automatically send OSC messages
 4. Right-click objects to remove them
 
-### Generative Mode
-In Generative mode, your music controls the simulation:
-1. Switch to Generative mode
-2. Send OSC messages from Sonic Pi or other software
-3. Objects are created/removed automatically based on incoming messages
-4. Manual object placement is disabled
-
-### Cursor Tool (Advanced)
-For precise object placement with axis constraints:
-1. Select the Cursor tool
-2. Press and hold mouse button to see axis guides
-3. Press `X`, `Y`, or `Z` whilst dragging to constrain movement
-4. Press `A` to place an object at the cursor position
+**Note**: Most development focus is currently on Musical Mode.
 
 ## OSC Integration
 
+### Musical Metadata Protocol
+
+The system uses a hierarchical OSC message protocol designed for musical performances:
+
+#### MACRO Level (Rare, ~every 30-60 seconds)
+Global performance structure and aesthetic changes:
+```
+/macro/performance/start <tempo> <seed> <archetype>
+/macro/section/begin <name> <archetype> <tension>
+/macro/section/transition <from> <to> <duration>
+/macro/aesthetic/archetype <archetype> <blendDuration>
+/macro/aesthetic/palette <color1> <color2> ...
+/macro/narrative/tension <0.0-1.0>
+/macro/narrative/energy <0.0-1.0>
+/macro/narrative/emotion <string>
+```
+
+#### MESO Level (Moderate, ~every 4-16 beats)
+Musical phrases, loops, and textural changes:
+```
+/meso/loop/start <id> <type> <intensity> <persistence>
+/meso/loop/stop <id> <despawn> <duration>
+/meso/phrase/begin <id> <character> <harmony> <durationBeats>
+/meso/phrase/end <id>
+/meso/texture/change <density> <brightness>
+/meso/harmony/shift <quality> <tension>
+```
+
+#### MICRO Level (Frequent, per beat/note - Phase 2)
+Beat-level and note-level events (planned):
+```
+/micro/beat/trigger <intensity> <beatNum> <barNum>
+/micro/note/on <pitch> <velocity> <timbre> <loopId>
+```
+
+### Example Sonic Pi Usage
+
+```ruby
+use_bpm 120
+
+# Start performance with archetype
+osc_send "127.0.0.1", 9000, "/macro/performance/start", 120, 42, "geometric_void"
+
+live_loop :drums do
+  # Start loop - spawns visual objects
+  osc_send "127.0.0.1", 9000, "/meso/loop/start", "drums", "rhythmic", 0.8, "section"
+
+  16.times do
+    sample :drum_heavy_kick
+    sleep 0.5
+  end
+
+  # Stop loop - removes visual objects
+  osc_send "127.0.0.1", 9000, "/meso/loop/stop", "drums", "gradual", 4.0
+  stop
+end
+
+live_loop :tension_control do
+  # Update scene tension based on musical development
+  osc_send "127.0.0.1", 9000, "/macro/narrative/tension", 0.7
+  sleep 8
+end
+```
+
 ### Bridge Architecture
-The OSC bridge handles communication between browser and external OSC applications:
+The OSC bridge handles communication between browser and Sonic Pi:
 
 - **WebSocket Port**: 8081 (browser ↔ bridge)
-- **OSC Input Port**: 8080 (receives from external apps)
-- **OSC Output Port**: 8082 (sends to external apps)
+- **OSC Input Port**: 8080 (receives from Sonic Pi)
+- **OSC Output Port**: 8082 (sends to Sonic Pi)
 - **Address**: 127.0.0.1 (localhost)
 
 ### Configuring External Software
@@ -297,18 +427,43 @@ osc_receive 8082
 
 ```
 ├── src/
-│   ├── main.js                  # Application entry point
-│   ├── client_world.js          # Browser-based simulation with rendering
-│   ├── state_store.js           # Application state management
-│   ├── event_bus.js             # Event system for decoupled communication
-│   ├── user_object_placement.js # User interaction handling
-│   ├── placement_preview.js     # Visual object placement feedback
-│   ├── domain/
-│   │   └── errors.js            # Custom error classes
+│   ├── main.js                   # Application entry point
+│   ├── client_world.js           # Browser-based simulation with rendering
+│   ├── state_store.js            # Application state management
+│   ├── event_bus.js              # Event system for decoupled communication
+│   ├── user_object_placement.js  # User interaction handling
+│   ├── placement_preview.js      # Visual object placement feedback
+│   ├── object_snapping.js        # Domain object representing object snapping logic
+│   ├── stimulus_application.js   # Stimulus application entry point
+│   ├── domain/                   # Domain separated entities, services and utilities
+│   │   ├── errors.js             # Custom error classes
+│   │   ├── music/
+│   │   │    ├── MetadataInterpreter.js  # Translates Metadata into eventBus events
+│   │   │    ├── MusicMetadata.js        # Domain entities representing incoming Musical Metadata from OSC messages
+│   │   │    └── OSCMessageParser.js     # Parses incoming OSC messages and constructs MusicMetadata objects
+│   │   ├── rules/
+│   │   │   ├── RuleEvaluator.js  # Evaluates rules against metadata and generates commands
+│   │   │   ├── RuleLibrary.js    # Repository that manages rule storage and retrieval
+│   │   │   └── RuleSchema.js     # Schema and validation for generative rules
+│   │   └── visual/
+│   │       ├── placement/                        # Domain folder for 3d positioning/placement algorithms of objects
+│   │       │   ├── GridPlacement.js              # Algorithm for arranging objects in a grid
+│   │       │   ├── PlacementAlgorithm.js         # Base class for a 3d object placement algorithm
+│   │       │   ├── PlacementAlgorithmManager.js  # Manages placement algorithms
+│   │       │   ├── RadialPlacement.js            # Algorithm for arranging objects in a radial pattern
+│   │       │   └── ScatterPlacement.js           # Algorithm for arranging objects randomly in a region
+│   │       ├── ObjectLibrary.js            # Repository of 3D object definitions for visual mode
+│   │       ├── ObjectMetadata.js           # Schema and defaults for metadata domain entities of 3d objects
+│   │       ├── SceneArchetype.js           # Domain entity that holds characteristics of a particular 3d scene archetype
+│   │       ├── SceneDirector.js            # Service that manages scene state, archetypes, and transitions
+│   │       ├── SceneState.js               # Domain entity that contains current state of an instanced scene archetype
+│   │       ├── VisualCommand.js            # High level instructions that map to ECS operations
+│   │       ├── archetype-definitions.json  # Properties describing available scene archetypes
+│   │       └── object-library.json         # Properties describing available 3d objects for scenes
 │   ├── ecs/
-│   │   ├── core/                # ECS framework (Entity, Component, System)
-│   │   ├── components/          # Reusable components (Transform, Mesh, etc.)
-│   │   └── systems/             # Game logic systems
+│   │   ├── core/                         # ECS framework (Entity, Component, System)
+│   │   ├── components/                   # Reusable components (Transform, Mesh, etc.)
+│   │   └── systems/                      # Game logic systems
 │   │       ├── three_object_cleanup_system.js  # Centralized Three.js cleanup
 │   │       ├── scene_system.js                 # Scene membership management
 │   │       ├── transform_system.js             # Position/rotation updates
@@ -404,11 +559,11 @@ class MySystem extends System {
   static get requiredComponents() {
     return [Transform, MyComponent];
   }
-  
+
   static get runOn() {
     return ['client', 'server']; // or just ['client']
   }
-  
+
   update(deltaTime) {
     for (const entity of this.entities) {
       // Process entities
@@ -466,32 +621,68 @@ Message envelope structure:
 
 ## Future Development
 
-### Phase 4: Multi-User Interactive Performance
-- [ ] Player queue system with turn management
-- [ ] Planning mode for queue participants
-- [ ] Object catalogue with interactive previews
-- [ ] Adaptive rendering quality per client type
-- [ ] Turn timer and notifications
-- [ ] Queue status UI
+### Immediate Priorities (Next Developer)
 
-### Phase 5: Rules and Behaviours
-- [ ] Visual rule editor
-- [ ] Object interaction rules
-- [ ] Conditional behaviours based on proximity
-- [ ] Rule persistence and sharing
+#### 1. Despawn Animations (High Impact, ~1 week)
+Currently objects disappear instantly. Implement graceful removal:
+- Fade out over time
+- Shrink to nothing
+- Fall over/topple
+- Dissolve/particle dispersion
+- Use object metadata `despawnOptions` already defined
 
-### Phase 6: Advanced Features
-- [ ] Object assemblies (combining primitives)
-- [ ] Visual snap point system
-- [ ] Persistence (save/load worlds)
-- [ ] Recording and playback
-- [ ] Performance analytics
+**Files to modify**:
+- `src/ecs/systems/procedural_generation_system.js` - `_executeRemoveObject()`
+- Create new despawn animation system or extend existing
 
-### Distribution
-- [ ] Single executable with embedded Node.js
-- [ ] Merge SvelteKit static MPA for UI
-- [ ] Package for Sonic Pi community
-- [ ] Documentation and tutorials
+#### 2. Model Loading Support (~2 weeks)
+Support .glb files beyond primitives:
+- Implement GLTFLoader integration
+- Handle model caching and instantiation
+- Apply palette colors to loaded models
+- Update `object-library.json` with model entries
+
+**Files to modify**:
+- `src/ecs/systems/procedural_generation_system.js` - `_createObjectEntity()`
+- `src/domain/visual/ObjectLibrary.js` - Model loading logic
+
+#### 3. Camera Choreography (~1-2 weeks)
+Dynamic camera based on scene state:
+- Implement camera movement strategies (static, orbit, following)
+- Use archetype `cameraStyle` preferences
+- Smooth transitions between camera states
+- Focus on objects or groups
+
+**Files to create**:
+- `src/ecs/systems/camera_choreography_system.js`
+- Update `SceneDirector` to control camera
+
+#### 4. Advanced Placement Algorithms (~1 week)
+Add more sophisticated placement patterns:
+- Spiral patterns
+- Wave/sine distributions
+- Foreground/midground/background composition
+- Fractal arrangements
+
+**Files to modify**:
+- `src/domain/visual/placement/` - Add new algorithm files
+- `PlacementAlgorithmManager.js` - Register new algorithms
+
+### Medium Priority
+
+- **Object Behaviors**: Rotation, floating, pulsing animations
+- **Lighting System**: Dynamic lighting responding to mood/archetype
+- **More Archetypes**: Urban/Industrial, Cosmic/Space, Chaotic/Glitch
+- **Advanced Rules**: More sophisticated mappings
+- **Performance Optimization**: Object pooling, LOD, complexity management
+
+### Lower Priority
+
+- **GUI Rule Editor**: Visual rule builder interface
+- **Scene Recording**: Capture and replay performances
+- **Particle Effects**: Trails, explosions, ambient particles
+- **Multi-User Mode**: Use existing client-server architecture for audience participation
+- **Artificial Life Simulation Mode**: A kind of visual mode inspired by both the SimTunes game by Maxis and the late 90's artificial life simulation, Technosphere, where the host and audiences can add objects representing 'creatures' or 'mechanisms' that can have components added to them, that add behaviours or visual qualities that influence the generated music.
 
 ## Memory Management
 
@@ -534,7 +725,3 @@ Built with:
 - [Three.js](https://threejs.org/) - 3D graphics
 - [osc.js](https://github.com/colinbdclark/osc.js/) - OSC protocol
 - [Sonic Pi](https://sonic-pi.net/) - Live coding music (target platform)
-
----
-
-**Status**: Active Development (Phase 3 - Client-Server Architecture)

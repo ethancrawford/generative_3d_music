@@ -1,0 +1,212 @@
+[
+  {
+    "id": "cube_basic",
+    "name": "Cube",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "basic", "ordered", "sharp"],
+    "emotionalQualities": {
+      "calming": 0.3,
+      "tense": 0.6,
+      "chaotic": 0.2,
+      "ordered": 0.9
+    },
+    "archetypeAffinity": {
+      "geometric_void": 1.0,
+      "organic_flow": 0.2,
+      "kinetic_narrative": 0.5
+    },
+    "despawnOptions": ["fade_out", "shrink", "explode_particles"],
+    "geometry": {
+      "primitiveType": "cube",
+      "size": 1.0
+    },
+    "spawning": {
+      "cost": "low",
+      "duration": 0.3,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": false,
+      "canPulse": true
+    }
+  },
+  {
+    "id": "sphere_basic",
+    "name": "Sphere",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "basic", "smooth", "soft"],
+    "emotionalQualities": {
+      "calming": 0.7,
+      "tense": 0.2,
+      "chaotic": 0.3,
+      "ordered": 0.6
+    },
+    "archetypeAffinity": {
+      "geometric_void": 0.8,
+      "organic_flow": 0.7,
+      "kinetic_narrative": 0.6
+    },
+    "despawnOptions": ["fade_out", "shrink", "dissolve"],
+    "geometry": {
+      "primitiveType": "sphere",
+      "radius": 0.5
+    },
+    "spawning": {
+      "cost": "low",
+      "duration": 0.4,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": true,
+      "canPulse": true
+    }
+  },
+  {
+    "id": "cylinder_basic",
+    "name": "Cylinder",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "basic", "vertical", "structural"],
+    "emotionalQualities": {
+      "calming": 0.4,
+      "tense": 0.5,
+      "chaotic": 0.2,
+      "ordered": 0.8
+    },
+    "archetypeAffinity": {
+      "geometric_void": 0.9,
+      "organic_flow": 0.4,
+      "kinetic_narrative": 0.7
+    },
+    "despawnOptions": ["fade_out", "shrink", "fall_over"],
+    "geometry": {
+      "primitiveType": "cylinder",
+      "radiusTop": 0.5,
+      "radiusBottom": 0.5,
+      "height": 1.0
+    },
+    "spawning": {
+      "cost": "low",
+      "duration": 0.4,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": false,
+      "canPulse": false
+    }
+  },
+  {
+    "id": "cone_basic",
+    "name": "Cone",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "basic", "pointed", "directional"],
+    "emotionalQualities": {
+      "calming": 0.3,
+      "tense": 0.7,
+      "chaotic": 0.4,
+      "ordered": 0.7
+    },
+    "archetypeAffinity": {
+      "geometric_void": 0.9,
+      "organic_flow": 0.3,
+      "kinetic_narrative": 0.6
+    },
+    "despawnOptions": ["fade_out", "shrink", "topple"],
+    "geometry": {
+      "primitiveType": "cone",
+      "radius": 0.5,
+      "height": 1.0
+    },
+    "spawning": {
+      "cost": "low",
+      "duration": 0.4,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": false,
+      "canPulse": false
+    }
+  },
+  {
+    "id": "torus_basic",
+    "name": "Torus",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "basic", "circular", "flowing"],
+    "emotionalQualities": {
+      "calming": 0.6,
+      "tense": 0.3,
+      "chaotic": 0.4,
+      "ordered": 0.7
+    },
+    "archetypeAffinity": {
+      "geometric_void": 0.8,
+      "organic_flow": 0.6,
+      "kinetic_narrative": 0.5
+    },
+    "despawnOptions": ["fade_out", "shrink", "spin_away"],
+    "geometry": {
+      "primitiveType": "torus",
+      "radius": 0.5,
+      "tube": 0.2
+    },
+    "spawning": {
+      "cost": "medium",
+      "duration": 0.5,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": true,
+      "canPulse": false
+    }
+  },
+  {
+    "id": "pyramid_basic",
+    "name": "Pyramid",
+    "type": "primitive",
+    "category": "geometric",
+    "tags": ["geometric", "ancient", "stable", "grounded"],
+    "emotionalQualities": {
+      "calming": 0.5,
+      "tense": 0.4,
+      "chaotic": 0.2,
+      "ordered": 0.9
+    },
+    "archetypeAffinity": {
+      "geometric_void": 0.9,
+      "organic_flow": 0.2,
+      "kinetic_narrative": 0.7
+    },
+    "despawnOptions": ["fade_out", "shrink", "crumble"],
+    "geometry": {
+      "primitiveType": "cone",
+      "radius": 0.5,
+      "height": 1.0,
+      "radialSegments": 4
+    },
+    "spawning": {
+      "cost": "low",
+      "duration": 0.4,
+      "defaultScale": 1.0
+    },
+    "behaviour": {
+      "cost": "low",
+      "canRotate": true,
+      "canFloat": false,
+      "canPulse": false
+    }
+  }
+]

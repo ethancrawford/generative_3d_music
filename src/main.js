@@ -4,6 +4,7 @@ if (import.meta.env.DEV) {
 import * as THREE from 'three';
 import { application } from "./stimulus_application.js";
 // import debug from "debug";
+import { config } from "../config/default.js";
 import ModeController from "./controllers/mode_controller.js";
 import PrimitivesController from "./controllers/primitives_controller.js";
 import StatusController from "./controllers/status_controller.js";
@@ -38,6 +39,8 @@ import { ThreeObjectCleanupSystem } from "./ecs/systems/three_object_cleanup_sys
 import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { CursorSystem } from "./ecs/systems/cursor_system.js";
 import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
+import { ProceduralGenerationSystem } from './ecs/systems/procedural_generation_system.js';
+import { ObjectOwnership } from './ecs/components/object_ownership.js';
 
 import { EventBus } from "./event_bus.js";
 import { createCamera } from "./factories/camera.js";
@@ -50,8 +53,15 @@ import { StateStore } from './state_store.js';
 import { UserObjectPlacement } from "./user_object_placement.js";
 import { PlacementPreview } from "./placement_preview.js";
 // import { ObjectManager } from './object_manager.js';
+import { ObjectLibrary } from './domain/visual/ObjectLibrary.js';
+import objectDefinitions from './domain/visual/object-library.json';
+import { SceneDirector } from './domain/visual/SceneDirector.js';
+import archetypeDefinitions from './domain/visual/archetype-definitions.json';
+
 import { NETWORK_MODES } from "./state_store.js";
 import { startMemoryMonitoring, stopMemoryMonitoring } from "./utils/memory_monitor.js";
+import { RulesEngine } from './domain/rules/RulesEngine.js';
+import defaultRules from './domain/rules/default-rules.json';
 
 let appInstance = null;
 
@@ -79,6 +89,28 @@ class App {
     this.userObjectPlacement = new UserObjectPlacement(this.stateStore, this.eventBus);
     this.placementPreview = new PlacementPreview(this.stateStore, this.eventBus, this.world, sceneCollection);
     this.inputHandlers = [];
+
+    this.objectLibrary = new ObjectLibrary();
+    this.objectLibrary.loadObjects(objectDefinitions);
+
+    const defaultArchetype = config.scene?.defaultArchetype || 'geometric_void';
+    this.sceneDirector = new SceneDirector(
+      this.eventBus,
+      this.objectLibrary,
+      defaultArchetype
+    );
+    this.sceneDirector.loadArchetypes(archetypeDefinitions);
+
+    this.rulesEngine = new RulesEngine(this.eventBus);
+    this.rulesEngine.loadRules(defaultRules);
+
+    this.proceduralGenSystem = new ProceduralGenerationSystem(
+      this.world,
+      this.eventBus,
+      this.objectLibrary,
+      this.sceneDirector
+    );
+    this.world.addSystem(this.proceduralGenSystem);
 
     if (import.meta.env.DEV) {
       // Add memory inspection helper
@@ -171,8 +203,28 @@ class App {
       window.mockOSC = this.mockOSC;
       window.oscSystem = this.oscSystem;
       window.metadataLogger = this.metadataLogger;
+      window.rulesEngine = this.rulesEngine;
+      window.objectLibrary = this.objectLibrary;
 
+      console.log('Object Library:');
+      console.log('  objectLibrary.getStats()');
+      console.log('  objectLibrary.query({ category: "geometric" })');
+      console.log('  objectLibrary.getRandom({ tags: ["basic"] }, 3)');
       console.log('='.repeat(60));
+
+      window.sceneDirector = this.sceneDirector;
+      console.log('Scene Director:');
+      console.log('  sceneDirector.getState()');
+      console.log('  sceneDirector.getStats()');
+      console.log('  sceneDirector.changeArchetype("organic_flow", 8.0)');
+      console.log('='.repeat(60));
+
+      window.proceduralGenSystem = this.proceduralGenSystem;
+      console.log('Procedural Generation:');
+      console.log('  proceduralGenSystem.getStats()');
+      console.log('  proceduralGenSystem.placementManager.getAvailableAlgorithms()');
+      console.log('='.repeat(60));
+
       console.log('DEVELOPMENT MODE: Mock OSC Sender Available');
       console.log('='.repeat(60));
       console.log('Musical Mode messages (new):');
@@ -188,6 +240,10 @@ class App {
       console.log('  oscSystem.getMetadataStats()');
       console.log('  metadataLogger.getEvents()');
       console.log('='.repeat(60));
+
+      this.eventBus.subscribe('rules:commands:generated', ({ commands }) => {
+        console.log(`[App] Rules generated ${commands.length} commands:`, commands);
+      });
     }
     this.setupEventListeners(this.world.renderer.domElement, viewSystem, this.eventBus);
 
@@ -295,6 +351,16 @@ class App {
     if (this.mockOSC) {
       this.mockOSC.stopSequence();
       this.mockOSC = null;
+    }
+
+    if (this.rulesEngine) {
+      this.rulesEngine.destroy();
+      this.rulesEngine = null;
+    }
+
+    if (this.sceneDirector) {
+      this.sceneDirector.destroy();
+      this.sceneDirector = null;
     }
 
     // 1. Stop the world (also cleans up systems and subscriptions)

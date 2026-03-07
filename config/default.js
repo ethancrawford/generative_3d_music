@@ -57,6 +57,11 @@ const config = {
     maxEntities: parseInt(process.env.MAX_ENTITIES) || 1000,
   },
 
+  scene: {
+    defaultArchetype: 'geometric_void',
+    defaultPalette: ['#1a1a2e', '#16213e', '#0f3460']
+  },
+
   // Interaction configuration
   interaction: {
     mouse: {

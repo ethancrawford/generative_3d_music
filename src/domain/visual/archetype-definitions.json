@@ -1,0 +1,61 @@
+[
+  {
+    "name": "geometric_void",
+    "description": "Abstract, minimalist, floating geometric shapes in space",
+    "objectPreferences": {
+      "requiredTags": [],
+      "preferredTags": ["geometric", "sharp", "ordered"],
+      "excludedTags": ["organic"],
+      "minAffinity": 0.6
+    },
+    "defaultPalette": ["#1a1a2e", "#16213e", "#0f3460", "#533483"],
+    "lightingMood": "stark",
+    "placementStyle": "grid",
+    "placementParams": {
+      "spacing": 2.5
+    },
+    "cameraStyle": "static",
+    "transitionStyle": "cross_fade",
+    "defaultTransitionDuration": 8.0
+  },
+  {
+    "name": "organic_flow",
+    "description": "Natural, flowing, biological forms with earth tones",
+    "objectPreferences": {
+      "requiredTags": [],
+      "preferredTags": ["smooth", "soft", "natural"],
+      "excludedTags": ["sharp"],
+      "minAffinity": 0.5
+    },
+    "defaultPalette": ["#2d5016", "#4a7c59", "#6c8672", "#8fbc8f"],
+    "lightingMood": "soft",
+    "placementStyle": "scatter",
+    "placementParams": {
+      "radius": 12.0,
+      "minDistance": 2.0
+    },
+    "cameraStyle": "slow_orbit",
+    "transitionStyle": "cascade",
+    "defaultTransitionDuration": 12.0
+  },
+  {
+    "name": "kinetic_narrative",
+    "description": "Story-driven, dynamic, mixed object types",
+    "objectPreferences": {
+      "requiredTags": [],
+      "preferredTags": ["dynamic", "expressive"],
+      "excludedTags": [],
+      "minAffinity": 0.4
+    },
+    "defaultPalette": ["#d32f2f", "#f57c00", "#fbc02d", "#7b1fa2"],
+    "lightingMood": "dramatic",
+    "placementStyle": "scatter",
+    "placementParams": {
+      "radius": 10.0,
+      "minDistance": 1.5
+    },
+    "cameraStyle": "following",
+    "transitionStyle": "cross_fade",
+    "defaultTransitionDuration": 6.0
+  }
+]
