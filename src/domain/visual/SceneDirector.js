@@ -167,13 +167,14 @@ export class SceneDirector {
 
     if (blendDuration === 0) {
       // Immediate change (no transition)
+      const previousArchetype = this.state.currentArchetype;
       this.state.currentArchetype = archetypeName;
       this.state.setPalette(targetArchetype.defaultPalette);
       this.state.setLightingMood(targetArchetype.lightingMood);
 
       console.log(`[SceneDirector] Instant archetype change: ${archetypeName}`);
       this.eventBus.emit('scene:archetype:changed', {
-        from: this.state.currentArchetype,
+        from: previousArchetype,
         to: archetypeName,
         duration: 0
       });
@@ -203,24 +204,10 @@ export class SceneDirector {
    * @param {string} targetArchetypeName
    * @private
    */
-  _evaluateObjectsPersistence(targetArchetypeName) {
-    const targetArchetype = this.archetypes.get(targetArchetypeName);
-    if (!targetArchetype) return;
-
-    // Get all entities with ObjectOwnership
-    const ownedEntities = Array.from(this.world?.entities || []).filter(entity =>
-      entity.hasComponent && entity.hasComponent('ObjectOwnership')
-    );
-
-    ownedEntities.forEach(entity => {
-      // Get object metadata
-      const primitiveType = entity.getComponent('PrimitiveType');
-      if (!primitiveType) return;
-
-      // TODO: Map primitive type back to object library ID
-      // For now, we'll let the ProceduralGenerationSystem handle removal
-      // based on archetype affinity checks
-    });
+  _evaluateObjectsPersistence(_targetArchetypeName) {
+    // Object persistence evaluation during archetype transitions is delegated to
+    // ProceduralGenerationSystem, which has direct access to world entities.
+    // SceneDirector is a domain service and intentionally has no reference to the world.
   }
 
   /**
@@ -369,13 +356,18 @@ export class SceneDirector {
   }
 
   /**
-   * Cleanup
+   * Cleanup - releases all event subscriptions.
    */
-  destroy() {
+  dispose() {
     if (this.unsubscribeNarrative) this.unsubscribeNarrative();
     if (this.unsubscribeArchetype) this.unsubscribeArchetype();
     if (this.unsubscribePalette) this.unsubscribePalette();
     if (this.unsubscribeSection) this.unsubscribeSection();
     if (this.unsubscribePerformance) this.unsubscribePerformance();
+  }
+
+  /** @deprecated Use dispose() */
+  destroy() {
+    this.dispose();
   }
 }

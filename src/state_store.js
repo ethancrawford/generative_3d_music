@@ -1,6 +1,9 @@
 import { CLIENT_TYPES, generateClientId } from "./network/message_protocol.js";
 
 const MODES = {
+  ARTIST: 0,    // Human places visuals -> system generates music instructions (was USER)
+  MUSICIAN: 1,  // Human plays music -> system generates visuals generatively (was GENERATIVE)
+  // Legacy aliases - kept for backwards compatibility during transition
   USER: 0,
   GENERATIVE: 1
 };
@@ -59,6 +62,24 @@ class StateStore {
 
   get(key) {
     return this.state[key];
+  }
+
+  /**
+   * Return a shallow copy of the entire state.
+   * Convenience accessor used by dev tooling and tests.
+   * @returns {Object}
+   */
+  getState() {
+    return { ...this.state };
+  }
+
+  /**
+   * Apply a partial state update object, notifying subscribers for each
+   * changed key.  Equivalent to calling set() for each key individually.
+   * @param {Object} updates
+   */
+  setState(updates) {
+    this.batch(updates);
   }
 
   set(key, value) {
@@ -122,4 +143,16 @@ class StateStore {
   }
 }
 
-export { NETWORK_MODES, MODES, PLACEMENT_METHODS, PRIMITIVES, TOOLS, StateStore };
+/**
+ * Maps object-library primitive type strings to PRIMITIVES integer constants.
+ * Centralised here alongside PRIMITIVES so both sides of the mapping live together.
+ */
+const PRIMITIVE_TYPE_MAP = {
+  'cube':     PRIMITIVES.CUBE,
+  'sphere':   PRIMITIVES.SPHERE,
+  'cylinder': PRIMITIVES.CYLINDER,
+  'cone':     PRIMITIVES.CONE,
+  'torus':    PRIMITIVES.TORUS
+};
+
+export { NETWORK_MODES, MODES, PLACEMENT_METHODS, PRIMITIVES, PRIMITIVE_TYPE_MAP, TOOLS, StateStore };

@@ -2,8 +2,8 @@ import { Controller } from "@hotwired/stimulus";
 import { MODES } from "../state_store";
 
 export default class extends Controller {
-  static targets = [ "userButton", "generativeButton" ]
-  static values = { current: { type: Number, default: MODES.USER } }
+  static targets = [ "musicianButton", "artistButton" ]
+  static values = { current: { type: Number, default: MODES.MUSICIAN } }
 
   connect() {
     this.eventBus = window.app.eventBus;
@@ -15,16 +15,16 @@ export default class extends Controller {
     });
   }
 
-  selectUser() {
-    this.currentValue = MODES.USER;
-    this.stateStore.set("mode", MODES.USER);
-    this.eventBus.emit("ui:mode:select", MODES.USER);
+  selectMusician() {
+    this.currentValue = MODES.MUSICIAN;
+    this.stateStore.set("mode", MODES.MUSICIAN);
+    this.eventBus.emit("ui:mode:select", MODES.MUSICIAN);
   }
 
-  selectGenerative() {
-    this.currentValue = MODES.GENERATIVE;
-    this.stateStore.set("mode", MODES.GENERATIVE);
-    this.eventBus.emit("ui:mode:select", MODES.GENERATIVE);
+  selectArtist() {
+    this.currentValue = MODES.ARTIST;
+    this.stateStore.set("mode", MODES.ARTIST);
+    this.eventBus.emit("ui:mode:select", MODES.ARTIST);
   }
 
   currentValueChanged() {
@@ -32,7 +32,7 @@ export default class extends Controller {
   }
 
   updateButtons() {
-    this.userButtonTarget.classList.toggle('active', this.currentValue === MODES.USER);
-    this.generativeButtonTarget.classList.toggle('active', this.currentValue === MODES.GENERATIVE);
+    this.musicianButtonTarget.classList.toggle('active', this.currentValue === MODES.MUSICIAN);
+    this.artistButtonTarget.classList.toggle('active', this.currentValue === MODES.ARTIST);
   }
 }

@@ -3,7 +3,10 @@ import { System } from '../core/system.js';
 import { PlacementAlgorithmManager } from '../../domain/visual/placement/PlacementAlgorithmManager.js';
 import { ObjectOwnership } from '../components/object_ownership.js';
 import { PrimitiveType } from '../components/primitive_type.js';
-import { PRIMITIVES } from '../../state_store.js';
+import { PRIMITIVES, PRIMITIVE_TYPE_MAP } from '../../state_store.js';
+import { Behaviour } from '../components/behaviour.js';
+import { DespawnAnimation } from '../components/despawn_animation.js';
+import { ThreeMesh } from '../components/three_mesh.js';
 
 
 const log = debug("app:procGenSystem");
@@ -226,16 +229,7 @@ export class ProceduralGenerationSystem extends System {
  */
   _createObjectEntity(objectMetadata, position, ownerId, persistence, palette = null) {
   if (objectMetadata.type === 'primitive') {
-    // Map object library primitive type to PRIMITIVES constant
-    const primitiveTypeMap = {
-      'cube': PRIMITIVES.CUBE,
-      'sphere': PRIMITIVES.SPHERE,
-      'cylinder': PRIMITIVES.CYLINDER,
-      'cone': PRIMITIVES.CONE,
-      'torus': PRIMITIVES.TORUS
-    };
-
-    const primitiveType = primitiveTypeMap[objectMetadata.geometry.primitiveType];
+    const primitiveType = PRIMITIVE_TYPE_MAP[objectMetadata.geometry.primitiveType];
 
     if (primitiveType === undefined) {
       console.warn(
@@ -266,6 +260,11 @@ export class ProceduralGenerationSystem extends System {
         meshComponent.mesh.material.color.set(objectMetadata.fixedColor);
       }
     }
+    if (objectMetadata.defaultBehaviour) {
+      const { type, params } = objectMetadata.defaultBehaviour;
+      entity.addComponent(new Behaviour(type, params));
+    }
+
     if (ownerId || persistence !== 'section') {
       entity.addComponent(new ObjectOwnership(ownerId, persistence));
       if (import.meta.env?.DEV) {
@@ -291,19 +290,22 @@ export class ProceduralGenerationSystem extends System {
    * @private
    */
   _executeRemoveObject(params, metadata) {
-    const { ownerId, objectIds, despawnStrategy = 'gradual', duration = 3.0 } = params;
+    const {
+      ownerId,
+      objectIds,
+      despawnStrategy = 'fade_out',
+      duration = 2.0
+    } = params;
 
     // Find entities to remove
     let entitiesToRemove = [];
 
     if (ownerId) {
-      // Find all entities owned by this ID
       entitiesToRemove = Array.from(this.world.entities).filter(entity => {
         const ownership = entity.getComponent(ObjectOwnership);
         return ownership && ownership.ownerId === ownerId;
       });
     } else if (objectIds) {
-      // Find specific entities by ID
       entitiesToRemove = Array.from(this.world.entities).filter(entity =>
         objectIds.includes(entity.id)
       );
@@ -313,15 +315,32 @@ export class ProceduralGenerationSystem extends System {
       return;
     }
 
-    // Remove entities
-    // TODO: Implement despawn strategies (fade, shrink, etc.) in future
-    // For now, just immediate removal
-    entitiesToRemove.forEach(entity => {
-      this.world.removeEntity(entity);
-      this.stats.objectsRemoved++;
+    // Map incoming strategy strings to supported DespawnAnimation strategies.
+    // Unrecognised strategies fall back to 'fade_out' so nothing silently hangs.
+    const strategyMap = {
+      fade_out: 'fade_out',
+      shrink:   'shrink',
+      fall:     'fall',
+      // Legacy / alias mappings
+      gradual:  'fade_out',
+      instant:  'fade_out'
+    };
+    const resolvedStrategy = strategyMap[despawnStrategy] ?? 'fade_out';
 
-      if (import.meta.env?.DEV) {
-        console.log(`[ProceduralGen] Removed entity ${entity.id}`);
+    entitiesToRemove.forEach(entity => {
+      // Attach a DespawnAnimation component; DespawnAnimationSystem will
+      // drive the animation and call world.removeEntity() when it completes.
+      // If the entity already has one (e.g. a double-remove command) skip it.
+      if (!entity.hasComponent(DespawnAnimation)) {
+        entity.addComponent(new DespawnAnimation(resolvedStrategy, duration));
+        this.stats.objectsRemoved++;
+
+        if (import.meta.env?.DEV) {
+          console.log(
+            `[ProceduralGen] Despawning entity ${entity.id}`,
+            `strategy="${resolvedStrategy}" duration=${duration}s`
+          );
+        }
       }
     });
   }
@@ -366,15 +385,76 @@ export class ProceduralGenerationSystem extends System {
   }
 
   /**
-   * Execute modify_object command
-   * @param {Object} params
-   * @param {Object} metadata
+   * Execute modify_object command.
+   *
+   * Supported properties:
+   *   behaviour   writes params object to Behaviour.modulation.
+   *                Pass null as value to clear modulation and revert to defaults.
+   *   color       sets the mesh material colour.  Value must be a CSS/hex colour
+   *                string accepted by THREE.Color.set() (e.g. '#ff0000').
+   *
+   * @param {Object}   params
+   * @param {string}   [params.ownerId]   - modify objects owned by this ID
+   * @param {string[]} [params.objectIds] - modify specific entity IDs
+   * @param {string}   params.property    - 'behaviour' | 'color'
+   * @param {*}        params.value       - new value (see above)
+   * @param {Object}   metadata
    * @private
    */
   _executeModifyObject(params, metadata) {
-    // TODO: Implement object modification in future
+    const { ownerId, objectIds, property, value } = params;
+
+    // Resolve the target entity set
+    let targets = [];
+    if (ownerId) {
+      targets = Array.from(this.world.entities).filter(entity => {
+        const ownership = entity.getComponent(ObjectOwnership);
+        return ownership && ownership.ownerId === ownerId;
+      });
+    } else if (objectIds) {
+      targets = Array.from(this.world.entities).filter(entity =>
+        objectIds.includes(entity.id)
+      );
+    }
+
+    if (targets.length === 0) {
+      return;
+    }
+
+    targets.forEach(entity => {
+      switch (property) {
+        case 'behaviour': {
+          const behaviour = entity.getComponent(Behaviour);
+          if (behaviour) {
+            // value is either a params object to merge, or null to clear
+            behaviour.modulation = value ?? null;
+          }
+          break;
+        }
+
+        case 'color': {
+          const threeMesh = entity.getComponent(ThreeMesh);
+          if (threeMesh?.mesh?.material && value != null) {
+            threeMesh.mesh.material.color.set(value);
+          }
+          break;
+        }
+
+        default:
+          if (import.meta.env?.DEV) {
+            console.warn(
+              `[ProceduralGen] modify_object: unknown property "${property}"`
+            );
+          }
+          break;
+      }
+    });
+
     if (import.meta.env?.DEV) {
-      console.log('[ProceduralGen] modify_object:', params);
+      console.log(
+        `[ProceduralGen] modify_object: set "${property}" on ${targets.length} entity/entities`,
+        ownerId ? `(ownerId="${ownerId}")` : ''
+      );
     }
   }
 

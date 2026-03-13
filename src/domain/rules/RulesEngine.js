@@ -121,11 +121,16 @@ export class RulesEngine {
   }
 
   /**
-   * Cleanup
+   * Cleanup - releases the metadata event subscription.
    */
-  destroy() {
+  dispose() {
     if (this.unsubscribe) {
       this.unsubscribe();
     }
+  }
+
+  /** @deprecated Use dispose() */
+  destroy() {
+    this.dispose();
   }
 }

@@ -34,6 +34,8 @@ import { ThreeDirectionalLightSystem } from "./ecs/systems/three_directional_lig
 import { ThreeAmbientLightSystem } from "./ecs/systems/three_ambient_light_system.js";
 import { ThreePointLightSystem } from "./ecs/systems/three_point_light_system.js";
 import { TransformSystem } from './ecs/systems/transform_system.js';
+import { BehaviourSystem } from './ecs/systems/behaviour_system.js';
+import { DespawnAnimationSystem } from './ecs/systems/despawn_animation_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
 import { ThreeObjectCleanupSystem } from "./ecs/systems/three_object_cleanup_system.js";
 import { SceneSystem } from "./ecs/systems/scene_system.js";
@@ -184,13 +186,14 @@ class App {
     this.world.addSystem(new ThreeObjectCleanupSystem(this.world, sceneCollection));
     this.world.addSystem(new SceneSystem(this.world, this.eventBus, sceneCollection));
     this.world.addSystem(new ThreeAmbientLightSystem(this.world, sceneCollection));
+    this.world.addSystem(new DespawnAnimationSystem(this.world));
+    this.world.addSystem(new BehaviourSystem(this.world));
     this.world.addSystem(new TransformSystem(this.world));
     this.world.addSystem(new ThreeDirectionalLightSystem(this.world, sceneCollection));
     this.world.addSystem(new ThreePointLightSystem(this.world, sceneCollection));
     this.metadataInterpreter = new MetadataInterpreter(this.eventBus);
     this.oscSystem = new OSCSystem(this.world, this.eventBus, this.stateStore, this.metadataInterpreter);
     this.world.addSystem(this.oscSystem);
-    this.world.addSystem(new OSCSystem(this.world, this.eventBus));
     this.world.addSystem(new CursorSystem(this.world, this.stateStore, this.eventBus, viewSystem, sceneCollection, cameraCollection));
     this.world.addSystem(new SnapPointSystem(this.world, this.eventBus, sceneCollection));
     // this.rulesManager = new RulesManager();
@@ -354,12 +357,12 @@ class App {
     }
 
     if (this.rulesEngine) {
-      this.rulesEngine.destroy();
+      this.rulesEngine.dispose();
       this.rulesEngine = null;
     }
 
     if (this.sceneDirector) {
-      this.sceneDirector.destroy();
+      this.sceneDirector.dispose();
       this.sceneDirector = null;
     }
 

@@ -100,5 +100,113 @@
         }
       }
     ]
+  },
+  {
+    "id": "high_energy_speed_up",
+    "name": "High Energy ? Speed Up Rotation",
+    "description": "When energy is high, accelerate rotation on objects owned by the current loop",
+    "enabled": true,
+    "trigger": {
+      "level": "macro",
+      "type": "narrative_change"
+    },
+    "conditions": [
+      {
+        "property": "energy",
+        "operator": "greater_than_or_equals",
+        "value": 0.7
+      }
+    ],
+    "actions": [
+      {
+        "type": "modify_object",
+        "params": {
+          "ownerId": "{metadata.id}",
+          "property": "behaviour",
+          "value": { "speed": 1.8 }
+        }
+      }
+    ]
+  },
+  {
+    "id": "low_energy_slow_down",
+    "name": "Low Energy ? Slow Down Rotation",
+    "description": "When energy drops, revert behaviour modulation to base defaults",
+    "enabled": true,
+    "trigger": {
+      "level": "macro",
+      "type": "narrative_change"
+    },
+    "conditions": [
+      {
+        "property": "energy",
+        "operator": "less_than",
+        "value": 0.3
+      }
+    ],
+    "actions": [
+      {
+        "type": "modify_object",
+        "params": {
+          "ownerId": "{metadata.id}",
+          "property": "behaviour",
+          "value": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "high_tension_pulse",
+    "name": "High Tension ? Intensify Pulse",
+    "description": "When tension is high, increase pulse amplitude on objects owned by the current loop",
+    "enabled": true,
+    "trigger": {
+      "level": "macro",
+      "type": "narrative_change"
+    },
+    "conditions": [
+      {
+        "property": "tension",
+        "operator": "greater_than_or_equals",
+        "value": 0.7
+      }
+    ],
+    "actions": [
+      {
+        "type": "modify_object",
+        "params": {
+          "ownerId": "{metadata.id}",
+          "property": "behaviour",
+          "value": { "amplitude": 0.45, "speed": 1.2 }
+        }
+      }
+    ]
+  },
+  {
+    "id": "harmonic_shift_minor_cool",
+    "name": "Minor Harmony ? Cool Colour",
+    "description": "A minor harmonic shift tints objects toward a cooler blue-violet hue",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "harmonic_shift"
+    },
+    "conditions": [
+      {
+        "property": "quality",
+        "operator": "equals",
+        "value": "minor"
+      }
+    ],
+    "actions": [
+      {
+        "type": "modify_object",
+        "params": {
+          "ownerId": "{metadata.id}",
+          "property": "color",
+          "value": "#5566cc"
+        }
+      }
+    ]
   }
 ]

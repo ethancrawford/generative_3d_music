@@ -215,18 +215,18 @@ class OSCSystem extends System {
   }
 
   handleSetMode(args) {
-    // Expected args: [mode] where mode is 'user' or 'generative' (string)
+    // Expected args: [mode] where mode is 'musician' or 'artist' (string)
+    // Legacy values 'user' and 'generative' are also accepted.
     if (args.length >= 1) {
       const modeString = args[0];
       let modeValue;
 
-      // Map string to numeric constant
-      if (modeString === 'user') {
-        modeValue = MODES.USER;
-      } else if (modeString === 'generative') {
-        modeValue = MODES.GENERATIVE;
+      if (modeString === 'musician' || modeString === 'generative') {
+        modeValue = MODES.MUSICIAN;
+      } else if (modeString === 'artist' || modeString === 'user') {
+        modeValue = MODES.ARTIST;
       } else {
-        warn(`[OSCSystem] Invalid mode: ${modeString}. Must be 'user' or 'generative'`);
+        warn(`[OSCSystem] Invalid mode: ${modeString}. Must be 'musician' or 'artist'`);
         return;
       }
 
