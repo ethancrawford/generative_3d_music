@@ -21,30 +21,30 @@ This project is a **generative sound and visuals system** that creates 3D visual
 
 ### ✅ Complete Features
 
-1. **Musical Metadata Pipeline** (Week 1)
+1. **Musical Metadata Pipeline**
    - OSC messages → Rich domain objects (MACRO/MESO/MICRO levels)
    - Event-driven architecture
    - Type-safe metadata parsing
 
-2. **Rules Engine** (Week 2)
+2. **Rules Engine**
    - JSON-defined rules (user-editable)
    - Metadata → Visual command generation
    - 7 default rules covering common scenarios
    - Rule library with indexing for fast lookup
 
-3. **Object Library** (Week 3)
+3. **Object Library**
    - 5+ primitive objects with rich metadata
    - Queryable by tags, category, archetype affinity
    - Emotional qualities and placement preferences
    - Support for both palette-driven and fixed-color objects
 
-4. **Scene Director** (Week 4)
+4. **Scene Director**
    - 3 scene archetypes (Geometric Void, Organic Flow, Kinetic Narrative)
    - Smooth archetype transitions with configurable duration
    - Palette and lighting mood management
    - Narrative state tracking (tension, energy, emotion)
 
-5. **Procedural Generation** (Week 5)
+5. **Procedural Generation**
    - Commands → Actual 3D objects in scene
    - 3 placement algorithms (grid, scatter, radial)
    - Object ownership tracking (linked to musical loops)
@@ -144,10 +144,10 @@ src/
 │       └── *.json             # Configuration files
 ├── ecs/
 │   ├── systems/
-│   │   ├── procedural_generation_system.js  # NEW
-│   │   └── osc_system.js                    # MODIFIED
+│   │   ├── procedural_generation_system.js
+│   │   └── osc_system.js
 │   └── components/
-│       └── object_ownership.js              # NEW
+│       └── object_ownership.js
 ├── dev/                        # Development tools
 └── main.js                     # Application entry
 ```
@@ -235,7 +235,7 @@ network: {
 
 osc: {
   bridge: {
-    inputPort: 9000   // Sonic Pi sends here (NOT 8080)
+    inputPort: 8080   // Sonic Pi sends here
   }
 }
 
@@ -252,7 +252,7 @@ scene: {
 yarn dev
 
 # Then in Sonic Pi:
-use_osc "localhost", 9000
+use_osc "localhost", 8080
 osc "/macro/performance/start", 120, 42, "geometric_void"
 ```
 
@@ -260,35 +260,28 @@ osc "/macro/performance/start", 120, 42, "geometric_void"
 
 ## What Needs Implementation
 
-### Priority 1: Despawn Animations (High Impact)
+### Priority 1: Camera Choreography
 
-**Current State**: Objects disappear instantly when loops stop
-**Goal**: Graceful removal with animations
+**Current State**: Static camera controlled by user
+**Goal**: Automated camera movement based on scene state
 
 **Implementation**:
-1. Create despawn animation system or extend ProceduralGenerationSystem
-2. Support multiple strategies: fade_out, shrink, fall_over, dissolve
-3. Use `object.despawnOptions` from metadata
-4. Respect `duration` parameter from OSC messages
+1. Create CameraChoreographySystem
+2. Read archetype `cameraStyle` preferences
+3. Implement strategies: static, slow_orbit, following, focusing
+4. Smooth transitions between camera states
+5. React to tension/energy for dynamic movement
 
-**Estimated Effort**: ~1 week
-**Impact**: Major visual improvement
+**Estimated Effort**: ~1-2 weeks
+**Impact**: More engaging for audiences
 
-**Files to Modify**:
-- `src/ecs/systems/procedural_generation_system.js`
-  - Update `_executeRemoveObject()` to trigger animations instead of instant removal
-- Consider creating `src/ecs/systems/despawn_animation_system.js`
+**Files to Create**:
+- `src/ecs/systems/camera_choreography_system.js`
 
-**Approach**:
-```javascript
-// In ProceduralGenerationSystem
-_executeRemoveObject(params, metadata) {
-  // Find entities
-  // Instead of: world.removeEntity(entity)
-  // Do: entity.addComponent(new DespawnAnimation(strategy, duration))
-  // Let DespawnAnimationSystem handle the visual effect over time
-}
-```
+**Integration**:
+- SceneDirector provides camera style preferences
+- System updates camera position/target each frame
+- Consider creating CameraState component
 
 ### Priority 2: Model Loading (.glb files)
 
@@ -332,35 +325,13 @@ _executeRemoveObject(params, metadata) {
 }
 ```
 
-### Priority 3: Camera Choreography
-
-**Current State**: Static camera controlled by user
-**Goal**: Automated camera movement based on scene state
-
-**Implementation**:
-1. Create CameraChoreographySystem
-2. Read archetype `cameraStyle` preferences
-3. Implement strategies: static, slow_orbit, following, focusing
-4. Smooth transitions between camera states
-5. React to tension/energy for dynamic movement
-
-**Estimated Effort**: ~1-2 weeks
-**Impact**: More engaging for audiences
-
-**Files to Create**:
-- `src/ecs/systems/camera_choreography_system.js`
-
-**Integration**:
-- SceneDirector provides camera style preferences
-- System updates camera position/target each frame
-- Consider creating CameraState component
-
-### Priority 4: More Placement Algorithms
+### Priority 3: More Placement Algorithms
 
 **Current State**: Grid, scatter, radial
 **Goal**: More sophisticated patterns
 
 **Ideas**:
+- Wave Function Collapse algorithm for 'smart' placement of objects or composite object components
 - Spiral patterns (for building tension)
 - Wave/sine distributions (rhythmic)
 - Foreground/midground/background composition
@@ -384,12 +355,10 @@ _executeRemoveObject(params, metadata) {
 
 ### Current Limitations
 
-1. **No despawn animations**: Objects disappear instantly
-2. **Primitive shapes only**: No model loading yet
-3. **Static camera**: User controls camera manually
-4. **Limited placement variety**: Only 3 algorithms
-5. **No object behaviors**: Objects are static (no rotation, floating, etc.)
-6. **MICRO messages not implemented**: Only MACRO/MESO currently used
+1. **Primitive shapes only**: No model loading yet
+2. **Static camera**: User controls camera manually
+3. **Limited placement variety**: Only 3 algorithms
+4. **MICRO messages not implemented**: Only MACRO/MESO currently used
 
 ### Technical Debt
 
@@ -581,7 +550,7 @@ Array.from(world.entities)
 ### Common Gotchas
 
 1. **Network mode must be 'standalone'**: Check `config/default.js`
-2. **OSC port is 9000 not 8080**: Sonic Pi sends to port 9000
+2. **OSC port is 9000 not 8080**: Sonic Pi needs to send to port 8080
 3. **World must be running**: Check `stateStore.getState().worldRunning === true`
 4. **Case-sensitive archetype names**: 'geometric_void' not 'Geometric_Void'
 5. **Scene Director needs update calls**: Transitions won't progress without frame updates

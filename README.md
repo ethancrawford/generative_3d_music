@@ -11,7 +11,7 @@ An interactive generative 3D art and music visualisation system that creates vis
 - ✅ Procedural object placement with multiple algorithms
 - ✅ Object library with rich metadata
 - ⚠️ Network mode (client-server) implemented but not currently used
-- 🚧 Model loading, despawn animations, camera choreography (planned)
+- 🚧 Model loading, camera choreography (planned)
 
 **See [HANDOVER.md](HANDOVER.md) for complete implementation status and architecture details.**
 
@@ -623,30 +623,7 @@ Message envelope structure:
 
 ### Immediate Priorities (Next Developer)
 
-#### 1. Despawn Animations (High Impact, ~1 week)
-Currently objects disappear instantly. Implement graceful removal:
-- Fade out over time
-- Shrink to nothing
-- Fall over/topple
-- Dissolve/particle dispersion
-- Use object metadata `despawnOptions` already defined
-
-**Files to modify**:
-- `src/ecs/systems/procedural_generation_system.js` - `_executeRemoveObject()`
-- Create new despawn animation system or extend existing
-
-#### 2. Model Loading Support (~2 weeks)
-Support .glb files beyond primitives:
-- Implement GLTFLoader integration
-- Handle model caching and instantiation
-- Apply palette colors to loaded models
-- Update `object-library.json` with model entries
-
-**Files to modify**:
-- `src/ecs/systems/procedural_generation_system.js` - `_createObjectEntity()`
-- `src/domain/visual/ObjectLibrary.js` - Model loading logic
-
-#### 3. Camera Choreography (~1-2 weeks)
+#### 1. Camera Choreography
 Dynamic camera based on scene state:
 - Implement camera movement strategies (static, orbit, following)
 - Use archetype `cameraStyle` preferences
@@ -657,12 +634,25 @@ Dynamic camera based on scene state:
 - `src/ecs/systems/camera_choreography_system.js`
 - Update `SceneDirector` to control camera
 
-#### 4. Advanced Placement Algorithms (~1 week)
+#### 2. Model Loading Support
+Support .glb files beyond primitives:
+- Implement GLTFLoader integration
+- Handle model caching and instantiation
+- Apply palette colors to loaded models
+- Update `object-library.json` with model entries
+
+**Files to modify**:
+- `src/ecs/systems/procedural_generation_system.js` - `_createObjectEntity()`
+- `src/domain/visual/ObjectLibrary.js` - Model loading logic
+
+#### 3. Advanced Placement Algorithms
 Add more sophisticated placement patterns:
+- Wave Function Collapse algorithm for 'smart' placement of objects or composite object components
 - Spiral patterns
 - Wave/sine distributions
 - Foreground/midground/background composition
 - Fractal arrangements
+- Path-based placement (objects along a curve)
 
 **Files to modify**:
 - `src/domain/visual/placement/` - Add new algorithm files
@@ -670,7 +660,6 @@ Add more sophisticated placement patterns:
 
 ### Medium Priority
 
-- **Object Behaviors**: Rotation, floating, pulsing animations
 - **Lighting System**: Dynamic lighting responding to mood/archetype
 - **More Archetypes**: Urban/Industrial, Cosmic/Space, Chaotic/Glitch
 - **Advanced Rules**: More sophisticated mappings
