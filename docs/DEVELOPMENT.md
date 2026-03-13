@@ -183,7 +183,7 @@ export class MyPlacement extends PlacementAlgorithm {
 }
 ```
 
-2. **Register** in `PlacementAlgorithmManager.js`:
+2. **Register** in `PlacementRegistry.js`:
 
 ```javascript
 import { MyPlacement } from './MyPlacement.js';

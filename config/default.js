@@ -31,13 +31,14 @@ const config = {
     // Heartbeat settings
     heartbeat: {
       interval: 30000,
-      timeout: 90000, // ← Was hardcoded in connected_client.js
+      timeout: 90000, // <- Was hardcoded in connected_client.js
     },
   },
 
   // OSC Bridge configuration
   osc: {
     bridge: {
+      host: process.env.OSC_WS_HOST || 'localhost',
       websocketPort: parseInt(process.env.OSC_WS_PORT) || 8081,
       inputPort: parseInt(process.env.OSC_IN_PORT) || 8080,
       outputPort: parseInt(process.env.OSC_OUT_PORT) || 8082,
@@ -65,7 +66,7 @@ const config = {
   // Interaction configuration
   interaction: {
     mouse: {
-      dragThreshold: 3, // pixels - ← Was hardcoded in viewport_click_handler.js
+      dragThreshold: 3, // pixels - <- Was hardcoded in viewport_click_handler.js
       clickTimeout: 300, // ms
       buttons: {
         LEFT: 0,
@@ -74,8 +75,8 @@ const config = {
       },
     },
     cursor: {
-      pulseSpeed: 0.003, // ← Was hardcoded in cursor_system.js
-      pulseAmplitude: 0.1, // ← Was hardcoded in cursor_system.js
+      pulseSpeed: 0.003, // <- Was hardcoded in cursor_system.js
+      pulseAmplitude: 0.1, // <- Was hardcoded in cursor_system.js
       size: 0.3,
       ringInnerRadius: 0.2,
       ringOuterRadius: 0.3,
@@ -89,18 +90,18 @@ const config = {
   // Rendering configuration
   rendering: {
     camera: {
-      fov: 75, // ← Was hardcoded in camera.js
-      near: 0.1, // ← Was hardcoded in camera.js
-      far: 1000, // ← Was hardcoded in camera.js
-      defaultDistance: 25, // ← Was hardcoded in scene_manager.js
+      fov: 75, // <- Was hardcoded in camera.js
+      near: 0.1, // <- Was hardcoded in camera.js
+      far: 1000, // <- Was hardcoded in camera.js
+      defaultDistance: 25, // <- Was hardcoded in scene_manager.js
       minDistance: 5,
       maxDistance: 50,
       defaultPosition: { x: 8, y: 6, z: 8 },
     },
     grid: {
-      size: 1.0, // ← Was hardcoded in grid.js
+      size: 1.0, // <- Was hardcoded in grid.js
       lineWidth: 1.0,
-      fadeDistance: 0.001, // ← Was hardcoded in grid.js
+      fadeDistance: 0.001, // <- Was hardcoded in grid.js
       color: 0x808080,
       planeSize: 100,
     },
@@ -152,8 +153,8 @@ const config = {
   // Snapping configuration
   snapping: {
     enabled: false,
-    threshold: 2.0, // ← Was hardcoded in snappable.js
-    alignmentThreshold: 0.7, // ← Was hardcoded in snappable.js
+    threshold: 2.0, // <- Was hardcoded in snappable.js
+    alignmentThreshold: 0.7, // <- Was hardcoded in snappable.js
     visualFeedback: true,
   },
 
@@ -199,7 +200,7 @@ const config = {
     gcInterval: 5000, // garbage collection check interval in ms
   },
 
-  // Player queue configuration (Phase 4)
+  // Player queue configuration
   playerQueue: {
     enabled: process.env.QUEUE_ENABLED === 'true' || false,
     turnDuration: parseInt(process.env.TURN_DURATION) || 60000, // 60 seconds

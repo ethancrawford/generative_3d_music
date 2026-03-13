@@ -1,6 +1,6 @@
 import debug from "debug";
 import { System } from '../core/system.js';
-import { PlacementAlgorithmManager } from '../../domain/visual/placement/PlacementAlgorithmManager.js';
+import { PlacementRegistry } from '../../domain/visual/placement/PlacementRegistry.js';
 import { ObjectOwnership } from '../components/object_ownership.js';
 import { PrimitiveType } from '../components/primitive_type.js';
 import { PRIMITIVES, PRIMITIVE_TYPE_MAP } from '../../state_store.js';
@@ -26,7 +26,7 @@ export class ProceduralGenerationSystem extends System {
     this.eventBus = eventBus;
     this.objectLibrary = objectLibrary;
     this.sceneDirector = sceneDirector;
-    this.placementManager = new PlacementAlgorithmManager();
+    this.placementRegistry = new PlacementRegistry();
 
     // Statistics
     this.stats = {
@@ -175,7 +175,7 @@ export class ProceduralGenerationSystem extends System {
     }
 
     // Generate positions using placement algorithm
-    const positions = this.placementManager.execute(placement, {
+    const positions = this.placementRegistry.execute(placement, {
       quantity,
       region
     });
@@ -346,29 +346,76 @@ export class ProceduralGenerationSystem extends System {
   }
 
   /**
-   * Execute modify_scene command
+   * Execute modify_scene command.
+   * Supports the following sub-commands via `params.property`:
+   *   palette   - Replace the active palette (value: string[] of hex colours)
+   *   tension   - Update narrative tension (value: number 01)
+   *   energy    - Update narrative energy (value: number 01)
+   *   emotion   - Update narrative emotion label (value: string)
+   *
    * @param {Object} params
-   * @param {Object} metadata
+   * @param {string} params.property - Which scene property to modify
+   * @param {*}      params.value    - New value
+   * @param {Object} _metadata
    * @private
    */
-  _executeModifyScene(params, metadata) {
-    // TODO: Implement in Week 4 (Scene Director)
+  _executeModifyScene(params, _metadata) {
+    if (!this.sceneDirector) {
+      console.warn('[ProceduralGen] modify_scene command received but no SceneDirector is set');
+      return;
+    }
+
+    const { property, value } = params;
+
+    switch (property) {
+      case 'palette':
+        if (Array.isArray(value) && value.length > 0) {
+          this.sceneDirector.state.setPalette(value);
+          this.eventBus.emit('scene:state:updated', this.sceneDirector.state.getSummary());
+        } else {
+          console.warn('[ProceduralGen] modify_scene palette: value must be a non-empty array of colour strings');
+        }
+        break;
+
+      case 'tension':
+      case 'energy':
+      case 'emotion':
+        this.sceneDirector.state.updateNarrative({ [property]: value });
+        this.eventBus.emit('scene:state:updated', this.sceneDirector.state.getSummary());
+        break;
+
+      default:
+        console.warn(`[ProceduralGen] modify_scene: unknown property "${property}"`);
+    }
+
     if (import.meta.env?.DEV) {
-      console.log('[ProceduralGen] modify_scene:', params);
+      console.log(`[ProceduralGen] modify_scene: set "${property}"`, value);
     }
   }
 
   /**
-   * Execute change_archetype command
+   * Execute change_archetype command.
+   * Delegates directly to SceneDirector, which owns all archetype state.
    * @param {Object} params
-   * @param {Object} metadata
+   * @param {string} params.archetype      - Target archetype name
+   * @param {number} [params.blendDuration] - Transition duration in seconds (default 8)
+   * @param {Object} _metadata
    * @private
    */
-  _executeChangeArchetype(params, metadata) {
-    // TODO: Implement in Week 4 (Scene Director)
-    if (import.meta.env?.DEV) {
-      console.log('[ProceduralGen] change_archetype:', params);
+  _executeChangeArchetype(params, _metadata) {
+    if (!this.sceneDirector) {
+      console.warn('[ProceduralGen] change_archetype command received but no SceneDirector is set');
+      return;
     }
+
+    const { archetype, blendDuration = 8.0 } = params;
+
+    if (!archetype) {
+      console.warn('[ProceduralGen] change_archetype command missing required param: archetype');
+      return;
+    }
+
+    this.sceneDirector.changeArchetype(archetype, blendDuration);
   }
 
   /**
@@ -388,9 +435,9 @@ export class ProceduralGenerationSystem extends System {
    * Execute modify_object command.
    *
    * Supported properties:
-   *   behaviour   writes params object to Behaviour.modulation.
+   *   behaviour  ? writes params object to Behaviour.modulation.
    *                Pass null as value to clear modulation and revert to defaults.
-   *   color       sets the mesh material colour.  Value must be a CSS/hex colour
+   *   color      ? sets the mesh material colour.  Value must be a CSS/hex colour
    *                string accepted by THREE.Color.set() (e.g. '#ff0000').
    *
    * @param {Object}   params

@@ -347,7 +347,7 @@ osc "/macro/performance/start", 120, 42, "geometric_void"
 - etc.
 
 **Registration**:
-- Update `PlacementAlgorithmManager.js` to register new algorithms
+- Update `PlacementRegistry.js` to register new algorithms
 
 ---
 
@@ -482,7 +482,7 @@ Example:
 1. Create `src/domain/visual/placement/YourAlgorithm.js`
 2. Extend `PlacementAlgorithm` base class
 3. Implement `generate(params)` method
-4. Register in `PlacementAlgorithmManager` constructor
+4. Register in `PlacementRegistry` constructor
 5. Use in rules with `"placement": "your_algorithm"`
 
 ---

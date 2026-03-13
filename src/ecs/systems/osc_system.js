@@ -5,6 +5,7 @@ import { OSCEmitter } from "../components/osc_emitter.js";
 import { Transform } from "../components/transform.js";
 import { ThreeMesh } from "../components/three_mesh.js";
 import { MODES } from "../../state_store.js";
+import { getConfig } from "../../../config/default.js";
 
 const log = debug("app:oscSystem");
 log.log = console.log.bind(console);
@@ -47,7 +48,9 @@ class OSCSystem extends System {
   initializeWebSocket() {
     try {
       // Connect to the OSC bridge server
-      this.ws = new WebSocket('ws://localhost:8081');
+      const wsPort = getConfig('osc.bridge.websocketPort');
+      const wsHost = getConfig('osc.bridge.host') ?? 'localhost';
+      this.ws = new WebSocket(`ws://${wsHost}:${wsPort}`);
 
       this.ws.onopen = () => {
         log("WebSocket connection opened");

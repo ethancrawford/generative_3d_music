@@ -449,7 +449,7 @@ osc_receive 8082
 │   │       ├── placement/                        # Domain folder for 3d positioning/placement algorithms of objects
 │   │       │   ├── GridPlacement.js              # Algorithm for arranging objects in a grid
 │   │       │   ├── PlacementAlgorithm.js         # Base class for a 3d object placement algorithm
-│   │       │   ├── PlacementAlgorithmManager.js  # Manages placement algorithms
+│   │       │   ├── PlacementRegistry.js          # Manages placement algorithms
 │   │       │   ├── RadialPlacement.js            # Algorithm for arranging objects in a radial pattern
 │   │       │   └── ScatterPlacement.js           # Algorithm for arranging objects randomly in a region
 │   │       ├── ObjectLibrary.js            # Repository of 3D object definitions for visual mode
@@ -656,7 +656,7 @@ Add more sophisticated placement patterns:
 
 **Files to modify**:
 - `src/domain/visual/placement/` - Add new algorithm files
-- `PlacementAlgorithmManager.js` - Register new algorithms
+- `PlacementRegistry.js` - Register new algorithms
 
 ### Medium Priority
 

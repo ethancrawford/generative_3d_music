@@ -3,9 +3,11 @@ import { ScatterPlacement } from './ScatterPlacement.js';
 import { RadialPlacement } from './RadialPlacement.js';
 
 /**
- * Manages placement algorithms
+ * Registry of available placement algorithms.
+ * Implements the Strategy pattern: algorithms are registered by name and
+ * executed on demand by ProceduralGenerationSystem.
  */
-export class PlacementAlgorithmManager {
+export class PlacementRegistry {
   constructor() {
     this.algorithms = new Map([
       ['grid', new GridPlacement()],
@@ -15,17 +17,19 @@ export class PlacementAlgorithmManager {
   }
 
   /**
-   * Register a custom placement algorithm
+   * Register a placement algorithm under a given name.
+   * Replaces any existing algorithm registered under that name.
    * @param {string} name
    * @param {PlacementAlgorithm} algorithm
    */
   register(name, algorithm) {
     this.algorithms.set(name, algorithm);
-    console.log(`[PlacementAlgorithmManager] Registered algorithm: ${name}`);
+    console.log(`[PlacementRegistry] Registered algorithm: ${name}`);
   }
 
   /**
-   * Execute a placement algorithm
+   * Execute a named placement algorithm and return an array of positions.
+   * Falls back to 'scatter' if the named algorithm is not registered.
    * @param {string} name - Algorithm name
    * @param {Object} params - Algorithm parameters
    * @returns {THREE.Vector3[]} Array of positions
@@ -34,7 +38,7 @@ export class PlacementAlgorithmManager {
     const algorithm = this.algorithms.get(name);
 
     if (!algorithm) {
-      console.warn(`[PlacementAlgorithmManager] Unknown algorithm: ${name}, using 'scatter'`);
+      console.warn(`[PlacementRegistry] Unknown algorithm: ${name}, falling back to 'scatter'`);
       return this.algorithms.get('scatter').generate(params);
     }
 
@@ -42,7 +46,7 @@ export class PlacementAlgorithmManager {
   }
 
   /**
-   * Get list of available algorithms
+   * Return the names of all registered algorithms.
    * @returns {string[]}
    */
   getAvailableAlgorithms() {
