@@ -17,7 +17,7 @@ describe('MetadataInterpreter', () => {
   });
 
   // -------------------------------------------------------------------------
-  describe('processMessage()  recognised OSC addresses', () => {
+  describe('processMessage() - recognised OSC addresses', () => {
     it('emits music:metadata for a valid /macro/performance/start message', () => {
       const received = [];
       eventBus.subscribe('music:metadata', (m) => received.push(m));
@@ -87,7 +87,7 @@ describe('MetadataInterpreter', () => {
   });
 
   // -------------------------------------------------------------------------
-  describe('processMessage()  unrecognised OSC addresses', () => {
+  describe('processMessage() - unrecognised OSC addresses', () => {
     it('ignores unknown addresses and does not emit music:metadata', () => {
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const received = [];
@@ -146,7 +146,7 @@ describe('MetadataInterpreter', () => {
       interpreter.setEnabled(false);
       interpreter.processMessage({ address: '/macro/narrative/tension', args: [0.8] });
       // messagesReceived is checked BEFORE the isEnabled guard, so it is NOT incremented
-      // This matches current implementation  test documents the behaviour
+      // This matches current implementation - test documents the behaviour
       expect(interpreter.getStats().messagesReceived).toBe(0);
     });
 

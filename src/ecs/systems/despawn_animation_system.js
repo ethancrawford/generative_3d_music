@@ -4,7 +4,7 @@ import { Transform } from '../components/transform.js';
 import { ThreeMesh } from '../components/three_mesh.js';
 
 /**
- * DespawnAnimationSystem  drives despawn animations and removes entities
+ * DespawnAnimationSystem - drives despawn animations and removes entities
  * when the animation is complete.
  *
  * Registration order: should run BEFORE BehaviourSystem and TransformSystem
@@ -69,7 +69,7 @@ export class DespawnAnimationSystem extends System {
           break;
 
         default:
-          // Unknown strategy  fall back to instant fade so the entity
+          // Unknown strategy - fall back to instant fade so the entity
           // always gets removed rather than hanging around forever.
           this._applyFade(mesh, t);
           break;

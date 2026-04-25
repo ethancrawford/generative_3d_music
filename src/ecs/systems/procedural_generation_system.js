@@ -43,10 +43,8 @@ export class ProceduralGenerationSystem extends System {
   }
 
   update(deltaTime) {
-    // Update scene director transitions
-    if (this.sceneDirector) {
-      this.sceneDirector.update(deltaTime);
-    }
+    // SceneDirector.update() is now driven by SceneDirectorSystem.
+    // ProceduralGenerationSystem responds to 'rules:commands:generated' events only.
   }
 
   /**
@@ -349,8 +347,8 @@ export class ProceduralGenerationSystem extends System {
    * Execute modify_scene command.
    * Supports the following sub-commands via `params.property`:
    *   palette   - Replace the active palette (value: string[] of hex colours)
-   *   tension   - Update narrative tension (value: number 01)
-   *   energy    - Update narrative energy (value: number 01)
+   *   tension   - Update narrative tension (value: number 0-1)
+   *   energy    - Update narrative energy (value: number 0-1)
    *   emotion   - Update narrative emotion label (value: string)
    *
    * @param {Object} params

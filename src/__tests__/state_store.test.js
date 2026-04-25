@@ -36,7 +36,7 @@ describe('StateStore', () => {
       expect(state).toMatchObject({ networkMode: NETWORK_MODES.STANDALONE, worldRunning: false });
     });
 
-    it('returns a copy  mutating it does not affect the store', () => {
+    it('returns a copy - mutating it does not affect the store', () => {
       const state = store.getState();
       state.worldRunning = true;
       expect(store.get('worldRunning')).toBe(false);

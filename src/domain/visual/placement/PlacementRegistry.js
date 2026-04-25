@@ -1,6 +1,9 @@
 import { GridPlacement } from './GridPlacement.js';
 import { ScatterPlacement } from './ScatterPlacement.js';
 import { RadialPlacement } from './RadialPlacement.js';
+import { SpiralPlacement } from './SpiralPlacement.js';
+import { WavePlacement } from './WavePlacement.js';
+import { CompositionPlacement } from './CompositionPlacement.js';
 
 /**
  * Registry of available placement algorithms.
@@ -10,9 +13,12 @@ import { RadialPlacement } from './RadialPlacement.js';
 export class PlacementRegistry {
   constructor() {
     this.algorithms = new Map([
-      ['grid', new GridPlacement()],
-      ['scatter', new ScatterPlacement()],
-      ['radial', new RadialPlacement()]
+      ['grid',        new GridPlacement()],
+      ['scatter',     new ScatterPlacement()],
+      ['radial',      new RadialPlacement()],
+      ['spiral',      new SpiralPlacement()],
+      ['wave',        new WavePlacement()],
+      ['composition', new CompositionPlacement()],
     ]);
   }
 

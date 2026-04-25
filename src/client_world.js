@@ -476,7 +476,13 @@ class ClientWorld extends CoreWorld {
 
     // Start rendering loop (always runs for clients)
     this.renderer.setAnimationLoop(() => {
-      this.orbitControls.forEach(controls => controls.update());
+      // Orbit controls only active when CameraChoreographySystem has not taken ownership.
+      // CameraState.orbitControlsEnabled is written each frame by CameraChoreographySystem.
+      this.orbitControls.forEach(controls => {
+        if (controls.enabled !== false) {
+          controls.update();
+        }
+      });
 
       // Update simulation if standalone and running
       if (this.isStandalone && this.stateStore.get("worldRunning")) {

@@ -4,7 +4,6 @@ if (import.meta.env.DEV) {
 import * as THREE from 'three';
 // import debug from "debug";
 // import { SceneSystem } from "./ecs/systems/scene_system.js";
-import { ObjectOwnership } from './ecs/components/object_ownership.js';
 
 if (import.meta.env.DEV) {
   localStorage.debug = 'app:*';
@@ -25,14 +24,6 @@ import { ClientWorld } from "./client_world.js";
 
 // ECS components
 import { SceneAssignment } from "./ecs/components/scene_assignment.js";
-import { ThreeDirectionalLight } from "./ecs/components/three_directional_light.js";
-import { ThreeDirectionalLightTarget } from "./ecs/components/three_directional_light_target.js";
-import { ThreeAmbientLight } from "./ecs/components/three_ambient_light.js";
-import { ThreeObject } from "./ecs/components/three_object.js";
-import { ThreeLight } from "./ecs/components/three_light.js";
-import { ThreeLightShadow } from "./ecs/components/three_light_shadow.js";
-import { ThreePointLight } from "./ecs/components/three_point_light.js";
-import { Transform } from "./ecs/components/transform.js";
 import { View } from "./ecs/components/view.js";
 import { ViewCollection } from "./ecs/components/view_collection.js";
 
@@ -50,6 +41,12 @@ import { SceneSystem } from "./ecs/systems/scene_system.js";
 import { CursorSystem } from "./ecs/systems/cursor_system.js";
 import { SnapPointSystem } from "./ecs/systems/snap_point_system.js";
 import { ProceduralGenerationSystem } from './ecs/systems/procedural_generation_system.js';
+import { SceneDirectorSystem } from './ecs/systems/scene_director_system.js';
+import { LightingMoodSystem } from './ecs/systems/lighting_mood_system.js';
+import { CameraChoreographySystem } from './ecs/systems/camera_choreography_system.js';
+import { ObjectOwnership } from './ecs/components/object_ownership.js';
+import { CameraRef } from './ecs/components/camera_ref.js';
+import { CameraState } from './ecs/components/camera_state.js';
 
 // Domain services - Music
 import { MetadataInterpreter } from "./domain/music/MetadataInterpreter.js";
@@ -68,6 +65,9 @@ import archetypeDefinitions from './domain/visual/archetype-definitions.json';
 import { EventBus } from "./event_bus.js";
 import { createCamera } from "./factories/camera.js";
 import { createScene } from "./factories/scene.js";
+import { createComponentAmbientLight } from './factories/ambient_light.js';
+import { createComponentDirectionalLight } from './factories/directional_light.js';
+import { createComponentPointLight } from './factories/point_light.js';
 import { StateStore, NETWORK_MODES } from './state_store.js';
 import { startMemoryMonitoring, stopMemoryMonitoring } from "./utils/memory_monitor.js";
 
@@ -219,6 +219,14 @@ class App {
     world.addSystem(viewSystem);
     world.addSystem(new ThreeObjectCleanupSystem(world, sceneCollection));
     world.addSystem(new SceneSystem(world, eventBus, sceneCollection));
+
+    // SceneDirectorSystem drives SceneDirector.update() and detects mood changes.
+    // LightingMoodSystem must come immediately after so it reads the same frame's mood.
+    // Both run before the Three*LightSystems so lerped component values are synced
+    // to Three.js objects within the same frame.
+    world.addSystem(new SceneDirectorSystem(world, eventBus, sceneDirector));
+    world.addSystem(new LightingMoodSystem(world, eventBus));
+
     world.addSystem(new ThreeAmbientLightSystem(world, sceneCollection));
     world.addSystem(new DespawnAnimationSystem(world));
     world.addSystem(new BehaviourSystem(world));
@@ -231,12 +239,15 @@ class App {
 
     world.addSystem(new CursorSystem(world, stateStore, eventBus, viewSystem, sceneCollection, cameraCollection));
     world.addSystem(new SnapPointSystem(world, eventBus, sceneCollection));
+    console.log(`-------------- ${stateStore.get('mode')}`);
+    world.addSystem(new CameraChoreographySystem(world, eventBus, stateStore, sceneDirector.archetypes));
 
     this.proceduralGenSystem = new ProceduralGenerationSystem(world, eventBus, objectLibrary, sceneDirector);
     world.addSystem(this.proceduralGenSystem);
 
-    // Lights as ECS entities (registered after systems so systems can pick them up)
+    // Lights and camera as ECS entities (registered after systems so systems pick them up)
     this._initialiseLightEntities();
+    this._initialiseCameraEntity(cameraCollection);
 
     return viewSystem;
   }
@@ -250,35 +261,38 @@ class App {
     const { world } = this;
     const lightCfg = config.rendering.lights;
 
-    const ambientLight = world.createEntity();
-    ambientLight
-      .addComponent(new ThreeObject())
-      .addComponent(new ThreeLight({ color: lightCfg.ambient.color, intensity: lightCfg.ambient.intensity }))
-      .addComponent(new ThreeAmbientLight())
-      .addComponent(new SceneAssignment(['main']));
+    let ambientLight = world.createEntity();
+    ambientLight = createComponentAmbientLight(ambientLight, lightCfg.ambient);
+    ambientLight.addComponent(new SceneAssignment(['main']));
 
-    const { directional } = lightCfg;
-    const directionalLight = world.createEntity();
-    directionalLight
-      .addComponent(new ThreeObject())
-      .addComponent(new ThreeLight({ color: directional.color, intensity: directional.intensity }))
-      .addComponent(new ThreeDirectionalLight())
-      .addComponent(new ThreeDirectionalLightTarget())
-      .addComponent(new ThreeLightShadow())
-      .addComponent(new Transform(directional.position.x, directional.position.y, directional.position.z))
-      .addComponent(new SceneAssignment(['main']));
+    let directionalLight = world.createEntity();
+    directionalLight = createComponentDirectionalLight(directionalLight, lightCfg.directional);
+    directionalLight.addComponent(new SceneAssignment(['main']));
 
-    const { accent } = lightCfg;
-    const accentLight = world.createEntity();
-    accentLight
-      .addComponent(new ThreeObject())
-      .addComponent(new ThreeLight({ color: accent.color, intensity: accent.intensity }))
-      .addComponent(new ThreePointLight({ distance: accent.distance }))
-      .addComponent(new Transform(accent.position.x, accent.position.y, accent.position.z))
-      .addComponent(new SceneAssignment(['main']));
+    let accentLight = world.createEntity();
+    accentLight = createComponentPointLight(accentLight, lightCfg.accent);
+    accentLight.addComponent(new SceneAssignment(['main']));
 
-    // Retain references so Phase 2 lighting system can find them if needed
+    // Retain references so the lighting system can find them if needed
     this.lightEntities = { ambientLight, directionalLight, accentLight };
+  }
+
+  /**
+   * Wrap the main Three.js camera in an ECS entity so CameraChoreographySystem
+   * can drive it each frame.  The camera object itself is the same instance that
+   * was created by createCamera() and stored in cameraCollection - we are just
+   * giving the ECS a handle to it.
+   * @param {Map<string, THREE.PerspectiveCamera>} cameraCollection
+   * @private
+   */
+  _initialiseCameraEntity(cameraCollection) {
+    const camera = cameraCollection.get('main');
+    const cameraEntity = this.world.createEntity();
+    cameraEntity
+      .addComponent(new CameraRef(camera))
+      .addComponent(new CameraState({ strategy: 'static' }));
+
+    this.cameraEntity = cameraEntity;
   }
 
   /**
@@ -322,6 +336,7 @@ class App {
     window.objectLibrary = this.objectLibrary;
     window.sceneDirector = this.sceneDirector;
     window.proceduralGenSystem = this.proceduralGenSystem;
+    window.cameraEntity = this.cameraEntity;
 
     // Memory inspection helper
     window.app.memoryStats = async () => this._collectMemoryStats();
@@ -379,7 +394,7 @@ class App {
       entities: this.world?.entities?.size || 0,
       systems: this.world?.systems?.size || 0,
       subscriptions: this.eventBus?.listeners?.size || 0,
-      note: 'No memory API available  showing object counts'
+      note: 'No memory API available - showing object counts'
     };
     console.log('App State:', stats);
     return stats;
@@ -392,21 +407,27 @@ class App {
   _printDevConsoleGuide() {
     const hr = '='.repeat(60);
     console.log(hr);
-    console.log('DEVELOPMENT MODE  Console API');
+    console.log('DEVELOPMENT MODE - Console API');
     console.log(hr);
-    console.log('Musical Mode (Sonic Pi ? visuals):');
+    console.log('Musical Mode (Sonic Pi -> visuals):');
     console.log('  mockOSC.performanceStart()');
     console.log('  mockOSC.loopStart({ id: "test", intensity: 0.8 })');
     console.log('  mockOSC.runSimpleSequence()');
     console.log('');
-    console.log('Artist Mode (user ? OSC):');
+    console.log('Artist Mode (user -> OSC):');
     console.log('  mockOSC.createObject({ type: "cube", x: 0, y: 1, z: 0 })');
     console.log('  mockOSC.testControlMessages()');
     console.log('');
     console.log('Domain stats:');
     console.log('  rulesEngine.getStats()');
     console.log('  sceneDirector.getState()');
+    console.log('  sceneDirector.getCurrentLightingMood()');
+    console.log('  sceneDirector.changeArchetype("organic_flow", 8.0)');
     console.log('  proceduralGenSystem.getStats()');
+    console.log('');
+    console.log('Camera:');
+    console.log('  cameraEntity.getComponent(CameraState).strategy');
+    console.log('  cameraEntity.getComponent(CameraState).orbitControlsEnabled');
     console.log('  objectLibrary.getStats()');
     console.log('  proceduralGenSystem.placementRegistry.getAvailableAlgorithms()');
     console.log('');

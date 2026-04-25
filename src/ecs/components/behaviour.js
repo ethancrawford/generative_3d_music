@@ -3,9 +3,9 @@ import { Component } from "../core/component.js";
 /**
  * Supported behaviour types:
  *
- *   slow_rotate   continuous rotation around a given axis
- *   float         gentle sinusoidal oscillation along the Y axis
- *   pulse         sinusoidal scale oscillation (breathe in/out)
+ *   slow_rotate  - continuous rotation around a given axis
+ *   float        - gentle sinusoidal oscillation along the Y axis
+ *   pulse        - sinusoidal scale oscillation (breathe in/out)
  *
  * Each behaviour type reads its own subset of `params`; unused params
  * are simply ignored, so a single component can carry parameters for
@@ -37,11 +37,11 @@ export class Behaviour extends Component {
     this.type = type;
     this.params = { ...params };
 
-    // Runtime modulation  written by BehaviourSystem on modify_object commands.
+    // Runtime modulation - written by BehaviourSystem on modify_object commands.
     // When set, BehaviourSystem merges this over params when reading effective values.
     this.modulation = null;
 
-    // Internal phase accumulator  incremented each frame by BehaviourSystem.
+    // Internal phase accumulator - incremented each frame by BehaviourSystem.
     // Stored here so each entity has its own independent phase.
     this._phase = Math.random() * Math.PI * 2; // randomise start phase for variety
 

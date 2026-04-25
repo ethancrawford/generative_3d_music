@@ -63,6 +63,34 @@ const config = {
     defaultPalette: ['#1a1a2e', '#16213e', '#0f3460']
   },
 
+  /**
+   * Lighting mood profiles.
+   * Each mood defines target colour (hex int) and intensity for the three
+   * canonical light roles: ambient, directional, and accent (point light).
+   * LightingMoodSystem lerps ThreeLight component values toward these targets
+   * each frame; the existing Three*LightSystems then sync components ? Three.js.
+   */
+  lightingMoods: {
+    lerpSpeed: 2.0,   // Units per second (reaches target in ~0.5 s at speed 2)
+    profiles: {
+      stark: {
+        ambient:     { color: 0x8888aa, intensity: 0.4 },
+        directional: { color: 0xddeeff, intensity: 1.4 },
+        accent:      { color: 0x2244ff, intensity: 0.3 },
+      },
+      soft: {
+        ambient:     { color: 0x886655, intensity: 0.7 },
+        directional: { color: 0xfff5e0, intensity: 0.8 },
+        accent:      { color: 0x44aa66, intensity: 0.4 },
+      },
+      dramatic: {
+        ambient:     { color: 0x330a00, intensity: 0.3 },
+        directional: { color: 0xff8833, intensity: 1.6 },
+        accent:      { color: 0xff2200, intensity: 0.8 },
+      },
+    },
+  },
+
   // Interaction configuration
   interaction: {
     mouse: {

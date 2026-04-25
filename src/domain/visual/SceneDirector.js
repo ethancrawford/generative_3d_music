@@ -16,6 +16,7 @@ export class SceneDirector {
 
     // Scene state
     this.state = new SceneState(initialArchetype);
+    this.isInitialScene = true
 
     // Archetype registry
     this.archetypes = new Map();
@@ -160,8 +161,9 @@ export class SceneDirector {
       return;
     }
 
-    if (this.state.currentArchetype === archetypeName) {
+    if (this.state.currentArchetype === archetypeName && !this.isInitialScene) {
       console.log(`[SceneDirector] Already in archetype: ${archetypeName}`);
+      this.isInitialScene = false
       return;
     }
 

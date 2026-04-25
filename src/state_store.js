@@ -43,7 +43,7 @@ class StateStore {
       clientType: CLIENT_TYPES.CONTROL, // 'control' | 'display'
       accessToken: "dev-token-12345", // TODO: Remove hardcoded dummy token once the SvelteKit UI is merged.
       worldRunning: false,
-      mode: MODES.USER,
+      mode: MODES.MUSICIAN,
       selectedPrimitive: PRIMITIVES.CUBE,
       currentTool: TOOLS.SELECT, // 'place', 'delete', 'move', etc.
       cursorPosition: { x: 0, y: 0, z: 0 },

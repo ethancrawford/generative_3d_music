@@ -22,7 +22,7 @@ import { Disposable } from "../../src/utils/disposable.js";
 
 const log = debug("app:core-world");
 log.log = console.log.bind(console);
-log.enabled = true;
+log.enabled = false;
 /**
  * CoreWorld - Pure simulation logic without rendering
  * This is the authoritative simulation that runs on the server

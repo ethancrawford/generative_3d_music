@@ -7,7 +7,7 @@ import { Component } from "../core/component.js";
  *   shrink    - uniform scale ? 0, entity removed when imperceptibly small
  *   fall      - combined downward translation + fade, for a toppling feel
  *
- * Pure data component  all logic lives in DespawnAnimationSystem.
+ * Pure data component - all logic lives in DespawnAnimationSystem.
  * The underscore-prefixed fields are written by the system on its first
  * update tick; they are not intended to be set by callers directly.
  */

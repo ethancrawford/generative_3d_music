@@ -4,7 +4,7 @@ import { Transform } from '../components/transform.js';
 import { ThreeMesh } from '../components/three_mesh.js';
 
 /**
- * BehaviourSystem  drives per-object intrinsic animations.
+ * BehaviourSystem - drives per-object intrinsic animations.
  *
  * Each frame it iterates over every entity that carries a Behaviour
  * component and applies the appropriate animation to the entity's
@@ -62,7 +62,7 @@ export class BehaviourSystem extends System {
           break;
 
         default:
-          // Unknown behaviour type  silently skip so new types can be
+          // Unknown behaviour type - silently skip so new types can be
           // introduced without crashing existing entities.
           break;
       }

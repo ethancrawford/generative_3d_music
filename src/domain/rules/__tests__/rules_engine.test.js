@@ -149,7 +149,7 @@ describe('RulesEngine', () => {
       const emitted = [];
       eventBus.subscribe('rules:commands:generated', (data) => emitted.push(data));
 
-      // Emit a meso event  should not match macro rule
+      // Emit a meso event - should not match macro rule
       eventBus.emit('music:metadata', makeLoopStartMetadata());
 
       expect(emitted).toHaveLength(0);

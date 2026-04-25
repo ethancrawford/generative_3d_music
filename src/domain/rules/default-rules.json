@@ -1,7 +1,7 @@
 [
   {
     "id": "loop_start_spawn_objects",
-    "name": "Loop Start ? Spawn Objects",
+    "name": "Loop Start - Spawn Objects",
     "description": "When a loop starts, create visual objects for it",
     "enabled": true,
     "trigger": {
@@ -24,7 +24,7 @@
   },
   {
     "id": "loop_stop_remove_objects",
-    "name": "Loop Stop ? Remove Objects",
+    "name": "Loop Stop - Remove Objects",
     "description": "When a loop stops, remove its visual objects",
     "enabled": true,
     "trigger": {
@@ -45,7 +45,7 @@
   },
   {
     "id": "rhythmic_loop_geometric",
-    "name": "Rhythmic Loop ? Geometric Objects",
+    "name": "Rhythmic Loop - Geometric Objects",
     "description": "Rhythmic loops use geometric shapes",
     "enabled": true,
     "trigger": {
@@ -74,7 +74,7 @@
   },
   {
     "id": "melodic_loop_organic",
-    "name": "Melodic Loop ? Organic Objects",
+    "name": "Melodic Loop - Organic Objects",
     "description": "Melodic loops use organic shapes",
     "enabled": true,
     "trigger": {
@@ -103,7 +103,7 @@
   },
   {
     "id": "high_energy_speed_up",
-    "name": "High Energy ? Speed Up Rotation",
+    "name": "High Energy - Speed Up Rotation",
     "description": "When energy is high, accelerate rotation on objects owned by the current loop",
     "enabled": true,
     "trigger": {
@@ -130,7 +130,7 @@
   },
   {
     "id": "low_energy_slow_down",
-    "name": "Low Energy ? Slow Down Rotation",
+    "name": "Low Energy - Slow Down Rotation",
     "description": "When energy drops, revert behaviour modulation to base defaults",
     "enabled": true,
     "trigger": {
@@ -157,7 +157,7 @@
   },
   {
     "id": "high_tension_pulse",
-    "name": "High Tension ? Intensify Pulse",
+    "name": "High Tension - Intensify Pulse",
     "description": "When tension is high, increase pulse amplitude on objects owned by the current loop",
     "enabled": true,
     "trigger": {
@@ -184,7 +184,7 @@
   },
   {
     "id": "harmonic_shift_minor_cool",
-    "name": "Minor Harmony ? Cool Colour",
+    "name": "Minor Harmony - Cool Colour",
     "description": "A minor harmonic shift tints objects toward a cooler blue-violet hue",
     "enabled": true,
     "trigger": {
@@ -205,6 +205,98 @@
           "ownerId": "{metadata.id}",
           "property": "color",
           "value": "#5566cc"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ambient_loop_spiral",
+    "name": "Ambient Loop - Spiral Formation",
+    "description": "Ambient loops expand outward in a spiral - suits long sustained textures",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_start"
+    },
+    "conditions": [
+      {
+        "property": "loopType",
+        "operator": "equals",
+        "value": "ambient"
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "sphere_basic",
+          "quantity": 8,
+          "placement": "spiral",
+          "ownerId": "{metadata.id}",
+          "persistence": "{metadata.persistence}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "melodic_loop_wave",
+    "name": "Melodic Phrase - Wave Formation",
+    "description": "Melodic phrases flow across the stage as a sinusoidal wave",
+    "enabled": true,
+    "trigger": {
+      "level": "meso",
+      "type": "loop_start"
+    },
+    "conditions": [
+      {
+        "property": "loopType",
+        "operator": "equals",
+        "value": "melodic"
+      },
+      {
+        "property": "energy",
+        "operator": "greater_than_or_equals",
+        "value": 0.4
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "torus_basic",
+          "quantity": 6,
+          "placement": "wave",
+          "ownerId": "{metadata.id}",
+          "persistence": "{metadata.persistence}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "narrative_change_composition",
+    "name": "Narrative Change - Compositional Placement",
+    "description": "Major narrative shifts place key structural objects at rule-of-thirds and golden-ratio points",
+    "enabled": true,
+    "trigger": {
+      "level": "macro",
+      "type": "narrative_change"
+    },
+    "conditions": [
+      {
+        "property": "tension",
+        "operator": "greater_than_or_equals",
+        "value": 0.5
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_object",
+        "params": {
+          "objectType": "cube_basic",
+          "quantity": 4,
+          "placement": "composition",
+          "ownerId": "{metadata.id}",
+          "persistence": "persistent"
         }
       }
     ]

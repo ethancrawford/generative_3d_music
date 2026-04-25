@@ -9,7 +9,7 @@ import { getConfig } from "../../../config/default.js";
 
 const log = debug("app:oscSystem");
 log.log = console.log.bind(console);
-log.enabled = true;
+log.enabled = false;
 const warn = debug("app:client-world");
 warn.log = console.warn.bind(console);
 const error = debug("app:oscSystem:error");

@@ -36,7 +36,7 @@ describe('SceneDirector', () => {
 
   beforeEach(() => {
     eventBus = new EventBus();
-    // ObjectLibrary is not exercised in these tests  pass a minimal stub
+    // ObjectLibrary is not exercised in these tests - pass a minimal stub
     const objectLibraryStub = {};
     director = new SceneDirector(eventBus, objectLibraryStub, 'geometric_void');
     director.loadArchetypes(TEST_ARCHETYPES);
@@ -46,7 +46,7 @@ describe('SceneDirector', () => {
     director.dispose();
   });
 
-  describe('changeArchetype()  instant change (blendDuration = 0)', () => {
+  describe('changeArchetype() - instant change (blendDuration = 0)', () => {
     it('emits scene:archetype:changed with correct from and to values', () => {
       const emitted = [];
       eventBus.subscribe('scene:archetype:changed', (data) => emitted.push(data));
@@ -84,7 +84,7 @@ describe('SceneDirector', () => {
     });
   });
 
-  describe('changeArchetype()  with transition', () => {
+  describe('changeArchetype() - with transition', () => {
     it('begins a transition and emits scene:transition:started', () => {
       const emitted = [];
       eventBus.subscribe('scene:transition:started', (data) => emitted.push(data));
