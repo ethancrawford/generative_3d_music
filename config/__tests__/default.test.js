@@ -173,9 +173,9 @@ describe('Configuration System', () => {
 
     it('is expected to have rendering configuration', () => {
       expect(config.rendering).toBeDefined();
-      expect(config.rendering.camera.fov).toBeGreaterThan(0);
-      expect(config.rendering.camera.near).toBeGreaterThan(0);
-      expect(config.rendering.camera.far).toBeGreaterThan(config.rendering.camera.near);
+      expect(config.rendering.cameras.perspective.fov).toBeGreaterThan(0);
+      expect(config.rendering.cameras.perspective.near).toBeGreaterThan(0);
+      expect(config.rendering.cameras.perspective.far).toBeGreaterThan(config.rendering.cameras.perspective.near);
     });
 
     it('is expected to have primitive configuration', () => {
@@ -207,7 +207,7 @@ describe('Configuration System', () => {
     });
 
     it('is expected to have sensible rendering defaults', () => {
-      expect(config.rendering.camera.fov).toBe(75);
+      expect(config.rendering.cameras.perspective.fov).toBe(75);
       expect(config.rendering.shadows.enabled).toBe(true);
     });
 

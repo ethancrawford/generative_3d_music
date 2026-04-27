@@ -117,14 +117,24 @@ const config = {
 
   // Rendering configuration
   rendering: {
-    camera: {
-      fov: 75, // <- Was hardcoded in camera.js
-      near: 0.1, // <- Was hardcoded in camera.js
-      far: 1000, // <- Was hardcoded in camera.js
-      defaultDistance: 25, // <- Was hardcoded in scene_manager.js
-      minDistance: 5,
-      maxDistance: 50,
-      defaultPosition: { x: 8, y: 6, z: 8 },
+    cameras: {
+      perspective: {
+        fov: 75, // <- Was hardcoded in camera.js
+        near: 0.1, // <- Was hardcoded in camera.js
+        far: 1000, // <- Was hardcoded in camera.js
+        defaultDistance: 25, // <- Was hardcoded in scene_manager.js
+        minDistance: 5,
+        maxDistance: 50,
+        defaultPosition: { x: 8, y: 6, z: 8 },
+      },
+      orthographic: {
+        left: -19.18,
+        right: 19.18,
+        top: 19.18,
+        bottom: -19.18,
+        near: 0.1,
+        far: 1000
+      }
     },
     grid: {
       size: 1.0, // <- Was hardcoded in grid.js

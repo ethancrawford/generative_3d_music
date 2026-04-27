@@ -82,13 +82,20 @@ Controls user input behavior.
 
 Three.js rendering configuration.
 
-**Camera** (`rendering.camera`):
+**Perspective Camera** (`rendering.cameras.perspective`):
 - `fov`: Field of view (default: 75)
 - `near`: Near clipping plane (default: 0.1)
 - `far`: Far clipping plane (default: 1000)
 - `defaultDistance`: Camera distance from origin
 - `minDistance`/`maxDistance`: Zoom limits
 - `defaultPosition`: Starting position {x, y, z}
+
+**Orthographic Camera** (`rendering.cameras.orthographic`):
+Left and right need to be multiplied by aspect ratio of viewport to avoid stretching.
+- `left`: Left plane of camera frustrum (default -19.18)
+- `right`: Right plane of camera frustrum (default 19.18)
+- `top`: Top plane of camera frustrum (default 19.18)
+- `bottom`: Bottom plane of camera frustrum (default -19.18)
 
 **Grid** (`rendering.grid`):
 - `size`: Grid cell size (default: 1.0)
@@ -194,7 +201,7 @@ import { getConfig } from '../config/default.js';
 const snapThreshold = getConfig('snapping.threshold');
 
 // Get nested value
-const cameraFov = getConfig('rendering.camera.fov');
+const cameraFov = getConfig('rendering.cameras.perspective.fov');
 
 // In constructor
 class MyClass {
@@ -212,7 +219,7 @@ import { setConfig } from '../config/default.js';
 setConfig('snapping.enabled', true);
 
 // Change nested value
-setConfig('rendering.camera.fov', 90);
+setConfig('rendering.cameras.perspective.fov', 90);
 ```
 
 ### Checking Environment

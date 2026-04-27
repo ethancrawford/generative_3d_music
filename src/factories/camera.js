@@ -1,14 +1,27 @@
 import { PerspectiveCamera } from 'three';
 import { getConfig } from '../../config/default.js';
 
-function createCamera() {
-  const config = {
-    fov: getConfig('rendering.camera.fov'),
-    near: getConfig('rendering.camera.near'),
-    far: getConfig('rendering.camera.far'),
-    position: getConfig('rendering.camera.defaultPosition'),
-  };
-  const camera = new PerspectiveCamera(
+function createCamera({ projection = 'perspective' } = {}) {
+  let camera;
+  if (projection === 'orthographic') {
+    const config = getConfig('rendering.cameras.orthographic');
+    const aspect = window.innerWidth / window.innerHeight;
+
+    camera = new OrthographicCamera(
+      config.left * aspect,
+      config.right * aspect,
+      config.top,
+      config.bottom,
+      config.near,
+      config.far
+    );
+
+    camera.lookAt(0, 0, 0);
+    return camera;
+  }
+
+  const config = getConfig('rendering.cameras.perspective');
+  camera = new PerspectiveCamera(
     config.fov,
     window.innerWidth / window.innerHeight, // aspect ratio (dummy value)
     config.near,
