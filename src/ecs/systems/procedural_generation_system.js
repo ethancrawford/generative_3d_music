@@ -215,16 +215,6 @@ export class ProceduralGenerationSystem extends System {
    * @returns {Entity}
    * @private
    */
-
-/**
- * Create an object entity
- * @param {Object} objectMetadata
- * @param {THREE.Vector3} position
- * @param {string} ownerId
- * @param {string} persistence
- * @returns {Entity}
- * @private
- */
   _createObjectEntity(objectMetadata, position, ownerId, persistence, palette = null) {
   if (objectMetadata.type === 'primitive') {
     const primitiveType = PRIMITIVE_TYPE_MAP[objectMetadata.geometry.primitiveType];
