@@ -29,9 +29,9 @@ function createCamera({ projection = 'perspective', aspect } = {}) {
 
   // move the camera back so we can view the scene
   camera.position.set(
-    config.position.x,
-    config.position.y,
-    config.position.z,
+    config.defaultPosition.x,
+    config.defaultPosition.y,
+    config.defaultPosition.z,
   );
   camera.lookAt(0, 0, 0);
   return camera;
