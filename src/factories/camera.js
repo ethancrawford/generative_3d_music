@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, OrthographicCamera } from 'three';
 import { getConfig } from '../../config/default.js';
 
 function createCamera({ projection = 'perspective', aspect } = {}) {
