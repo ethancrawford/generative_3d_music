@@ -78,9 +78,15 @@ export class SceneDirector {
     );
 
     // Listen for performance start
-    this.unsubscribePerformance = this.eventBus.subscribe(
+    this.unsubscribePerformanceStart = this.eventBus.subscribe(
       'music:macro:performance_start',
       this._handlePerformanceStart.bind(this)
+    );
+
+    // Listen for performance end
+    this.unsubscribePerformanceEnd = this.eventBus.subscribe(
+      'music:macro:performance_end',
+      this._handlePerformanceEnd.bind(this)
     );
   }
 
@@ -146,6 +152,9 @@ export class SceneDirector {
       // Set archetype immediately (no transition)
       this.changeArchetype(archetype, 0);
     }
+  }
+
+  _handlePerformanceEnd(metadata) {
   }
 
   /**
@@ -365,7 +374,8 @@ export class SceneDirector {
     if (this.unsubscribeArchetype) this.unsubscribeArchetype();
     if (this.unsubscribePalette) this.unsubscribePalette();
     if (this.unsubscribeSection) this.unsubscribeSection();
-    if (this.unsubscribePerformance) this.unsubscribePerformance();
+    if (this.unsubscribePerformanceStart) this.unsubscribePerformanceStart();
+    if (this.unsubscribePerformanceEnd) this.unsubscribePerformanceEnd();
   }
 
   /** @deprecated Use dispose() */
