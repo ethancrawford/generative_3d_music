@@ -162,7 +162,7 @@ The `ThreeObject` component marks entities that have Three.js resources requirin
 ### Prerequisites
 
 - Node.js (v16 or higher)
-- Yarn package manager
+- PNPM package manager
 - A modern web browser
 - Sonic Pi or other OSC-compatible software (optional)
 
@@ -171,7 +171,7 @@ The `ThreeObject` component marks entities that have Three.js resources requirin
 1. Clone the repository
 2. Install dependencies:
    ```bash
-   yarn install
+   pnpm install
    ```
 
 ### Running in Standalone Mode
@@ -179,7 +179,7 @@ The `ThreeObject` component marks entities that have Three.js resources requirin
 Start both the web application and OSC bridge:
 
 ```bash
-yarn dev
+pnpm dev
 ```
 
 This runs:
@@ -192,17 +192,17 @@ This runs:
 
 Terminal 1 - Start the simulation server:
 ```bash
-yarn server
+pnpm server
 ```
 
 Terminal 2 - Start the display client:
 ```bash
-yarn client
+pnpm client
 ```
 
 Terminal 3 - OSC bridge (if using OSC):
 ```bash
-yarn bridge
+pnpm bridge
 ```
 
 ### Configuration
@@ -234,7 +234,7 @@ In Musical Mode, Sonic Pi compositions drive the visual generation:
 
 1. **Start the system**:
    ```bash
-   yarn dev
+   pnpm dev
    ```
 
 2. **In Sonic Pi**, send OSC messages to control visuals:
@@ -501,14 +501,14 @@ osc_receive 8082
 ### Available Scripts
 
 ```bash
-yarn server           # Start server only
-yarn bridge           # Start OSC Bridge only
-yarn client           # Start client only
-yarn build            # Production build
-yarn preview          # Preview production build
-yarn test             # Run tests
-yarn test:ui          # Run tests with UI
-yarn validate:config  # Validate configuration
+pnpm server           # Start server only
+pnpm bridge           # Start OSC Bridge only
+pnpm client           # Start client only
+pnpm build            # Production build
+pnpm preview          # Preview production build
+pnpm test             # Run tests
+pnpm test:ui          # Run tests with UI
+pnpm validate:config  # Validate configuration
 ```
 
 ### Testing
@@ -517,9 +517,9 @@ The project uses Vitest for testing. Tests are located in `__tests__` directorie
 
 Run tests:
 ```bash
-yarn test           # Watch mode
-yarn test:run       # Single run
-yarn test:ui        # Interactive UI
+pnpm test           # Watch mode
+pnpm test:run       # Single run
+pnpm test:ui        # Interactive UI
 ```
 
 Key test suites:
@@ -596,13 +596,13 @@ Message envelope structure:
 ## Troubleshooting
 
 ### OSC Bridge Connection Issues
-- Ensure bridge server is running (`yarn dev` includes it)
+- Ensure bridge server is running (`pnpm dev` includes it)
 - Check ports 8080, 8081, 8082 aren't in use
 - Verify firewall settings allow local network access
 - Check browser console for "WebSocket connection opened"
 
 ### Client-Server Connection Issues
-- Verify server is running (`yarn server`)
+- Verify server is running (`pnpm server`)
 - Check `config/default.js` for correct ports
 - Look for "Connected to network server" in browser console
 - Ensure access token matches between client and server

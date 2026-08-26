@@ -1,0 +1,11 @@
+allowBuilds:
+  '@parcel/watcher': true
+  '@serialport/bindings-cpp': true
+  esbuild: true
+  sharp: true
+  unix-dgram: true
+blockExoticSubdeps: true
+minimumReleaseAge: 4320
+verifyStoreIntegrity: true
+engineStrict: true
+overrides:
