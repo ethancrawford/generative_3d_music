@@ -1,5 +1,5 @@
 // server/simulation/core_world.js
-import { Clock } from "three";
+import { Timer } from "three";
 import debug from "debug";
 import { config } from '../../config/default.js';
 import { WorldState } from './world_state.js';
@@ -33,7 +33,7 @@ class CoreWorld {
     this.systems = new Set();
     this.stateStore = stateStore;
     this.eventBus = eventBus;
-    this.clock = new Clock();
+    this.timer = new Timer();
     this.isAuthoritative = true; // Server owns the truth
     this.isRunning = false;
     this.networkServer = null;
@@ -360,7 +360,8 @@ class CoreWorld {
     const tickInterval = 1000 / config.world.tickRate;
     this.animationFrameId = setInterval(() => {
       if (this.stateStore.get("worldRunning")) {
-        this.update(this.clock.getDelta());
+        this.timer.update();
+        this.update(this.timer.getDelta());
       }
     }, tickInterval);
   }

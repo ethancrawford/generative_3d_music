@@ -486,7 +486,8 @@ class ClientWorld extends CoreWorld {
 
       // Update simulation if standalone and running
       if (this.isStandalone && this.stateStore.get("worldRunning")) {
-        this.update(this.clock.getDelta());
+        this.timer.update();
+        this.update(this.timer.getDelta());
       }
 
       // Always render
