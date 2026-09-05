@@ -14,21 +14,21 @@
     "validate:config": "node -e \"import('./config/default.js').then(() => console.log('✅ Configuration valid'))\""
   },
   "devDependencies": {
-    "@vitest/ui": "^3.2.4",
-    "concurrently": "^8.0.0",
+    "@vitest/ui": "^4.1.11",
+    "concurrently": "^10.0.5",
     "eslint": "^9.39.4",
     "neostandard": "^0.13.0",
-    "sass": "^1.69.0",
-    "vite": "^5.0.0",
-    "vitest": "^3.2.4"
+    "sass": "^1.103.1",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
   },
-  "packageManager": "pnpm@11.21.0",
+  "packageManager": "pnpm@11.25.0",
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
     "debug": "^4.4.3",
     "osc": "^2.4.5",
-    "three": "^0.179.1",
-    "ws": "^8.18.3"
+    "three": "^0.185.1",
+    "ws": "^8.21.3"
   },
   "engines": {
     "node": "^24.18.1"
