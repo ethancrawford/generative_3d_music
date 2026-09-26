@@ -48,7 +48,7 @@ class ViewportRightClickHandler extends Disposable {
     if (meshObjects.length === 0) {
       return;
     }
-    const intersects = this.raycaster.intersectObjects(meshObjects, false);
+    const intersects = this.raycaster.intersectObjects(meshObjects, true);
     if (intersects.length > 0) {
       const intersectedMesh = intersects[0].object;
       const id = intersectedMesh.userData.entityId;

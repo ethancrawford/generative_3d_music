@@ -34,6 +34,7 @@ import { ThreeAmbientLightSystem } from "./ecs/systems/three_ambient_light_syste
 import { ThreePointLightSystem } from "./ecs/systems/three_point_light_system.js";
 import { TransformSystem } from './ecs/systems/transform_system.js';
 import { BehaviourSystem } from './ecs/systems/behaviour_system.js';
+import { SpawnAnimationSystem } from './ecs/systems/spawn_animation_system.js';
 import { DespawnAnimationSystem } from './ecs/systems/despawn_animation_system.js';
 import { ViewSystem } from "./ecs/systems/view_system.js";
 import { ThreeObjectCleanupSystem } from "./ecs/systems/three_object_cleanup_system.js";
@@ -63,6 +64,7 @@ import archetypeDefinitions from './domain/visual/archetype-definitions.json';
 import { AssemblyRegistry } from './domain/visual/assembly/AssemblyRegistry.js';
 import { AssemblySystem } from './ecs/systems/assembly_system.js';
 import assemblyBlueprints from './domain/visual/assembly/assembly-blueprints.json';
+import { ModelCache } from './domain/visual/ModelCache.js';
 
 // Infrastructure
 import { EventBus } from "./event_bus.js";
@@ -199,6 +201,14 @@ class App {
     this.objectLibrary = new ObjectLibrary();
     this.objectLibrary.loadObjects(objectDefinitions);
 
+    this.modelCache = new ModelCache();
+    const modelRefs = objectDefinitions
+          .filter(o => o.type === 'model')
+          .map(o => ({ path: o.model.path, boundingSize: o.boundingSize }));
+    this.modelCache.preloadAll(modelRefs).then(() => {
+      console.log('[App] Model preload complete');
+    });
+
     this.assemblyRegistry = new AssemblyRegistry();
     this.assemblyRegistry.loadBlueprints(assemblyBlueprints);
 
@@ -250,9 +260,10 @@ class App {
     world.addSystem(new CameraChoreographySystem(world, eventBus, stateStore, sceneDirector.archetypes));
 
     this.proceduralGenSystem = new ProceduralGenerationSystem(
-      world, eventBus, objectLibrary, sceneDirector, this.assemblyRegistry
+      world, eventBus, objectLibrary, sceneDirector, this.assemblyRegistry, sceneCollection, this.modelCache
     );
     world.addSystem(this.proceduralGenSystem);
+    world.addSystem(new SpawnAnimationSystem(world));
     world.addSystem(new AssemblySystem(world, eventBus, this.assemblyRegistry));
 
     // Lights and camera as ECS entities (registered after systems so systems pick them up)

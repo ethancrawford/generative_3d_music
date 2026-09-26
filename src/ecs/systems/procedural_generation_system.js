@@ -12,6 +12,11 @@ import { Snappable } from "../components/snappable.js"
 import { SnapPoint } from "../components/snap_point.js"
 import { Quaternion, Euler } from "three"
 import { calculateWorldPosition, calculateWorldNormal } from "../utils/snap_geometry.js"
+import { ThreeObject } from "../components/three_object.js"
+import { SceneAssignment } from "../components/scene_assignment.js"
+import { Transform } from "../components/transform.js"
+import { SpawnAnimation } from "../components/spawn_animation.js"
+import { getConfig } from "../../../config/default.js"
 
 const log = debug("app:procGenSystem")
 log.log = console.log.bind(console)
@@ -25,12 +30,14 @@ export class ProceduralGenerationSystem extends System {
    * @param {EventBus} eventBus
    * @param {ObjectLibrary} objectLibrary
    */
-  constructor (world, eventBus, objectLibrary, sceneDirector = null, assemblyRegistry = null) {
+  constructor (world, eventBus, objectLibrary, sceneDirector = null, assemblyRegistry = null, sceneCollection = null, modelCache = null) {
     super(world)
     this.eventBus = eventBus
     this.objectLibrary = objectLibrary
     this.sceneDirector = sceneDirector
     this.assemblyRegistry = assemblyRegistry
+    this.sceneCollection = sceneCollection
+    this.modelCache = modelCache
     this.placementRegistry = new PlacementRegistry()
 
     // Statistics
@@ -241,7 +248,7 @@ export class ProceduralGenerationSystem extends System {
         args: { position }
       })
 
-      const meshComponent = entity.getComponent("ThreeMesh")
+      const meshComponent = entity.getComponent(ThreeMesh)
       let color
       if (palette && objectMetadata.colorMode === "palette") {
         color = palette[Math.floor(Math.random() * palette.length)]
@@ -266,12 +273,187 @@ export class ProceduralGenerationSystem extends System {
       }
       return entity
     } else if (objectMetadata.type === "model") {
-    // TODO: Implement model loading in future
-      console.warn("[ProceduralGenerationSystem] Model loading not yet implemented")
-      return null
+      return this._createModelEntity(objectMetadata, position, ownerId, persistence, palette)
     }
 
     return null
+  }
+
+  /**
+   * Spawns a model-backed entity. Returns a placeholder entity immediately
+   * (an ordinary primitive scaled to best-effort match the model's known
+   * bounding size) and asynchronously swaps in the real model mesh once
+   * it has loaded.
+   *
+   * NOTE: grow_assembly does not use this path yet - models have authored
+   * snapPoints rather than the geometrically-derived ones primitives get,
+   * and the placeholder/swap would need those reconciled with whatever
+   * the eventual model provides. Deferred until assemblies actually need
+   * model parts.
+   */
+  _createModelEntity (objectMetadata, position, ownerId, persistence, palette) {
+    if (!this.modelCache || !this.sceneCollection) {
+      console.warn("[ProceduralGen] Cannot spawn model - ModelCache/sceneCollection not configured")
+      return null
+    }
+
+    const placeholderEntity = this._spawnPlaceholder(objectMetadata, position, ownerId, persistence)
+    if (!placeholderEntity) return null
+
+    const { model, boundingSize: authoredBoundingSize } = objectMetadata
+    this.modelCache.getOrLoad(model.path, authoredBoundingSize)
+      .then(({ scene }) => {
+        // Entity may have been despawned/removed while the model was loading
+        if (!this.world.entities.has(placeholderEntity)) return
+        this._swapPlaceholderForModel(placeholderEntity, scene, objectMetadata, palette)
+      })
+      .catch(err => {
+        console.error(`[ProceduralGen] Failed to load model "${model.path}":`, err)
+      })
+
+    return placeholderEntity
+  }
+
+  _spawnPlaceholder (objectMetadata, position, ownerId, persistence) {
+    const placeholderTypeName = objectMetadata.placeholderPrimitive || "sphere"
+    const primitiveType = PRIMITIVE_TYPE_MAP[placeholderTypeName]
+    if (primitiveType === undefined) {
+      console.warn(`[ProceduralGen] Unknown placeholderPrimitive "${placeholderTypeName}"`)
+      return null
+    }
+
+    const entity = this.world.createObject({ type: primitiveType, args: { position } })
+    entity.getComponent(ThreeMesh).mesh.userData.isPlaceholder = true
+
+    if (ownerId || persistence !== "section") {
+      entity.addComponent(new ObjectOwnership(ownerId, persistence))
+    }
+
+    const boundingSize = objectMetadata.boundingSize
+      || this.modelCache.getKnownBoundingSize(objectMetadata.model.path)?.toArray()
+
+    if (boundingSize) {
+      this._scalePlaceholderToBoundingSize(entity, placeholderTypeName, boundingSize)
+    }
+    // else: no size estimate available yet - placeholder spawns at default
+    // scale. Accepted edge case; only affects a model's very first
+    // appearance before it (or the offline script) has measured it.
+
+    return entity
+  }
+
+  /**
+  * Approximates each built-in primitive's own natural bounding dimensions
+  * from the same config values their factories use, purely to compute a
+  * best-effort placeholder scale factor. Radius-based shapes are
+  * approximated as their bounding box, not their true silhouette - a
+  * rough visual match, not a precise one.
+  * @private
+  */
+  _getPrimitiveBaseDimensions (typeName) {
+    switch (typeName) {
+      case "cube": {
+        const { width, height, depth } = getConfig("primitives.cube")
+        return { x: width, y: height, z: depth }
+      }
+      case "sphere": {
+        const { radius } = getConfig("primitives.sphere")
+        return { x: radius * 2, y: radius * 2, z: radius * 2 }
+      }
+      case "cylinder": {
+        const { radiusTop, radiusBottom, height } = getConfig("primitives.cylinder")
+        const diameter = Math.max(radiusTop, radiusBottom) * 2
+        return { x: diameter, y: height, z: diameter }
+      }
+      case "cone": {
+        const { radius, height } = getConfig("primitives.cone")
+        return { x: radius * 2, y: height, z: radius * 2 }
+      }
+      case "torus": {
+        const { radius, tube } = getConfig("primitives.torus")
+        const diameter = (radius + tube) * 2
+        return { x: diameter, y: diameter, z: tube * 2 }
+      }
+      default:
+        return { x: 1, y: 1, z: 1 }
+    }
+  }
+
+  _scalePlaceholderToBoundingSize (entity, placeholderTypeName, boundingSize) {
+    const base = this._getPrimitiveBaseDimensions(placeholderTypeName)
+    const transform = entity.getComponent(Transform)
+    transform.scale.x = base.x > 0 ? boundingSize[0] / base.x : 1
+    transform.scale.y = base.y > 0 ? boundingSize[1] / base.y : 1
+    transform.scale.z = base.z > 0 ? boundingSize[2] / base.z : 1
+  }
+
+  /**
+  * Swaps a placeholder's mesh for the real, now-loaded model, on the
+  * same entity - so Transform, AssemblyMembership, ObjectOwnership etc.
+  * all carry over untouched. The model fades in via SpawnAnimation.
+  * @private
+  */
+  _swapPlaceholderForModel (entity, templateScene, objectMetadata, palette) {
+    const threeMesh = entity.getComponent(ThreeMesh)
+    const threeObject = entity.getComponent(ThreeObject)
+    const sceneAssignment = entity.getComponent(SceneAssignment)
+    const transform = entity.getComponent(Transform)
+    const oldMesh = threeMesh.mesh
+
+    const clone = templateScene.clone(true)
+    clone.userData.entityId = entity.id
+    clone.traverse(child => {
+      if (!child.isMesh) return
+      child.userData.entityId = entity.id
+
+      const materials = Array.isArray(child.material) ? child.material : [child.material]
+      materials.forEach(mat => {
+        if (!mat) return
+        mat.transparent = true
+        mat.opacity = 0
+      })
+    })
+
+    // Palette recolouring only applies when a model explicitly opts in,
+    // since blindly overwriting every material risks destroying authored
+    // detail (emissive panels, glass, etc.) on more complex meshes.
+    if (objectMetadata.recolourable && palette && palette.length > 0) {
+      const color = palette[Math.floor(Math.random() * palette.length)]
+      clone.traverse(child => {
+        if (!child.isMesh || !child.material) return
+        const materials = Array.isArray(child.material) ? child.material : [child.material]
+        materials.forEach(mat => { if (mat.color) mat.color.set(color) })
+      })
+    }
+
+    sceneAssignment.sceneIds.forEach(sceneId => {
+      const scene = this.sceneCollection.get(sceneId)
+      if (!scene) return
+      scene.remove(oldMesh)
+      scene.add(clone)
+    })
+
+    // Final resting scale for the real model - uniform, since there's no
+    // per-axis authored scale concept yet beyond this single factor.
+    const finalScale = objectMetadata.model.scale ?? objectMetadata.spawning?.defaultScale ?? 1
+    transform.scale.x = finalScale
+    transform.scale.y = finalScale
+    transform.scale.z = finalScale
+
+    threeMesh.mesh = clone
+    if (threeObject) threeObject.object = clone
+
+    entity.addComponent(new SpawnAnimation("fade_in", 0.6))
+
+    // The placeholder was never fully despawned - it's simply discarded
+    // now the entity's real mesh has taken its place - so dispose its
+    // resources directly rather than routing through
+    // DespawnAnimationSystem/ThreeObjectCleanupSystem.
+    if (oldMesh.geometry) oldMesh.geometry.dispose()
+    if (oldMesh.material) {
+      const materials = Array.isArray(oldMesh.material) ? oldMesh.material : [oldMesh.material]
+      materials.forEach(mat => mat.dispose())
+    }
   }
 
   /**
