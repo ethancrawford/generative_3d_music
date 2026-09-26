@@ -1,0 +1,47 @@
+[
+  {
+    "id": "sci_fi_reactor",
+    "name": "Sci-Fi Reactor",
+    "slots": [
+      {
+        "id": "core",
+        "acceptsTags": [
+          "reactor_core"
+        ],
+        "dependsOn": [],
+        "snapRoles": {
+          "ring_mount_a": 2,
+          "ring_mount_b": 3
+        }
+      },
+      {
+        "id": "ring_a",
+        "acceptsTags": [
+          "reactor_ring"
+        ],
+        "dependsOn": [
+          "core"
+        ],
+        "attachTo": "core",
+        "attachSnapRole": "ring_mount_a",
+        "ownSnapRole": "core_side",
+        "snapRoles": {
+          "core_side": 0,
+          "spire_mount": 1
+        }
+      },
+      {
+        "id": "spire",
+        "acceptsTags": [
+          "reactor_spire"
+        ],
+        "dependsOn": [
+          "ring_a"
+        ],
+        "attachTo": "ring_a",
+        "attachSnapRole": "spire_mount",
+        "ownSnapRole": "base"
+      }
+    ]
+  }
+]

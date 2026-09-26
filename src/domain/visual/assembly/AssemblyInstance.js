@@ -1,0 +1,69 @@
+/**
+ * Runtime state for one growing/complete assembly.
+ * Analogous to SceneState, but scoped to a single composite object.
+ */
+export class AssemblyInstance {
+  /**
+   * @param {string} id
+   * @param {string} blueprintId
+   * @param {Object} [opts]
+   * @param {string} [opts.ownerId] - Musical element that owns this assembly (mirrors ObjectOwnership)
+   * @param {{x:number,y:number,z:number}} [opts.origin] - World anchor for root slot placement
+   */
+  constructor(id, blueprintId, { ownerId = null, origin = { x: 0, y: 0, z: 0 } } = {}) {
+    this.id = id;
+    this.blueprintId = blueprintId;
+    this.ownerId = ownerId;
+    this.origin = origin;
+    this.filledSlots = new Map(); // slotId -> entityId
+    this.status = 'growing'; // 'growing' | 'complete'
+  }
+
+  isSlotFilled(slotId) {
+    return this.filledSlots.has(slotId);
+  }
+
+  fillSlot(slotId, entityId) {
+    this.filledSlots.set(slotId, entityId);
+  }
+
+  vacateSlot(slotId) {
+    this.filledSlots.delete(slotId);
+    if (this.status === 'complete') {
+      this.status = 'growing';
+    }
+  }
+
+  entityIdForSlot(slotId) {
+    return this.filledSlots.get(slotId) || null;
+  }
+
+  /**
+   * Find the next fillable slot: unfilled, with every dependency already
+   * filled. v1 resolver - deterministic, first match in blueprint order.
+   * This is the seam a WFC-based resolver replaces later.
+   * @param {AssemblyBlueprint} blueprint
+   * @returns {Object|null}
+   */
+  nextFillableSlot(blueprint) {
+    for (const slot of blueprint.slots) {
+      if (this.isSlotFilled(slot.id)) continue;
+      if (slot.dependsOn.every(depId => this.isSlotFilled(depId))) return slot;
+    }
+    return null;
+  }
+
+  isComplete(blueprint) {
+    return blueprint.slots.every(slot => this.isSlotFilled(slot.id));
+  }
+
+  getSummary() {
+    return {
+      id: this.id,
+      blueprintId: this.blueprintId,
+      ownerId: this.ownerId,
+      status: this.status,
+      filledSlots: Object.fromEntries(this.filledSlots)
+    };
+  }
+}
