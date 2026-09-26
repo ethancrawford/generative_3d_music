@@ -1,10 +1,23 @@
 # Generative 3D Music
 
-An interactive generative 3D art and music visualisation system that creates visual compositions driven by musical metadata from Sonic Pi or other OSC-compatible software. The system features a complete generative visual pipeline that responds to musical structure, tension, and narrative progression.
+This project is an interactive generative 3D art and music performance system.
+It is intended for use during livecoding performances to assist with two tasks, described from the human performer's point of view:
+
+## Musical mode
+
+Here, the human is the **musician**, and this software the visual artist. The human is live coding music in their favourite OSC-messaging capable live coding tool such as Sonic Pi, and while doing so they send OSC messages to this software containing predefined structured metadata describing the musical state of the performance. The software then parses and interprets these messages into matching rules and executes corresponding commands that generate visuals with Three.js accordingly.
+
+## Artist mode
+
+In this mode, the human is the **visual artist**, and this software acts as a helper for creating generative music in response to the visuals. The human creates visuals on the canvas, and this software uses matching rules to execute commands to create OSC messages containing structured metadata describing musical state. I would assume it would be up to the external live coding tool to define its own library routines that parse these into direct live coding commands, though that is up for discussion, as artist mode is still incomplete.
+
+_In both modes, the rules in the middle are intended to eventually become user editable in a simple UI of some kind, so that the human always has the option of a high degree of creative control over the generative processes._
+
+The two modes are intended to be able to be toggled by the user at will.
 
 ## Current Status
 
-**Phase: Generative Visual System (Complete)**
+**Phase: Musical Mode - Generative Visual System**
 - ✅ Musical metadata interpretation (OSC → domain objects)
 - ✅ Rules-based visual generation (metadata → commands)
 - ✅ Scene director with archetype management
@@ -17,7 +30,7 @@ An interactive generative 3D art and music visualisation system that creates vis
 
 ## Architecture Overview
 
-### Generative Visual Pipeline (Current Mode)
+### Generative Visual Pipeline
 
 The system creates visual compositions automatically in response to musical metadata from Sonic Pi:
 
@@ -31,8 +44,8 @@ The system creates visual compositions automatically in response to musical meta
    │  OSC Bridge    │  WebSocket ↔ OSC translation
    └───┬────────────┘
        │ WebSocket
-   ┌───┴──────────────────────────────────┐
-   │  Generative Visual Pipeline          │
+   ┌───┴───────────────────────────────────┐
+   │  Generative Visual Pipeline           │
    │                                       │
    │  1. Metadata Interpreter              │
    │     OSC → Rich domain objects         │
@@ -293,7 +306,7 @@ In Visual Mode, you manually place objects that send OSC to music software:
 
 The system uses a hierarchical OSC message protocol designed for musical performances:
 
-#### MACRO Level (Rare, ~every 30-60 seconds)
+#### MACRO Level (Rare, anywhere from ~ 30 seconds to a few minutes apart)
 Global performance structure and aesthetic changes:
 ```
 /macro/performance/start <tempo> <seed> <archetype>
@@ -648,10 +661,6 @@ Support .glb files beyond primitives:
 #### 3. Advanced Placement Algorithms
 Add more sophisticated placement patterns:
 - Wave Function Collapse algorithm for 'smart' placement of objects or composite object components
-- Spiral patterns
-- Wave/sine distributions
-- Foreground/midground/background composition
-- Fractal arrangements
 - Path-based placement (objects along a curve)
 
 **Files to modify**:

@@ -158,7 +158,7 @@ src/
 
 ### Message Hierarchy
 
-**MACRO** (Rare, ~30-60s intervals):
+**MACRO** (Rare, anywhere from ~ 30 seconds to a few minutes apart):
 - Performance structure: `/macro/performance/start`, `/macro/section/begin`
 - Aesthetics: `/macro/aesthetic/archetype`, `/macro/aesthetic/palette`
 - Narrative: `/macro/narrative/tension`, `/macro/narrative/energy`
@@ -249,7 +249,7 @@ scene: {
 
 ```bash
 # Start everything (client + OSC bridge)
-yarn dev
+pnpm dev
 
 # Then in Sonic Pi:
 use_osc "localhost", 8080
@@ -493,7 +493,7 @@ Example:
 
 ```bash
 # 1. Start development server
-yarn dev
+pnpm dev
 
 # 2. Open browser to http://localhost:3000
 

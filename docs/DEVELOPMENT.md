@@ -8,10 +8,10 @@ This guide provides practical examples and patterns for working with the Generat
 
 ```bash
 # Install dependencies
-yarn install
+pnpm install
 
 # Start development server (includes OSC bridge)
-yarn dev
+pnpm dev
 
 # Open browser to http://localhost:3000
 # Open browser console (F12)
@@ -889,7 +889,6 @@ update(deltaTime) {
 - **HANDOVER.md** - Complete implementation status
 - **cleanup_lifecycle.md** - Resource management details
 - **quick_cleanup_guide.md** - Common cleanup patterns
-- **generative-3d-music-description.md** - Original vision
 
 ---
 

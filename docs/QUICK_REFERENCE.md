@@ -7,7 +7,7 @@ Fast reference for common tasks and commands.
 ## Starting the System
 
 ```bash
-yarn dev              # Start client, server + OSC bridge
+pnpm dev              # Start client, server + OSC bridge
 ```
 
 Browser console will show:
@@ -165,7 +165,7 @@ end
 - Check console for errors
 
 ### OSC Messages Not Received
-- Verify OSC bridge running (started with `yarn dev`)
+- Verify OSC bridge running (started with `pnpm dev`)
 - Check Sonic Pi sending to port 9000
 - Look for "OSC message" logs in console
 

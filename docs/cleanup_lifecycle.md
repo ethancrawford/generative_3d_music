@@ -739,7 +739,7 @@ class ThreeObjectCleanupSystem extends System {
 
 All input handlers extend `Disposable` and track DOM event listeners:
 
-#### ViewportClickHandler ✅ **A**
+#### ViewportClickHandler
 ```javascript
 import { Disposable } from "../utils/disposable.js";
 
