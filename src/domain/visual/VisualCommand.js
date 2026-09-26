@@ -137,3 +137,18 @@ export class ModifyObjectCommand extends VisualCommand {
     });
   }
 }
+
+export class GrowAssemblyCommand extends VisualCommand {
+  /**
+   * @param {Object} params
+   * @param {string} params.blueprintId
+   * @param {string} [params.ownerId]
+   * @param {string[]} [params.assemblyInstanceIds]
+   * @param {number} [params.count] - How many slots to fill (default 1)
+   * @param {string} [params.mode] - 'step' (default) or 'complete'
+   * @param {Object} [params.origin] - World anchor for a newly created instance
+   */
+  static create({ blueprintId, ownerId = null, assemblyInstanceIds = null, count = 1, mode = 'step', origin = { x: 0, y: 0, z: 0 } }) {
+    return new VisualCommand('grow_assembly', { blueprintId, ownerId, assemblyInstanceIds, count, mode, origin });
+  }
+}

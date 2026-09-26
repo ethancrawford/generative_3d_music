@@ -24,8 +24,8 @@ export class GridPlacement extends PlacementAlgorithm {
     for (let row = 0; row < gridSize && count < quantity; row++) {
       for (let col = 0; col < gridSize && count < quantity; col++) {
         const x = center.x + (col * spacing) - offset;
-        const y = center.y;
-        const z = center.z + (row * spacing) - offset;
+        const y = center.y + (row * spacing) - offset;
+        const z = center.z;
 
         positions.push(new THREE.Vector3(x, y, z));
         count++;

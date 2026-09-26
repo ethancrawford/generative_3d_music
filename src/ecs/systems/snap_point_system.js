@@ -6,6 +6,7 @@ import { SnapPoint } from "../components/snap_point.js";
 import { ThreeMesh } from "../components/three_mesh.js";
 import { Transform } from "../components/transform.js";
 import { Disposable } from "../../utils/disposable.js";
+import { calculateWorldPosition } from "../utils/snap_geometry.js";
 
 class SnapPointSystem extends System {
   constructor(world, eventBus, sceneCollection = null) {
@@ -165,42 +166,6 @@ class SnapPointSystem extends System {
   }
 
   /**
-   * Helper method to calculate world position of a snap point
-   * based on its parent object's transform
-   */
-  calculateWorldPosition(snapPointEntity, parentEntity) {
-    const snapPoint = snapPointEntity.getComponent(SnapPoint);
-    const parentTransform = parentEntity.getComponent(Transform);
-    const parentMesh = parentEntity.getComponent(ThreeMesh);
-
-    if (!parentMesh || !parentMesh.mesh) {
-      return snapPoint.localPosition.clone();
-    }
-
-    // Transform local position to world space
-    const worldPos = snapPoint.localPosition.clone();
-    parentMesh.mesh.localToWorld(worldPos);
-
-    return worldPos;
-  }
-
-  /**
-   * Helper method to calculate world normal direction
-   */
-  calculateWorldNormal(snapPointEntity, parentEntity) {
-    const snapPoint = snapPointEntity.getComponent(SnapPoint);
-    const parentMesh = parentEntity.getComponent(ThreeMesh);
-
-    if (!parentMesh || !parentMesh.mesh) {
-      return snapPoint.localNormal.clone();
-    }
-
-    const worldNormal = snapPoint.localNormal.clone();
-    worldNormal.transformDirection(parentMesh.mesh.matrixWorld);
-    return worldNormal.normalize();
-  }
-
-  /**
    * Update snap point entity transforms based on parent movement
    * Call this when parent objects move
    */
@@ -217,7 +182,7 @@ class SnapPointSystem extends System {
       if (!snapPointEntity) return;
 
       const transform = snapPointEntity.getComponent(Transform);
-      const worldPos = this.calculateWorldPosition(snapPointEntity, parentEntity);
+      const worldPos = calculateWorldPosition(snapPointEntity, parentEntity);
 
       transform.position.x = worldPos.x;
       transform.position.y = worldPos.y;

@@ -60,6 +60,9 @@ import { ObjectLibrary } from './domain/visual/ObjectLibrary.js';
 import objectDefinitions from './domain/visual/object-library.json';
 import { SceneDirector } from './domain/visual/SceneDirector.js';
 import archetypeDefinitions from './domain/visual/archetype-definitions.json';
+import { AssemblyRegistry } from './domain/visual/assembly/AssemblyRegistry.js';
+import { AssemblySystem } from './ecs/systems/assembly_system.js';
+import assemblyBlueprints from './domain/visual/assembly/assembly-blueprints.json';
 
 // Infrastructure
 import { EventBus } from "./event_bus.js";
@@ -140,7 +143,7 @@ class App {
     const sceneCollection = new Map();
     const cameraCollection = new Map();
     const viewCollections = new Map();
-    const cameraConfig = { projection: 'perspective', aspect: this.container.clientWidth / this.container.clientHeight };
+    const cameraConfig = { projection: 'orthographic', aspect: this.container.clientWidth / this.container.clientHeight };
 
     sceneCollection.set('main', createScene());
     cameraCollection.set('main', createCamera(cameraConfig));
@@ -196,6 +199,9 @@ class App {
     this.objectLibrary = new ObjectLibrary();
     this.objectLibrary.loadObjects(objectDefinitions);
 
+    this.assemblyRegistry = new AssemblyRegistry();
+    this.assemblyRegistry.loadBlueprints(assemblyBlueprints);
+
     const defaultArchetype = config.scene?.defaultArchetype || 'geometric_void';
     this.sceneDirector = new SceneDirector(this.eventBus, this.objectLibrary, defaultArchetype);
     this.sceneDirector.loadArchetypes(archetypeDefinitions);
@@ -243,8 +249,11 @@ class App {
     console.log(`-------------- ${stateStore.get('mode')}`);
     world.addSystem(new CameraChoreographySystem(world, eventBus, stateStore, sceneDirector.archetypes));
 
-    this.proceduralGenSystem = new ProceduralGenerationSystem(world, eventBus, objectLibrary, sceneDirector);
+    this.proceduralGenSystem = new ProceduralGenerationSystem(
+      world, eventBus, objectLibrary, sceneDirector, this.assemblyRegistry
+    );
     world.addSystem(this.proceduralGenSystem);
+    world.addSystem(new AssemblySystem(world, eventBus, this.assemblyRegistry));
 
     // Lights and camera as ECS entities (registered after systems so systems pick them up)
     this._initialiseLightEntities();

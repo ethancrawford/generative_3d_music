@@ -565,7 +565,6 @@ Array.from(world.entities)
 2. `docs/DEVELOPMENT.md` - Developer guide
 3. `docs/cleanup_lifecycle.md` - Resource management
 4. `README.md` - Setup and basic usage
-5. `generative-3d-music-description.md` - Original concept
 
 ### Code Examples
 

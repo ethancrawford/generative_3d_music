@@ -5,7 +5,8 @@ import {
   ModifySceneCommand,
   ChangeArchetypeCommand,
   ModifyCameraCommand,
-  ModifyObjectCommand
+  ModifyObjectCommand,
+  GrowAssemblyCommand
 } from '../visual/VisualCommand.js';
 
 /**
@@ -19,7 +20,8 @@ export class RuleEvaluator {
       ['modify_scene', ModifySceneCommand],
       ['change_archetype', ChangeArchetypeCommand],
       ['modify_camera', ModifyCameraCommand],
-      ['modify_object', ModifyObjectCommand]
+      ['modify_object', ModifyObjectCommand],
+      ['grow_assembly', GrowAssemblyCommand]
     ]);
   }
 
