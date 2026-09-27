@@ -1,0 +1,12 @@
+{
+  "weldEpsilon": 1e-5,
+  "flatFace": {
+    "angleToleranceDeg": 8,
+    "planeDistanceTolerance": 0.01,
+    "minArea": 0.02
+  },
+  "circular": {
+    "maxResidualRatio": 0.05,
+    "minLoopPoints": 5
+  }
+}

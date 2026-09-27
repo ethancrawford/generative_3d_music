@@ -1,0 +1,984 @@
+{
+  "source": "test_part.gltf",
+  "generatedAt": "2026-09-27T02:11:12.050Z",
+  "config": {
+    "weldEpsilon": 0.00001,
+    "flatFace": {
+      "angleToleranceDeg": 8,
+      "planeDistanceTolerance": 0.01,
+      "minArea": 0.02
+    },
+    "circular": {
+      "maxResidualRatio": 0.05,
+      "minLoopPoints": 5
+    }
+  },
+  "candidates": [
+    {
+      "id": "hull_panel__flat_000",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          0,
+          1
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "hull_panel__flat_001",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        -1,
+        0,
+        0
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          2,
+          3
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "hull_panel__flat_002",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          4,
+          5
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "hull_panel__flat_003",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        0,
+        -1,
+        0
+      ],
+      "normal": [
+        0,
+        -1,
+        0
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          6,
+          7
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "hull_panel__flat_004",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          8,
+          9
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "hull_panel__flat_005",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 2,
+          "h": 2
+        }
+      },
+      "position": [
+        0,
+        0,
+        -1
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          10,
+          11
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_000",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052622192606106
+        }
+      },
+      "position": [
+        3.0647047758102417,
+        0,
+        0.49148145318031317
+      ],
+      "normal": [
+        0.13052621448757437,
+        0,
+        0.9914448584422352
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          0,
+          1
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_001",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052616574164658
+        }
+      },
+      "position": [
+        3.1897047758102413,
+        0,
+        0.4579878002405166
+      ],
+      "normal": [
+        0.38268351756449137,
+        0,
+        0.9238794972205345
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          2,
+          3
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_002",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052611544063808
+        }
+      },
+      "position": [
+        3.3017766475677486,
+        0,
+        0.39328303933143616
+      ],
+      "normal": [
+        0.6087617739154978,
+        0,
+        0.7933530756348374
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          4,
+          5
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_003",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262589419952
+        }
+      },
+      "position": [
+        3.393283009529113,
+        0,
+        0.3017766922712326
+      ],
+      "normal": [
+        0.793352888390707,
+        0,
+        0.6087620179365026
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          6,
+          7
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_004",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.1305261590608624,
+          "h": 1.5
+        }
+      },
+      "position": [
+        3.457987785339355,
+        0,
+        0.1897047609090805
+      ],
+      "normal": [
+        0.9238797728324288,
+        0,
+        0.38268285217801423
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          8,
+          9
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_005",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.1305262001586856,
+          "h": 1.5
+        }
+      },
+      "position": [
+        3.4914814233779903,
+        0,
+        0.06470476090908052
+      ],
+      "normal": [
+        0.9914447954574098,
+        0,
+        0.130526692903845
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          10,
+          11
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_006",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.13052620015868566,
+          "h": 1.5
+        }
+      },
+      "position": [
+        3.49148142337799,
+        0,
+        -0.06470476090908049
+      ],
+      "normal": [
+        0.9914447954574099,
+        0,
+        -0.1305266929038449
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          12,
+          13
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_007",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.1305261590608624,
+          "h": 1.5
+        }
+      },
+      "position": [
+        3.457987785339355,
+        0,
+        -0.1897047609090805
+      ],
+      "normal": [
+        0.9238797728324288,
+        0,
+        -0.38268285217801423
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          14,
+          15
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_008",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262589419952
+        }
+      },
+      "position": [
+        3.393283009529113,
+        0,
+        -0.3017766922712326
+      ],
+      "normal": [
+        0.793352888390707,
+        0,
+        -0.6087620179365026
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          16,
+          17
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_009",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052611544063808
+        }
+      },
+      "position": [
+        3.3017766475677486,
+        0,
+        -0.39328303933143616
+      ],
+      "normal": [
+        0.6087617739154978,
+        0,
+        -0.7933530756348374
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          18,
+          19
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_010",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052616574164658
+        }
+      },
+      "position": [
+        3.1897047758102413,
+        0,
+        -0.4579878002405166
+      ],
+      "normal": [
+        0.38268351756449137,
+        0,
+        -0.9238794972205345
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          20,
+          21
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_011",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052622192606106
+        }
+      },
+      "position": [
+        3.0647047758102417,
+        0,
+        -0.49148145318031317
+      ],
+      "normal": [
+        0.13052621448757437,
+        0,
+        -0.9914448584422352
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          22,
+          23
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_012",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262219260611
+        }
+      },
+      "position": [
+        2.935295224189758,
+        0,
+        -0.49148145318031317
+      ],
+      "normal": [
+        -0.13052621448757437,
+        0,
+        -0.9914448584422352
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          24,
+          25
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_013",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052616574164658
+        }
+      },
+      "position": [
+        2.810295224189758,
+        0,
+        -0.4579878002405166
+      ],
+      "normal": [
+        -0.38268351756449137,
+        0,
+        -0.9238794972205345
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          26,
+          27
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_014",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052611544063808
+        }
+      },
+      "position": [
+        2.6982233524322505,
+        0,
+        -0.39328303933143616
+      ],
+      "normal": [
+        -0.6087617739154978,
+        0,
+        -0.7933530756348374
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          28,
+          29
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_015",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262589419952
+        }
+      },
+      "position": [
+        2.606716990470886,
+        0,
+        -0.3017766922712326
+      ],
+      "normal": [
+        -0.793352888390707,
+        0,
+        -0.6087620179365026
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          30,
+          31
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_016",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.13052615906086237,
+          "h": 1.5
+        }
+      },
+      "position": [
+        2.5420122146606445,
+        0,
+        -0.1897047609090805
+      ],
+      "normal": [
+        -0.9238797728324288,
+        0,
+        -0.38268285217801423
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          32,
+          33
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_017",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.13052620015868555,
+          "h": 1.5
+        }
+      },
+      "position": [
+        2.5085185766220093,
+        0,
+        -0.06470476090908055
+      ],
+      "normal": [
+        -0.9914447954574099,
+        0,
+        -0.13052669290384503
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          34,
+          35
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_018",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.1305262001586857,
+          "h": 1.5
+        }
+      },
+      "position": [
+        2.5085185766220093,
+        0,
+        0.06470476090908046
+      ],
+      "normal": [
+        -0.9914447954574099,
+        0,
+        0.13052669290384486
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          36,
+          37
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_019",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 0.13052615906086237,
+          "h": 1.5
+        }
+      },
+      "position": [
+        2.5420122146606445,
+        0,
+        0.1897047609090805
+      ],
+      "normal": [
+        -0.9238797728324288,
+        0,
+        0.38268285217801423
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          38,
+          39
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_020",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262589419952
+        }
+      },
+      "position": [
+        2.606716990470886,
+        0,
+        0.3017766922712326
+      ],
+      "normal": [
+        -0.793352888390707,
+        0,
+        0.6087620179365026
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          40,
+          41
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_021",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052611544063808
+        }
+      },
+      "position": [
+        2.6982233524322505,
+        0,
+        0.39328303933143616
+      ],
+      "normal": [
+        -0.6087617739154978,
+        0,
+        0.7933530756348374
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          42,
+          43
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_022",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.13052616574164658
+        }
+      },
+      "position": [
+        2.810295224189758,
+        0,
+        0.4579878002405166
+      ],
+      "normal": [
+        -0.38268351756449137,
+        0,
+        0.9238794972205345
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          44,
+          45
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__flat_023",
+      "type": {
+        "class": "face",
+        "size": {
+          "w": 1.5,
+          "h": 0.1305262219260611
+        }
+      },
+      "position": [
+        2.935295224189758,
+        0,
+        0.49148145318031317
+      ],
+      "normal": [
+        -0.13052621448757437,
+        0,
+        0.9914448584422352
+      ],
+      "confidence": 1,
+      "role": null,
+      "source": {
+        "faceIndices": [
+          46,
+          47
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__circular_000",
+      "type": {
+        "class": "circular",
+        "size": 0.4999999795376263
+      },
+      "position": [
+        3,
+        0.75,
+        -1.2721305791595414e-17
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "confidence": 0.9999986156529566,
+      "role": null,
+      "source": {
+        "edgeLoop": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ]
+      },
+      "reviewed": false
+    },
+    {
+      "id": "conduit__circular_001",
+      "type": {
+        "class": "circular",
+        "size": 0.4999999795376263
+      },
+      "position": [
+        3,
+        -0.75,
+        -1.2721305791595414e-17
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "confidence": 0.9999986156529566,
+      "role": null,
+      "source": {
+        "edgeLoop": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      "reviewed": false
+    }
+  ]
+}

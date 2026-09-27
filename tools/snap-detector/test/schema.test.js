@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest';
+import { validateCandidate, validateSidecar } from '../src/schema.js';
+
+function validFaceCandidate(overrides = {}) {
+  return {
+    id: 'flat_000',
+    type: { class: 'face', size: { w: 1, h: 1 } },
+    position: [0, 1, 0],
+    normal: [0, 1, 0],
+    confidence: 0.9,
+    role: null,
+    source: { faceIndices: [1, 2] },
+    reviewed: false,
+    ...overrides,
+  };
+}
+
+describe('validateCandidate', () => {
+  it('accepts a well-formed face candidate', () => {
+    expect(validateCandidate(validFaceCandidate())).toEqual({ valid: true, errors: [] });
+  });
+
+  it('accepts a well-formed circular candidate', () => {
+    const candidate = validFaceCandidate({
+      type: { class: 'circular', size: 0.5 },
+      source: { edgeLoop: [1, 2, 3, 4] },
+    });
+    expect(validateCandidate(candidate).valid).toBe(true);
+  });
+
+  it('rejects a missing id', () => {
+    const result = validateCandidate(validFaceCandidate({ id: '' }));
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/id/);
+  });
+
+  it('rejects an unknown type class', () => {
+    const result = validateCandidate(validFaceCandidate({ type: { class: 'hexagonal' } }));
+    expect(result.valid).toBe(false);
+  });
+
+  it('rejects confidence outside 0-1', () => {
+    const result = validateCandidate(validFaceCandidate({ confidence: 1.5 }));
+    expect(result.valid).toBe(false);
+  });
+
+  it('rejects a non-null, non-string role', () => {
+    const result = validateCandidate(validFaceCandidate({ role: 42 }));
+    expect(result.valid).toBe(false);
+  });
+
+  it('accepts a populated string role (post-promotion state)', () => {
+    const result = validateCandidate(validFaceCandidate({ role: 'structural-mount' }));
+    expect(result.valid).toBe(true);
+  });
+
+  it('rejects a source with neither faceIndices nor edgeLoop', () => {
+    const result = validateCandidate(validFaceCandidate({ source: {} }));
+    expect(result.valid).toBe(false);
+  });
+});
+
+describe('validateSidecar', () => {
+  it('validates a document containing several candidates', () => {
+    const doc = { candidates: [validFaceCandidate(), validFaceCandidate({ id: 'flat_001' })] };
+    expect(validateSidecar(doc).valid).toBe(true);
+  });
+
+  it('reports the index of an invalid candidate', () => {
+    const doc = { candidates: [validFaceCandidate(), validFaceCandidate({ confidence: 2 })] };
+    const result = validateSidecar(doc);
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toMatch(/candidates\[1\]/);
+  });
+});

@@ -1,0 +1,95 @@
+/**
+ * Candidate schema (see docs/snap-point-detector-phase-1-plan.md, Section 3).
+ *
+ * {
+ *   id: "flat_004",
+ *   type: { class: "face", size: { w, h } } | { class: "circular", size: <radius> },
+ *   position: [x, y, z],
+ *   normal: [x, y, z],
+ *   confidence: 0-1,
+ *   role: null,
+ *   source: { faceIndices: number[] } | { edgeLoop: number[] },
+ *   reviewed: false,
+ * }
+ */
+
+const CANDIDATE_CLASSES = ['face', 'circular'];
+
+/**
+ * @param {object} candidate
+ * @returns {{ valid: boolean, errors: string[] }}
+ */
+function validateCandidate(candidate) {
+  const errors = [];
+
+  if (!candidate || typeof candidate !== 'object') {
+    return { valid: false, errors: ['candidate must be an object'] };
+  }
+
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0) {
+    errors.push('id must be a non-empty string');
+  }
+
+  if (!candidate.type || !CANDIDATE_CLASSES.includes(candidate.type.class)) {
+    errors.push(`type.class must be one of ${CANDIDATE_CLASSES.join(', ')}`);
+  } else if (candidate.type.class === 'face') {
+    const size = candidate.type.size;
+    if (!size || typeof size.w !== 'number' || typeof size.h !== 'number') {
+      errors.push('type.size must be { w: number, h: number } for face candidates');
+    }
+  } else if (candidate.type.class === 'circular') {
+    if (typeof candidate.type.size !== 'number') {
+      errors.push('type.size must be a number (radius) for circular candidates');
+    }
+  }
+
+  if (!isVec3(candidate.position)) errors.push('position must be a 3-element number array');
+  if (!isVec3(candidate.normal)) errors.push('normal must be a 3-element number array');
+
+  if (typeof candidate.confidence !== 'number' || candidate.confidence < 0 || candidate.confidence > 1) {
+    errors.push('confidence must be a number between 0 and 1');
+  }
+
+  if (candidate.role !== null && typeof candidate.role !== 'string') {
+    errors.push('role must be null or a string');
+  }
+
+  if (!candidate.source || typeof candidate.source !== 'object') {
+    errors.push('source must be an object');
+  } else if (!Array.isArray(candidate.source.faceIndices) && !Array.isArray(candidate.source.edgeLoop)) {
+    errors.push('source must contain faceIndices[] or edgeLoop[]');
+  }
+
+  if (typeof candidate.reviewed !== 'boolean') {
+    errors.push('reviewed must be a boolean');
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+function isVec3(value) {
+  return Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === 'number' && Number.isFinite(n));
+}
+
+/**
+ * Validate a whole sidecar document ({ source, generatedAt, config, candidates }).
+ * @param {object} doc
+ * @returns {{ valid: boolean, errors: string[] }}
+ */
+function validateSidecar(doc) {
+  const errors = [];
+  if (!doc || typeof doc !== 'object') return { valid: false, errors: ['sidecar must be an object'] };
+  if (!Array.isArray(doc.candidates)) {
+    errors.push('candidates must be an array');
+  } else {
+    doc.candidates.forEach((c, i) => {
+      const result = validateCandidate(c);
+      if (!result.valid) {
+        errors.push(`candidates[${i}]: ${result.errors.join('; ')}`);
+      }
+    });
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+export { validateCandidate, validateSidecar, CANDIDATE_CLASSES };

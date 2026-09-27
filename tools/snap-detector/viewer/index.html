@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Snap-Point Detector — Viewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; overflow: hidden; }
+    #layout { display: flex; height: 100vh; }
+    #viewport { flex: 1; position: relative; }
+    #viewport canvas { display: block; }
+    #sidebar {
+      width: 300px;
+      padding: 16px;
+      background: #181818;
+      border-left: 1px solid #333;
+      overflow-y: auto;
+    }
+    #sidebar h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #999; margin-bottom: 4px; }
+    #sidebar .source { font-size: 12px; color: #666; margin-bottom: 16px; word-break: break-all; }
+    #candidate-list { list-style: none; }
+    #candidate-list li {
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-radius: 4px;
+      background: #222;
+      font-size: 12px;
+      font-family: monospace;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #candidate-list .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    #candidate-list .confidence { color: #888; }
+    #empty-state { padding: 40px 20px; color: #666; font-size: 13px; line-height: 1.5; }
+    #hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      font-size: 11px;
+      color: #777;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div id="layout">
+    <div id="viewport">
+      <div id="hud">drag to orbit &middot; scroll to zoom</div>
+    </div>
+    <div id="sidebar">
+      <h1>Snap-Point Candidates</h1>
+      <div class="source" id="source-label">loading…</div>
+      <div id="empty-state" style="display:none;">
+        No candidates loaded. Pass <code>?model=</code> and <code>?candidates=</code>
+        query params pointing at a model and its <code>.detected.json</code> sidecar,
+        served from this dev server's root (see viewer/README.md).
+      </div>
+      <ul id="candidate-list"></ul>
+    </div>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

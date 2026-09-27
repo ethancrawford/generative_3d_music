@@ -1,4 +1,4 @@
-import { SphereGeometry, MeshBasicMaterial, Mesh } from "three";
+import { createSnapPointMarker } from "../../factories/snap_point_marker.js";
 import { System } from "../core/system.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
 import { Snappable } from "../components/snappable.js";
@@ -52,17 +52,11 @@ class SnapPointSystem extends System {
   createVisual(entity) {
     if (!this.hasRendering) return;
 
-    const snapPointComp = entity.getComponent(SnapPoint);
-    const sceneAssignmentComp = entity.getComponent(SceneAssignment);
-
-    const geometry = new SphereGeometry(0.1, 8, 8);
-    const material = new MeshBasicMaterial({
-      color: snapPointComp.isConnected ? 0xff6b35 : 0x00ff88,
-      transparent: true,
-      opacity: 0.7,
-      depthTest: false
+    const snapPoint = entity.getComponent(SnapPoint);
+    const sceneAssignment = entity.getComponent(SceneAssignment);
+    const visual = createSnapPointMarker({
+      colour: snapPoint.isConnected ? 0xff6b35 : 0x00ff88,
     });
-    const visual = new Mesh(geometry, material);
     visual.userData.snapPointEntityId = entity.id;
     visual.userData.isSnapPointVisual = true;
 

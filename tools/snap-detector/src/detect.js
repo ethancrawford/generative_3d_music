@@ -1,0 +1,147 @@
+import { buildFaceAdjacency } from './geometry/faceAdjacency.js';
+import { clusterFlatFaces } from './geometry/flatFaceClustering.js';
+import { traceBoundaryLoops } from './geometry/boundaryLoops.js';
+import { fitCircleToLoop } from './geometry/circleFit.js';
+import { scoreFlatFace, scoreCircular } from './geometry/confidenceScoring.js';
+
+/**
+ * Run flat-face + circular-socket detection against one geometry descriptor.
+ *
+ * @param {{positions:number[], indices:number[]}} geometry
+ * @param {object} [config] - see config/default.json for shape; any subset
+ *   may be supplied, missing values fall back to the defaults below.
+ * @returns {{
+ *   candidates: Array,       // see src/schema.js
+ *   skippedBoundaryVertexIds: number[],
+ *   faceCount: number,
+ * }}
+ */
+function detectCandidates(geometry, config = {}) {
+  const weldEpsilon = config.weldEpsilon ?? 1e-5;
+  const flatFaceCfg = {
+    angleToleranceDeg: 8,
+    planeDistanceTolerance: 0.01,
+    minArea: 0.02,
+    ...config.flatFace,
+  };
+  const circularCfg = {
+    maxResidualRatio: 0.05,
+    minLoopPoints: 5,
+    ...config.circular,
+  };
+
+  const adjacency = buildFaceAdjacency(geometry, { weldEpsilon });
+  const candidates = [];
+
+  // --- Flat faces -----------------------------------------------------------
+  const clusters = clusterFlatFaces(adjacency.faces, adjacency.getInteriorEdges(), flatFaceCfg);
+
+  clusters.forEach((cluster, i) => {
+    const { w, h } = inPlaneExtents(cluster, geometry, adjacency);
+    const confidence = scoreFlatFace({
+      angleSpreadDeg: cluster.angleSpreadDeg,
+      angleToleranceDeg: flatFaceCfg.angleToleranceDeg,
+      area: cluster.area,
+      minArea: flatFaceCfg.minArea,
+    });
+
+    candidates.push({
+      id: `flat_${String(i).padStart(3, '0')}`,
+      type: { class: 'face', size: { w, h } },
+      position: cluster.centroid,
+      normal: cluster.normal,
+      confidence,
+      role: null,
+      source: { faceIndices: cluster.faceIndices },
+      reviewed: false,
+    });
+  });
+
+  // --- Circular sockets -------------------------------------------------------
+  const { loops, skippedVertexIds } = traceBoundaryLoops(
+    adjacency.getBoundaryEdges(),
+    adjacency.canonicalPosition
+  );
+
+  let circularIndex = 0;
+  for (const loop of loops) {
+    if (loop.points.length < circularCfg.minLoopPoints) continue;
+
+    const fit = fitCircleToLoop(loop.points);
+    if (!fit) continue;
+
+    const confidence = scoreCircular({
+      residualRatio: fit.residualRatio,
+      maxResidualRatio: circularCfg.maxResidualRatio,
+    });
+
+    // Candidates far outside tolerance are still reported (with a low score)
+    // rather than dropped, so a human reviewing borderline cases can still
+    // see them; only genuinely degenerate fits are excluded earlier.
+    candidates.push({
+      id: `circular_${String(circularIndex++).padStart(3, '0')}`,
+      type: { class: 'circular', size: fit.radius },
+      position: fit.center,
+      normal: fit.normal,
+      confidence,
+      role: null,
+      source: { edgeLoop: loop.vertexIds },
+      reviewed: false,
+    });
+  }
+
+  return {
+    candidates,
+    skippedBoundaryVertexIds: skippedVertexIds,
+    faceCount: adjacency.faces.length,
+  };
+}
+
+/**
+ * Project a flat-face cluster's vertices onto its own plane and measure the
+ * axis-aligned extent there, as a simple width/height stand-in for its size.
+ * Not a true oriented-bounding-box fit - good enough for a Phase 1 candidate
+ * label, revisit if reviewers find the w/h values misleading.
+ */
+function inPlaneExtents(cluster, geometry, adjacency) {
+  const normal = cluster.normal;
+  const helper = Math.abs(normal[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = normaliseLocal(crossLocal(helper, normal));
+  const v = normaliseLocal(crossLocal(normal, u));
+
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+
+  for (const faceIndex of cluster.faceIndices) {
+    const face = adjacency.faces[faceIndex];
+    for (const vertexIndex of [face.a, face.b, face.c]) {
+      const p = [
+        geometry.positions[vertexIndex * 3] - cluster.centroid[0],
+        geometry.positions[vertexIndex * 3 + 1] - cluster.centroid[1],
+        geometry.positions[vertexIndex * 3 + 2] - cluster.centroid[2],
+      ];
+      const pu = p[0] * u[0] + p[1] * u[1] + p[2] * u[2];
+      const pv = p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
+      minU = Math.min(minU, pu);
+      maxU = Math.max(maxU, pu);
+      minV = Math.min(minV, pv);
+      maxV = Math.max(maxV, pv);
+    }
+  }
+
+  return { w: maxU - minU, h: maxV - minV };
+}
+
+function crossLocal(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function normaliseLocal(a) {
+  const len = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  return len > 1e-12 ? [a[0] / len, a[1] / len, a[2] / len] : [0, 0, 0];
+}
+
+export { detectCandidates };

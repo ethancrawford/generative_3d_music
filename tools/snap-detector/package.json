@@ -1,0 +1,23 @@
+{
+  "name": "@tools/snap-detector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline geometry analysis + read-only viewer for auto-detected snap-point candidates on kitbash/imported models.",
+  "bin": {
+    "snap-detect": "./bin/snap-detect.js"
+  },
+  "scripts": {
+    "detect": "node bin/snap-detect.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "viewer": "vite --config viewer/vite.config.js"
+  },
+  "dependencies": {
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
+  }
+}
