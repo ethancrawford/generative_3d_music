@@ -78,7 +78,26 @@ pnpm viewer
 
 Opens a small Vite app. By default it loads the bundled sample
 (`viewer/public/sample.gltf` + `sample.detected.json` — the same synthetic
-box + open-ended tube used in the test suite). Point it at real output via
+box + open-ended tube used in the test suite).
+
+**Drag a folder onto the window** to load a real batch: it recurses through
+whatever's dropped, pairs models with their `.detected.json` sidecars by
+matching filename stem (regardless of which subfolder each ended up in),
+and loads the first pair alphabetically. If a `pnpm detect` batch produced
+several pairs, the rest are listed in the console rather than loaded — there's
+no in-viewer switcher yet, re-drop (or narrow what you drop) to look at a
+different one.
+
+Only self-contained models work via drag-drop for now: a binary `.glb`, or
+a `.gltf` with embedded (`data:` URI) buffers/images — which is what
+`pnpm detect`'s own fixtures and most single-file kitbash exports look
+like. A `.gltf` that references a separate `.bin` or external textures will
+give you a clear error explaining why (there's no server for the browser to
+fetch siblings from in a drag-drop context, and resolving them against
+`blob:` URLs needs a `LoadingManager` URL-modifier that hasn't been built —
+worth adding if this turns out to matter once real kitbash data is tried).
+
+Alternatively, point it at files served from the dev server's own root via
 query params:
 
 ```
@@ -86,10 +105,9 @@ http://localhost:5183/?model=/my-part.glb&candidates=/my-part.detected.json
 ```
 
 Whatever you pass has to be reachable from the dev server's own root — the
-simplest approach while reviewing a batch is to copy or symlink the model
-and its sidecar into `viewer/public/` (or add another folder to
-`server.fs.allow` in `viewer/vite.config.js` if you'd rather point at files
-elsewhere on disk).
+simplest approach is to copy or symlink the model and its sidecar into
+`viewer/public/`, or add another folder to `server.fs.allow` in
+`viewer/vite.config.js` if you'd rather point at files elsewhere on disk.
 
 Markers are coloured red→green by confidence; circular candidates get a
 ring at the fitted radius, flat candidates get a translucent panel at the
@@ -117,6 +135,15 @@ pass") of the plan doc.
   for the near-circular loops real sockets produce; a loop that's only
   vaguely circular will get a poor (and correctly low-confidence) fit
   rather than a wrong one.
+- **Multi-file glTF (separate `.bin`/textures) isn't supported via
+  drag-drop.** Only self-contained files (`.glb`, or `.gltf` with embedded
+  buffers) work — see the drag-drop section above for why, and what
+  properly supporting it would need (a `LoadingManager` URL-modifier keyed
+  to the dropped file set).
+- **No pair-switching UI.** If a dropped folder contains several
+  model+sidecar pairs, only the alphabetically-first loads; the rest are
+  listed in the console. Worth adding once reviewing one-at-a-time proves
+  annoying in practice, not before.
 - **In-plane "size" for flat-face candidates is an axis-aligned extent in
   the cluster's own plane, not a true oriented bounding box.** Good enough
   for a first-pass label; revisit if reviewers find the numbers misleading

@@ -48,24 +48,48 @@
       color: #777;
       font-family: monospace;
     }
+    #drop-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      background: rgba(30, 120, 60, 0.15);
+      border: 3px dashed rgba(120, 220, 160, 0.6);
+      z-index: 100;
+    }
+    #drop-overlay.visible { opacity: 1; }
+    #drop-overlay span {
+      font-size: 20px;
+      color: #cdf;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px 24px;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
   <div id="layout">
     <div id="viewport">
-      <div id="hud">drag to orbit &middot; scroll to zoom</div>
+      <div id="hud">drag to orbit &middot; scroll to zoom &middot; drop a folder to load a part</div>
     </div>
     <div id="sidebar">
       <h1>Snap-Point Candidates</h1>
       <div class="source" id="source-label">loading…</div>
       <div id="empty-state" style="display:none;">
-        No candidates loaded. Pass <code>?model=</code> and <code>?candidates=</code>
-        query params pointing at a model and its <code>.detected.json</code> sidecar,
-        served from this dev server's root (see viewer/README.md).
+        No candidates loaded. Drag a folder here (a <code>pnpm detect</code>
+        output — a model plus its <code>.detected.json</code> sidecar), or
+        pass <code>?model=</code> and <code>?candidates=</code> query params
+        pointing at files served from this dev server's root (see
+        viewer/README.md).
       </div>
       <ul id="candidate-list"></ul>
     </div>
   </div>
+  <div id="drop-overlay"><span>Drop a part folder to load it</span></div>
   <script type="module" src="/main.js"></script>
 </body>
 </html>

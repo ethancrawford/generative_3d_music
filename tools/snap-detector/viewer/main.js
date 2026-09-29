@@ -20,6 +20,8 @@ import { createRenderer } from './factories/renderer.js';
 import { createCamera } from './factories/camera.js';
 import { createScene } from './factories/scene.js';
 import { createOrbitControls } from './factories/orbitControls.js';
+import { readDroppedFiles, pairModelsAndSidecars } from './dragDropLoader.js';
+import { checkGltfSelfContained, describeExternalReferenceError } from './gltfSelfContained.js';
 
 const params = new URLSearchParams(window.location.search);
 const modelUrl = params.get('model') ?? '/sample.gltf';
@@ -29,6 +31,7 @@ const viewport = document.getElementById('viewport');
 const sourceLabel = document.getElementById('source-label');
 const candidateList = document.getElementById('candidate-list');
 const emptyState = document.getElementById('empty-state');
+const dropOverlay = document.getElementById('drop-overlay');
 
 // ---------------------------------------------------------------------------
 // Scene setup
@@ -43,6 +46,11 @@ const controls = createOrbitControls(camera, renderer.domElement);
 
 const markerGroup = new Group();
 scene.add(markerGroup);
+
+// Tracks whatever model is currently loaded so a second drop (or a future
+// pair-switching UI) can remove it before adding the next one, rather than
+// accumulating models in the scene.
+let currentModel = null;
 
 window.addEventListener('resize', () => {
   camera.aspect = viewport.clientWidth / viewport.clientHeight;
@@ -171,40 +179,171 @@ function renderCandidates(candidates) {
 }
 
 // ---------------------------------------------------------------------------
-// Loading
+// Applying a loaded (model, candidates) pair to the scene
 // ---------------------------------------------------------------------------
 
-async function loadCandidates(url) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    const sidecar = await response.json();
-    return sidecar.candidates ?? [];
-  } catch (error) {
-    console.error(`[viewer] Failed to load candidates from ${url}:`, error);
-    return [];
+/**
+ * Swap in a newly-loaded model + its candidates, replacing whatever was
+ * there before. Shared by both the initial query-param load and every
+ * subsequent drag-drop load, so there's exactly one place that knows how to
+ * "show this part".
+ */
+function applyLoadedPart(modelObject3D, candidates, label) {
+  if (currentModel) {
+    scene.remove(currentModel);
   }
+  currentModel = modelObject3D;
+  scene.add(currentModel);
+
+  sourceLabel.textContent = label;
+  renderCandidates(candidates);
 }
 
-function loadModel(url) {
+// ---------------------------------------------------------------------------
+// Loading from URLs (initial ?model=&candidates= query params)
+// ---------------------------------------------------------------------------
+
+async function loadCandidatesFromUrl(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  const sidecar = await response.json();
+  return sidecar.candidates ?? [];
+}
+
+function loadModelFromUrl(url) {
   return new Promise((resolve, reject) => {
     new GLTFLoader().load(url, (gltf) => resolve(gltf.scene), undefined, reject);
   });
 }
 
-async function main() {
-  sourceLabel.textContent = `${modelUrl}`;
-
+async function loadInitialFromQueryParams() {
   try {
-    const model = await loadModel(modelUrl);
-    scene.add(model);
+    const [model, candidates] = await Promise.all([
+      loadModelFromUrl(modelUrl),
+      loadCandidatesFromUrl(candidatesUrl),
+    ]);
+    applyLoadedPart(model, candidates, modelUrl);
   } catch (error) {
-    console.error(`[viewer] Failed to load model from ${modelUrl}:`, error);
+    console.error(`[viewer] Failed to load ${modelUrl} / ${candidatesUrl}:`, error);
     sourceLabel.textContent = `${modelUrl} (failed to load - see console)`;
   }
-
-  const candidates = await loadCandidates(candidatesUrl);
-  renderCandidates(candidates);
 }
 
-main();
+// ---------------------------------------------------------------------------
+// Loading from dropped files
+// ---------------------------------------------------------------------------
+
+/**
+ * GLTFLoader.parse() has no way to fetch sibling resources (a separate
+ * `.bin` buffer, external textures) in a drag-drop context - see
+ * viewer/gltfSelfContained.js for the full reasoning. Wraps that pure check
+ * with the "throw a clear error, or do nothing" shape loadDroppedPair wants;
+ * binary .glb files (checkGltfSelfContained returns null for non-JSON input)
+ * are always fine and skip straight through.
+ */
+function assertSelfContainedGltfJson(jsonText, fileName) {
+  const result = checkGltfSelfContained(jsonText, fileName);
+  if (result && !result.selfContained) {
+    throw new Error(describeExternalReferenceError(result));
+  }
+}
+
+function parseModel(data, fileName) {
+  return new Promise((resolve, reject) => {
+    new GLTFLoader().parse(data, '', (gltf) => resolve(gltf.scene), (error) =>
+      reject(new Error(`Failed to parse "${fileName}": ${error.message ?? error}`))
+    );
+  });
+}
+
+async function loadDroppedPair({ stem, modelEntry, sidecarEntry }) {
+  const modelName = modelEntry.file.name;
+  const isBinary = modelName.toLowerCase().endsWith('.glb');
+
+  const sidecarText = await sidecarEntry.file.text();
+  const candidates = JSON.parse(sidecarText).candidates ?? [];
+
+  const modelData = isBinary
+    ? await modelEntry.file.arrayBuffer()
+    : await modelEntry.file.text();
+
+  if (!isBinary) assertSelfContainedGltfJson(modelData, modelName);
+
+  const model = await parseModel(modelData, modelName);
+  applyLoadedPart(model, candidates, `${stem} (dropped)`);
+}
+
+async function handleDrop(dataTransferItems) {
+  const files = await readDroppedFiles(dataTransferItems);
+  const { pairs, unmatchedModels, unmatchedSidecars } = pairModelsAndSidecars(files);
+
+  if (pairs.length === 0) {
+    const hints = [];
+    if (unmatchedModels.length > 0) {
+      hints.push(`found ${unmatchedModels.length} model(s) with no matching .detected.json - run "pnpm detect" on this folder first?`);
+    }
+    if (unmatchedSidecars.length > 0) {
+      hints.push(`found ${unmatchedSidecars.length} .detected.json file(s) with no matching model.`);
+    }
+    if (hints.length === 0) hints.push('no .glb/.gltf + .detected.json pairs found in what was dropped.');
+
+    console.warn('[viewer]', ...hints);
+    sourceLabel.textContent = hints.join(' ');
+    return;
+  }
+
+  if (pairs.length > 1) {
+    console.info(
+      `[viewer] ${pairs.length} pairs found; loading "${pairs[0].stem}" first. ` +
+      `Others available: ${pairs.slice(1).map((p) => p.stem).join(', ')} ` +
+      `(switching between them without re-dropping isn't built yet).`
+    );
+  }
+
+  try {
+    await loadDroppedPair(pairs[0]);
+  } catch (error) {
+    console.error('[viewer] Failed to load dropped pair:', error);
+    sourceLabel.textContent = `${error.message}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Drag-and-drop wiring
+// ---------------------------------------------------------------------------
+//
+// Listeners are on `window`, not a dedicated drop-target element: the whole
+// point of dropping a folder here is that there's no need to aim, and the
+// browser's default action on an unhandled drop (navigating to the file) has
+// to be prevented for every element the drag might pass over on its way to
+// wherever it's released, not just one target area.
+
+let dragDepth = 0; // survives dragenter/dragleave firing on nested children
+
+window.addEventListener('dragenter', (event) => {
+  event.preventDefault();
+  dragDepth++;
+  dropOverlay.classList.add('visible');
+});
+
+window.addEventListener('dragover', (event) => {
+  event.preventDefault(); // required, or the browser refuses to fire 'drop'
+});
+
+window.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropOverlay.classList.remove('visible');
+});
+
+window.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dragDepth = 0;
+  dropOverlay.classList.remove('visible');
+  handleDrop(event.dataTransfer.items);
+});
+
+// ---------------------------------------------------------------------------
+// Entry point
+// ---------------------------------------------------------------------------
+
+loadInitialFromQueryParams();

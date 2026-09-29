@@ -4,7 +4,22 @@ Read-only candidate viewer. Run from the package root with `pnpm viewer`
 (not from inside this folder directly — the config resolves paths relative
 to itself either way, but `pnpm viewer` is the tested path).
 
-## Pointing it at real output
+## Loading a real batch: drag and drop
+
+Drag a folder (or a model + its `.detected.json` sidecar directly) onto the
+window. It recurses through whatever's dropped, pairs files by matching
+filename stem regardless of subfolder, and loads the alphabetically-first
+pair found. See the top-level README's "Viewing candidates" section for the
+self-contained-file caveat (binary `.glb`, or `.gltf` with embedded
+buffers only — no separate `.bin`/textures yet).
+
+Listeners are on the whole window, not a specific drop box — there's
+nothing to aim at, and the browser's default "navigate to the dropped file"
+behaviour has to be pre-empted for the whole window regardless (a narrower
+target wouldn't stop that default firing on drops elsewhere in it), so a
+window-wide target is both the simpler and the more correct choice here.
+
+## Alternative: query params
 
 ```
 http://localhost:5183/?model=<path>&candidates=<path>
@@ -12,7 +27,8 @@ http://localhost:5183/?model=<path>&candidates=<path>
 
 Both paths are resolved by the browser against the dev server's own root
 (`viewer/`, plus whatever's in `viewer/public/`), not your filesystem
-directly. Two ways to make a real batch reachable:
+directly. Two ways to make a real batch reachable this way instead of
+dragging it in:
 
 1. **Copy/symlink into `viewer/public/`** — simplest for a one-off look:
    ```bash
@@ -41,4 +57,6 @@ directly. Two ways to make a real batch reachable:
   cross-referencing an id back to the plan doc's schema when you're deciding
   what's worth promoting later.
 
-Nothing here is clickable yet — that's Phase 2.
+Nothing here is clickable yet, and dropping a folder with several pairs in
+it only loads one (the rest are named in the console) — both are Phase 2 /
+follow-up territory, not this pass.
