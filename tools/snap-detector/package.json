@@ -11,7 +11,10 @@
     "detect": "node bin/snap-detect.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "viewer": "vite --config viewer/vite.config.js"
+    "viewer": "vite --config viewer/vite.config.js",
+    "inspect": "node scripts/inspect-model.mjs",
+    "diagnose": "node scripts/diagnose.mjs",
+    "sensitivity": "node scripts/sensitivity.mjs"
   },
   "dependencies": {
     "three": "^0.185.1"
