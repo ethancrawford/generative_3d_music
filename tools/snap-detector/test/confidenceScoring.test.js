@@ -1,20 +1,73 @@
 import { describe, it, expect } from 'vitest';
-import { scoreFlatFace, scoreCircular } from '../src/geometry/confidenceScoring.js';
+import { scoreFlatFace, scoreCircular, computeAreaPercentiles } from '../src/geometry/confidenceScoring.js';
 
-describe('scoreFlatFace', () => {
-  it('scores a perfectly flat, generously sized cluster near 1', () => {
-    const score = scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, area: 4, minArea: 0.02 });
-    expect(score).toBeGreaterThan(0.95);
+describe('computeAreaPercentiles', () => {
+  it('ranks a simple ascending set from 0 to 1', () => {
+    expect(computeAreaPercentiles([1, 2, 3])).toEqual([0, 0.5, 1]);
   });
 
-  it('scores a cluster that only just cleared the angle tolerance much lower', () => {
-    const score = scoreFlatFace({ angleSpreadDeg: 8, angleToleranceDeg: 8, area: 4, minArea: 0.02 });
-    expect(score).toBeLessThan(0.3);
+  it('is order-independent - result matches input position, not sorted position', () => {
+    expect(computeAreaPercentiles([3, 1, 2])).toEqual([1, 0, 0.5]);
+  });
+
+  it('gives every element the same (middle) percentile when all areas are equal', () => {
+    // This is the case that broke a naive rank-by-sort-order implementation:
+    // a box's six identical faces must not be spread across the whole range
+    // just because of arbitrary sort tie-breaking.
+    const areas = [4, 4, 4, 4, 4, 4];
+    const percentiles = computeAreaPercentiles(areas);
+    expect(percentiles).toHaveLength(6);
+    percentiles.forEach((p) => expect(p).toBeCloseTo(0.5, 10));
+  });
+
+  it('handles a partial tie among otherwise distinct values', () => {
+    // sorted: [1, 5, 5, 9] -> ranks 0,1,2,3 -> the tied pair (rank 1 & 2)
+    // both get the average rank (1.5), i.e. percentile 0.5
+    const percentiles = computeAreaPercentiles([9, 1, 5, 5]);
+    expect(percentiles[1]).toBe(0); // the "1"
+    expect(percentiles[2]).toBeCloseTo(0.5, 10); // one of the "5"s
+    expect(percentiles[3]).toBeCloseTo(0.5, 10); // the other "5"
+    expect(percentiles[0]).toBe(1); // the "9"
+  });
+
+  it('returns 1 for a single-element list', () => {
+    expect(computeAreaPercentiles([42])).toEqual([1]);
+  });
+
+  it('returns an empty array for an empty list', () => {
+    expect(computeAreaPercentiles([])).toEqual([]);
+  });
+});
+
+describe('scoreFlatFace', () => {
+  it("scores a perfectly flat cluster at the top of its mesh's size range near 1", () => {
+    const score = scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, sizePercentile: 1 });
+    expect(score).toBeCloseTo(1, 5);
+  });
+
+  it("scores a perfectly flat cluster at the bottom of its mesh's size range at 0.85", () => {
+    // Planarity alone (0.85 weight) still dominates - the smallest surviving
+    // candidate on a part isn't assumed junk, just less significant than
+    // its siblings.
+    const score = scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, sizePercentile: 0 });
+    expect(score).toBeCloseTo(0.85, 5);
+  });
+
+  it('scores identically-sized candidates the same regardless of pool size', () => {
+    // Six equal faces (percentile 0.5 each, per computeAreaPercentiles)
+    // should all score identically - no artificial spread between them.
+    const score = scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, sizePercentile: 0.5 });
+    expect(score).toBeCloseTo(0.925, 5);
+  });
+
+  it('still penalises poor planarity regardless of size percentile', () => {
+    const score = scoreFlatFace({ angleSpreadDeg: 8, angleToleranceDeg: 8, sizePercentile: 1 });
+    expect(score).toBeLessThan(0.2);
   });
 
   it('never goes negative or above 1', () => {
-    expect(scoreFlatFace({ angleSpreadDeg: 999, angleToleranceDeg: 8, area: 0, minArea: 0.02 })).toBeGreaterThanOrEqual(0);
-    expect(scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, area: 9999, minArea: 0.02 })).toBeLessThanOrEqual(1);
+    expect(scoreFlatFace({ angleSpreadDeg: 999, angleToleranceDeg: 8, sizePercentile: 0 })).toBeGreaterThanOrEqual(0);
+    expect(scoreFlatFace({ angleSpreadDeg: 0, angleToleranceDeg: 8, sizePercentile: 1 })).toBeLessThanOrEqual(1);
   });
 });
 

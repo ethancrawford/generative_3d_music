@@ -32,6 +32,11 @@ const sourceLabel = document.getElementById('source-label');
 const candidateList = document.getElementById('candidate-list');
 const emptyState = document.getElementById('empty-state');
 const dropOverlay = document.getElementById('drop-overlay');
+const confidenceFilter = document.getElementById('confidence-filter');
+const confidenceValueLabel = document.getElementById('confidence-value');
+const exposureFilter = document.getElementById('exposure-filter');
+const exposureValueLabel = document.getElementById('exposure-value');
+const filterCount = document.getElementById('filter-count');
 
 // ---------------------------------------------------------------------------
 // Scene setup
@@ -67,9 +72,28 @@ renderer.setAnimationLoop(() => {
 // Confidence -> colour (red = low, green = high)
 // ---------------------------------------------------------------------------
 
-function confidenceColour(confidence) {
-  return new Color().setHSL(0.33 * Math.max(0, Math.min(1, confidence)), 0.85, 0.5);
+/**
+ * Hue carries confidence (red -> green); saturation carries exposure, so a
+ * candidate that's confidently flat but poorly exposed reads as grey rather
+ * than vivid green - "looks like a great surface, but it's buried" becomes
+ * visible at a glance instead of needing the sidebar's numbers to notice.
+ * Full exposure (1) leaves saturation unchanged; exposure 0 desaturates
+ * fully to grey regardless of how high confidence is.
+ */
+function candidateColour(candidate) {
+  const hue = 0.33 * Math.max(0, Math.min(1, candidate.confidence));
+  const saturation = 0.85 * Math.max(0, Math.min(1, candidate.exposure));
+  return new Color().setHSL(hue, saturation, 0.5);
 }
+
+// Candidates at or above this always show their full extent (ring/panel);
+// below it, the extent is hidden by default and only appears on hover - see
+// renderCandidates(). With 170+ overlapping candidates on a real greeble
+// part, showing every extent simultaneously is unreadable regardless of how
+// good the underlying detection is; the dot alone (always shown, for
+// whatever passes the confidence *filter* below) still marks that something
+// was found there.
+const EXTENT_ALWAYS_VISIBLE_CONFIDENCE = 0.7;
 
 // ---------------------------------------------------------------------------
 // Candidate visualisation
@@ -86,7 +110,7 @@ function orientationFromNormal(normal) {
 
 function buildCircularMarker(candidate) {
   const group = new Group();
-  const colour = confidenceColour(candidate.confidence);
+  const colour = candidateColour(candidate);
 
   // The shared marker gives a consistent "there is a snap point here" dot;
   // scaled gently by confidence so low-confidence candidates read as
@@ -101,20 +125,24 @@ function buildCircularMarker(candidate) {
   // A ring at the actual detected radius/orientation - this is what makes a
   // circular candidate distinguishable from a face candidate at a glance,
   // and lets a reviewer sanity-check the fitted radius against the mesh.
+  // Hidden below EXTENT_ALWAYS_VISIBLE_CONFIDENCE by default; renderCandidates()
+  // reveals it on hover regardless of confidence.
   const ring = new Mesh(
     new TorusGeometry(candidate.type.size, candidate.type.size * 0.04, 8, 32),
     new MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.6, depthTest: false })
   );
   ring.position.set(...candidate.position);
   ring.quaternion.copy(orientationFromNormal(candidate.normal));
+  ring.visible = candidate.confidence >= EXTENT_ALWAYS_VISIBLE_CONFIDENCE;
   group.add(ring);
+  group.userData.extentMesh = ring;
 
   return group;
 }
 
 function buildFaceMarker(candidate) {
   const group = new Group();
-  const colour = confidenceColour(candidate.confidence);
+  const colour = candidateColour(candidate);
 
   const dot = createSnapPointMarker({
     position: candidate.position,
@@ -124,7 +152,8 @@ function buildFaceMarker(candidate) {
   group.add(dot);
 
   // A thin, near-transparent panel at the cluster's detected size/orientation
-  // - the visual counterpart to the circular ring above.
+  // - the visual counterpart to the circular ring above. Same hover/threshold
+  // visibility gating - see EXTENT_ALWAYS_VISIBLE_CONFIDENCE.
   const { w, h } = candidate.type.size;
   const panel = new Mesh(
     new BoxGeometry(Math.max(w, 0.01), Math.max(h, 0.01), 0.01),
@@ -132,14 +161,33 @@ function buildFaceMarker(candidate) {
   );
   panel.position.set(...candidate.position);
   panel.quaternion.copy(orientationFromNormal(candidate.normal));
+  panel.visible = candidate.confidence >= EXTENT_ALWAYS_VISIBLE_CONFIDENCE;
   group.add(panel);
+  group.userData.extentMesh = panel;
 
   return group;
 }
 
+// Full candidate set from whatever's currently loaded, independent of the
+// confidence filter below - kept so moving the slider can re-filter without
+// needing to reload or re-fetch anything.
+let lastCandidates = [];
+
 function renderCandidates(candidates) {
+  lastCandidates = candidates;
+
+  const confidenceThreshold = Number(confidenceFilter.value);
+  const exposureThreshold = Number(exposureFilter.value);
+  const visible = candidates.filter(
+    (c) => c.confidence >= confidenceThreshold && c.exposure >= exposureThreshold
+  );
+
   markerGroup.clear();
   candidateList.innerHTML = '';
+
+  filterCount.textContent = candidates.length > 0
+    ? `Showing ${visible.length} of ${candidates.length} candidate(s)`
+    : '';
 
   if (candidates.length === 0) {
     emptyState.style.display = 'block';
@@ -147,7 +195,7 @@ function renderCandidates(candidates) {
   }
   emptyState.style.display = 'none';
 
-  const sorted = [...candidates].sort((a, b) => b.confidence - a.confidence);
+  const sorted = [...visible].sort((a, b) => b.confidence - a.confidence);
 
   for (const candidate of sorted) {
     const marker = candidate.type.class === 'circular'
@@ -159,14 +207,15 @@ function renderCandidates(candidates) {
     const item = document.createElement('li');
     const swatch = document.createElement('span');
     swatch.className = 'swatch';
-    swatch.style.background = `#${confidenceColour(candidate.confidence).getHexString()}`;
+    swatch.style.background = `#${candidateColour(candidate).getHexString()}`;
 
     const label = document.createElement('span');
     label.textContent = `${candidate.id} (${candidate.type.class})`;
 
     const confidenceEl = document.createElement('span');
     confidenceEl.className = 'confidence';
-    confidenceEl.textContent = candidate.confidence.toFixed(2);
+    confidenceEl.title = 'confidence / exposure';
+    confidenceEl.textContent = `${candidate.confidence.toFixed(2)} / ${candidate.exposure.toFixed(2)}`;
 
     const left = document.createElement('span');
     left.appendChild(swatch);
@@ -175,8 +224,29 @@ function renderCandidates(candidates) {
     item.appendChild(left);
     item.appendChild(confidenceEl);
     candidateList.appendChild(item);
+
+    // Hovering a list entry reveals its extent (ring/panel) regardless of
+    // confidence, then restores whatever EXTENT_ALWAYS_VISIBLE_CONFIDENCE
+    // would otherwise dictate on mouse-out - this is the main answer to
+    // "everything overlaps": low-confidence candidates are still
+    // individually inspectable, just not all shown full-size at once.
+    const extentMesh = marker.userData.extentMesh;
+    item.addEventListener('mouseenter', () => { extentMesh.visible = true; });
+    item.addEventListener('mouseleave', () => {
+      extentMesh.visible = candidate.confidence >= EXTENT_ALWAYS_VISIBLE_CONFIDENCE;
+    });
   }
 }
+
+confidenceFilter.addEventListener('input', () => {
+  confidenceValueLabel.textContent = Number(confidenceFilter.value).toFixed(2);
+  renderCandidates(lastCandidates);
+});
+
+exposureFilter.addEventListener('input', () => {
+  exposureValueLabel.textContent = Number(exposureFilter.value).toFixed(2);
+  renderCandidates(lastCandidates);
+});
 
 // ---------------------------------------------------------------------------
 // Applying a loaded (model, candidates) pair to the scene

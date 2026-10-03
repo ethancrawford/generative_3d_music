@@ -1,22 +1,74 @@
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 /**
+ * Rank each area within its own list as a 0-1 percentile (0 = smallest,
+ * 1 = largest). Used so a flat-face candidate's size score reflects how
+ * significant it is *relative to the other surfaces found on the same
+ * part*, rather than an absolute multiple of a fixed threshold.
+ *
+ * Why this matters (found via real kitbash data, not synthetic tests):
+ * with a single absolute threshold, a tiny facet on a faceted/greebly
+ * surface and the part's one genuinely large flat panel both score close
+ * to the maximum once they're individually flat - the size term saturated
+ * at 9x minArea, which a great many small-but-valid facets cleared just as
+ * easily as the large panel did. Percentile ranking spreads that back out.
+ *
+ * Known trade-off, worth remembering when reading scores: this is relative
+ * to what else survived on *this* part, not an absolute size guarantee. A
+ * part whose only candidates are all junk will still show one of them at
+ * the top of the range. This is a companion to tuning `minArea` sensibly
+ * (so the candidate pool itself is reasonable), not a replacement for it.
+ *
+ * @param {number[]} areas
+ * @returns {number[]} same length and order as `areas`
+ */
+function computeAreaPercentiles(areas) {
+  const n = areas.length;
+  if (n === 0) return [];
+  if (n === 1) return [1]; // the only option is, by definition, the most significant available
+
+  const sorted = areas
+    .map((area, index) => ({ area, index }))
+    .sort((a, b) => a.area - b.area);
+
+  // Equal areas must get equal percentiles - otherwise identically-sized
+  // candidates (e.g. a box's six equal faces) would be arbitrarily spread
+  // across the whole range purely by sort order, which would be a strictly
+  // worse signal than not scoring by size at all. Tied groups get the
+  // average rank across their span (the standard "fractional ranking"
+  // approach), so a tie of 6 out of 6 lands at the middle of the range
+  // rather than at one arbitrary end of it.
+  const percentiles = new Array(n);
+  let i = 0;
+  while (i < n) {
+    let j = i;
+    while (j + 1 < n && sorted[j + 1].area === sorted[i].area) j++;
+
+    const averageRank = (i + j) / 2;
+    const percentile = averageRank / (n - 1);
+    for (let k = i; k <= j; k++) {
+      percentiles[sorted[k].index] = percentile;
+    }
+    i = j + 1;
+  }
+
+  return percentiles;
+}
+
+/**
  * Confidence for a flat-face cluster candidate.
  *
- * @param {{ angleSpreadDeg: number, angleToleranceDeg: number, area: number, minArea: number }} input
+ * @param {{ angleSpreadDeg: number, angleToleranceDeg: number, sizePercentile: number }} input
+ *   `sizePercentile` - from computeAreaPercentiles() across this mesh's own
+ *   surviving clusters.
  * @returns {number} 0-1
  */
-function scoreFlatFace({ angleSpreadDeg, angleToleranceDeg, area, minArea }) {
+function scoreFlatFace({ angleSpreadDeg, angleToleranceDeg, sizePercentile }) {
   // A perfectly flat cluster (angleSpreadDeg === 0) scores 1 on planarity;
   // a cluster that only barely passed the merge tolerance scores close to 0.
   const planarity = clamp01(1 - angleSpreadDeg / Math.max(angleToleranceDeg, 1e-6));
 
-  // Small slivers that just cleared minArea are less trustworthy as a real
-  // mounting surface than a generously-sized one; this saturates quickly so
-  // it never dominates the planarity term.
-  const sizeFactor = clamp01(Math.sqrt(area / Math.max(minArea, 1e-6)) / 3);
-
-  return clamp01(0.85 * planarity + 0.15 * sizeFactor);
+  return clamp01(0.85 * planarity + 0.15 * clamp01(sizePercentile));
 }
 
 /**
@@ -29,4 +81,4 @@ function scoreCircular({ residualRatio, maxResidualRatio }) {
   return clamp01(1 - residualRatio / Math.max(maxResidualRatio, 1e-6));
 }
 
-export { scoreFlatFace, scoreCircular };
+export { scoreFlatFace, scoreCircular, computeAreaPercentiles };

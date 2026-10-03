@@ -7,6 +7,12 @@
  *   position: [x, y, z],
  *   normal: [x, y, z],
  *   confidence: 0-1,
+ *   exposure: 0-1,  // how reachable this candidate is from outside the
+ *                   // mesh (ray-cast test) - see src/geometry/exposure.js.
+ *                   // Not folded into confidence: it measures a different
+ *                   // thing (reachability vs. flatness/significance), and
+ *                   // a low value doesn't always mean "unusable" (parts can
+ *                   // be designed to interpenetrate on assembly).
  *   role: null,
  *   source: { faceIndices: number[] } | { edgeLoop: number[] },
  *   reviewed: false,
@@ -48,6 +54,10 @@ function validateCandidate(candidate) {
 
   if (typeof candidate.confidence !== 'number' || candidate.confidence < 0 || candidate.confidence > 1) {
     errors.push('confidence must be a number between 0 and 1');
+  }
+
+  if (typeof candidate.exposure !== 'number' || candidate.exposure < 0 || candidate.exposure > 1) {
+    errors.push('exposure must be a number between 0 and 1');
   }
 
   if (candidate.role !== null && typeof candidate.role !== 'string') {

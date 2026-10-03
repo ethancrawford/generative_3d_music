@@ -1,6 +1,6 @@
 {
   "source": "test_part.gltf",
-  "generatedAt": "2026-09-27T02:11:12.050Z",
+  "generatedAt": "2026-10-03T05:34:19.340Z",
   "config": {
     "weldEpsilon": 0.00001,
     "flatFace": {
@@ -11,6 +11,12 @@
     "circular": {
       "maxResidualRatio": 0.05,
       "minLoopPoints": 5
+    },
+    "exposure": {
+      "sampleCount": 7,
+      "coneAngleDeg": 12,
+      "maxDistance": 0.5,
+      "rayOriginEpsilon": 0.0001
     }
   },
   "candidates": [
@@ -33,7 +39,8 @@
         0,
         0
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -62,7 +69,8 @@
         0,
         0
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -91,7 +99,8 @@
         1,
         0
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -120,7 +129,8 @@
         -1,
         0
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -149,7 +159,8 @@
         0,
         1
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -178,7 +189,8 @@
         0,
         -1
       ],
-      "confidence": 1,
+      "confidence": 0.9249999999999999,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -207,7 +219,8 @@
         0,
         0.9914448584422352
       ],
-      "confidence": 1,
+      "confidence": 0.9641304347826087,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -236,7 +249,8 @@
         0,
         0.9238794972205345
       ],
-      "confidence": 1,
+      "confidence": 0.9119565217391304,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -265,7 +279,8 @@
         0,
         0.7933530756348374
       ],
-      "confidence": 1,
+      "confidence": 0.8597826086956522,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -294,7 +309,8 @@
         0,
         0.6087620179365026
       ],
-      "confidence": 1,
+      "confidence": 0.9902173913043478,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -323,7 +339,8 @@
         0,
         0.38268285217801423
       ],
-      "confidence": 1,
+      "confidence": 0.8858695652173912,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -352,7 +369,8 @@
         0,
         0.130526692903845
       ],
-      "confidence": 1,
+      "confidence": 0.9347826086956521,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -381,7 +399,8 @@
         0,
         -0.1305266929038449
       ],
-      "confidence": 1,
+      "confidence": 0.941304347826087,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -410,7 +429,8 @@
         0,
         -0.38268285217801423
       ],
-      "confidence": 1,
+      "confidence": 0.8858695652173912,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -439,7 +459,8 @@
         0,
         -0.6087620179365026
       ],
-      "confidence": 1,
+      "confidence": 0.9902173913043478,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -468,7 +489,8 @@
         0,
         -0.7933530756348374
       ],
-      "confidence": 1,
+      "confidence": 0.8597826086956522,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -497,7 +519,8 @@
         0,
         -0.9238794972205345
       ],
-      "confidence": 1,
+      "confidence": 0.9119565217391304,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -526,7 +549,8 @@
         0,
         -0.9914448584422352
       ],
-      "confidence": 1,
+      "confidence": 0.9641304347826087,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -555,7 +579,8 @@
         0,
         -0.9914448584422352
       ],
-      "confidence": 1,
+      "confidence": 0.9641304347826087,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -584,7 +609,8 @@
         0,
         -0.9238794972205345
       ],
-      "confidence": 1,
+      "confidence": 0.9119565217391304,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -613,7 +639,8 @@
         0,
         -0.7933530756348374
       ],
-      "confidence": 1,
+      "confidence": 0.8597826086956522,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -642,7 +669,8 @@
         0,
         -0.6087620179365026
       ],
-      "confidence": 1,
+      "confidence": 0.9902173913043478,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -671,7 +699,8 @@
         0,
         -0.38268285217801423
       ],
-      "confidence": 1,
+      "confidence": 0.8858695652173912,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -700,7 +729,8 @@
         0,
         -0.13052669290384503
       ],
-      "confidence": 1,
+      "confidence": 0.9282608695652174,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -729,7 +759,8 @@
         0,
         0.13052669290384486
       ],
-      "confidence": 1,
+      "confidence": 0.9478260869565217,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -758,7 +789,8 @@
         0,
         0.38268285217801423
       ],
-      "confidence": 1,
+      "confidence": 0.8858695652173912,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -787,7 +819,8 @@
         0,
         0.6087620179365026
       ],
-      "confidence": 1,
+      "confidence": 0.9902173913043478,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -816,7 +849,8 @@
         0,
         0.7933530756348374
       ],
-      "confidence": 1,
+      "confidence": 0.8597826086956522,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -845,7 +879,8 @@
         0,
         0.9238794972205345
       ],
-      "confidence": 1,
+      "confidence": 0.9119565217391304,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -874,7 +909,8 @@
         0,
         0.9914448584422352
       ],
-      "confidence": 1,
+      "confidence": 0.9641304347826087,
+      "exposure": 1,
       "role": null,
       "source": {
         "faceIndices": [
@@ -901,6 +937,7 @@
         0
       ],
       "confidence": 0.9999986156529566,
+      "exposure": 1,
       "role": null,
       "source": {
         "edgeLoop": [
@@ -949,6 +986,7 @@
         0
       ],
       "confidence": 0.9999986156529566,
+      "exposure": 1,
       "role": null,
       "source": {
         "edgeLoop": [

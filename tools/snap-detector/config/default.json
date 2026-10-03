@@ -8,5 +8,11 @@
   "circular": {
     "maxResidualRatio": 0.05,
     "minLoopPoints": 5
+  },
+  "exposure": {
+    "sampleCount": 7,
+    "coneAngleDeg": 12,
+    "maxDistance": 0.5,
+    "rayOriginEpsilon": 1e-4
   }
 }

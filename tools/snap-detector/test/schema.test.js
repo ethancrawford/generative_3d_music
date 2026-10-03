@@ -8,6 +8,7 @@ function validFaceCandidate(overrides = {}) {
     position: [0, 1, 0],
     normal: [0, 1, 0],
     confidence: 0.9,
+    exposure: 1,
     role: null,
     source: { faceIndices: [1, 2] },
     reviewed: false,
@@ -42,6 +43,22 @@ describe('validateCandidate', () => {
   it('rejects confidence outside 0-1', () => {
     const result = validateCandidate(validFaceCandidate({ confidence: 1.5 }));
     expect(result.valid).toBe(false);
+  });
+
+  it('rejects exposure outside 0-1', () => {
+    const result = validateCandidate(validFaceCandidate({ exposure: -0.1 }));
+    expect(result.valid).toBe(false);
+  });
+
+  it('rejects a missing exposure', () => {
+    const candidate = validFaceCandidate();
+    delete candidate.exposure;
+    expect(validateCandidate(candidate).valid).toBe(false);
+  });
+
+  it('accepts exposure at the boundary values 0 and 1', () => {
+    expect(validateCandidate(validFaceCandidate({ exposure: 0 })).valid).toBe(true);
+    expect(validateCandidate(validFaceCandidate({ exposure: 1 })).valid).toBe(true);
   });
 
   it('rejects a non-null, non-string role', () => {

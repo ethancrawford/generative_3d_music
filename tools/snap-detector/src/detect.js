@@ -2,7 +2,8 @@ import { buildFaceAdjacency } from './geometry/faceAdjacency.js';
 import { clusterFlatFaces } from './geometry/flatFaceClustering.js';
 import { traceBoundaryLoops } from './geometry/boundaryLoops.js';
 import { fitCircleToLoop } from './geometry/circleFit.js';
-import { scoreFlatFace, scoreCircular } from './geometry/confidenceScoring.js';
+import { scoreFlatFace, scoreCircular, computeAreaPercentiles } from './geometry/confidenceScoring.js';
+import { computeExposure } from './geometry/exposure.js';
 
 /**
  * Run flat-face + circular-socket detection against one geometry descriptor.
@@ -29,6 +30,13 @@ function detectCandidates(geometry, config = {}) {
     minLoopPoints: 5,
     ...config.circular,
   };
+  const exposureCfg = {
+    sampleCount: 7,
+    coneAngleDeg: 12,
+    maxDistance: 0.5,
+    rayOriginEpsilon: 1e-4,
+    ...config.exposure,
+  };
 
   const adjacency = buildFaceAdjacency(geometry, { weldEpsilon });
   const candidates = [];
@@ -36,14 +44,29 @@ function detectCandidates(geometry, config = {}) {
   // --- Flat faces -----------------------------------------------------------
   const clusters = clusterFlatFaces(adjacency.faces, adjacency.getInteriorEdges(), flatFaceCfg);
 
+  // Percentile, not an absolute multiple of minArea: see
+  // confidenceScoring.js for why - in short, an absolute threshold let a
+  // tiny facet on a faceted surface score almost as "confident" as the
+  // one genuinely large panel on the same part, once both were flat.
+  const sizePercentiles = computeAreaPercentiles(clusters.map((c) => c.area));
+
   clusters.forEach((cluster, i) => {
     const { w, h } = inPlaneExtents(cluster, geometry, adjacency);
     const confidence = scoreFlatFace({
       angleSpreadDeg: cluster.angleSpreadDeg,
       angleToleranceDeg: flatFaceCfg.angleToleranceDeg,
-      area: cluster.area,
-      minArea: flatFaceCfg.minArea,
+      sizePercentile: sizePercentiles[i],
     });
+
+    // A candidate's own source faces are excluded from its exposure test -
+    // otherwise a ray cast from exactly on the surface it belongs to would
+    // risk grazing that same surface before it ever gets anywhere.
+    const exposure = computeExposure(
+      { position: cluster.centroid, normal: cluster.normal },
+      adjacency.faces,
+      geometry,
+      { ...exposureCfg, excludeFaceIndices: new Set(cluster.faceIndices) }
+    );
 
     candidates.push({
       id: `flat_${String(i).padStart(3, '0')}`,
@@ -51,6 +74,7 @@ function detectCandidates(geometry, config = {}) {
       position: cluster.centroid,
       normal: cluster.normal,
       confidence,
+      exposure,
       role: null,
       source: { faceIndices: cluster.faceIndices },
       reviewed: false,
@@ -75,6 +99,19 @@ function detectCandidates(geometry, config = {}) {
       maxResidualRatio: circularCfg.maxResidualRatio,
     });
 
+    // Unlike flat-face candidates, a circular candidate's position sits at
+    // the centre of an opening rather than on a source triangle's own
+    // surface, so there's no single obvious set of "own faces" to exclude -
+    // the rayOriginEpsilon offset alone is relied on here. Worth revisiting
+    // if real data turns up circular candidates with implausibly low
+    // exposure that a visual check shows are actually fine.
+    const exposure = computeExposure(
+      { position: fit.center, normal: fit.normal },
+      adjacency.faces,
+      geometry,
+      exposureCfg
+    );
+
     // Candidates far outside tolerance are still reported (with a low score)
     // rather than dropped, so a human reviewing borderline cases can still
     // see them; only genuinely degenerate fits are excluded earlier.
@@ -84,6 +121,7 @@ function detectCandidates(geometry, config = {}) {
       position: fit.center,
       normal: fit.normal,
       confidence,
+      exposure,
       role: null,
       source: { edgeLoop: loop.vertexIds },
       reviewed: false,
