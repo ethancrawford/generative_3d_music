@@ -19,10 +19,17 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
  * the top of the range. This is a companion to tuning `minArea` sensibly
  * (so the candidate pool itself is reasonable), not a replacement for it.
  *
- * @param {number[]} areas
+ * Values within `relativeTolerance` of each other count as tied. Exact
+ * equality isn't enough: identical features on a real part (eight matching
+ * bolt holes, mirrored panels) differ in the far decimal places from
+ * floating-point noise, and ranking them as distinct sizes would scatter
+ * them across the whole range for no real reason.
+ *
+ * @param {number[]} areas - despite the name, any positive sizes (radii work too)
+ * @param {number} [relativeTolerance]
  * @returns {number[]} same length and order as `areas`
  */
-function computeAreaPercentiles(areas) {
+function computeAreaPercentiles(areas, relativeTolerance = 1e-3) {
   const n = areas.length;
   if (n === 0) return [];
   if (n === 1) return [1]; // the only option is, by definition, the most significant available
@@ -42,7 +49,7 @@ function computeAreaPercentiles(areas) {
   let i = 0;
   while (i < n) {
     let j = i;
-    while (j + 1 < n && sorted[j + 1].area === sorted[i].area) j++;
+    while (j + 1 < n && sorted[j + 1].area - sorted[i].area <= relativeTolerance * Math.abs(sorted[i].area)) j++;
 
     const averageRank = (i + j) / 2;
     const percentile = averageRank / (n - 1);
@@ -81,4 +88,23 @@ function scoreCircular({ residualRatio, maxResidualRatio }) {
   return clamp01(1 - residualRatio / Math.max(maxResidualRatio, 1e-6));
 }
 
-export { scoreFlatFace, scoreCircular, computeAreaPercentiles };
+/**
+ * Confidence for a circular rim found in a closed mesh.
+ *
+ * A fitted rim is almost always an excellent circle (a 36-gon fits its
+ * circle exactly), so circularity alone can't separate a bore from a screw
+ * head - on a dense part it would score hundreds of rims at ~1.0 and leave
+ * the confidence slider unable to thin them out. Size relative to the other
+ * rims on the same part carries the rest, the same reasoning as
+ * scoreFlatFace. `sizePercentile` can come from computeAreaPercentiles()
+ * applied to the rims' radii (it only ranks numbers).
+ *
+ * @param {{ residualRatio: number, maxResidualRatio: number, sizePercentile: number }} input
+ * @returns {number} 0-1
+ */
+function scoreRim({ residualRatio, maxResidualRatio, sizePercentile }) {
+  const circularity = scoreCircular({ residualRatio, maxResidualRatio });
+  return clamp01(0.85 * circularity + 0.15 * clamp01(sizePercentile));
+}
+
+export { scoreFlatFace, scoreCircular, scoreRim, computeAreaPercentiles };

@@ -55,6 +55,9 @@ dragging it in:
   panel that looks obviously wrong-sized or mis-oriented is worth lowering
   `minArea`/tightening `angleToleranceDeg` for, or just ignoring if it's an
   isolated case.
+- Circular candidates are labelled `hole`, `boss` or `opening` in the
+  sidebar - see "Circular rims" in the top-level README for what each means
+  and why there can be several per hole.
 - The sidebar lists every visible candidate, sorted by confidence, for
   cross-referencing an id back to the plan doc's schema when you're deciding
   what's worth promoting later. Each entry's right-hand number is

@@ -15,7 +15,9 @@ bin/snap-detect.js     CLI: run detection against a model or directory
 src/geometry/          pure, framework-free detection algorithms + tests
 src/detect.js          wires the geometry algorithms into candidate output
 src/schema.js          candidate/sidecar schema + validator
-src/gltfGeometry.js    extracts geometry from a loaded GLTF scene (CLI-only)
+src/gltfGeometry.js    extracts geometry from a loaded GLTF scene, merging the
+                       primitives of multi-material meshes (CLI-only)
+src/loadGltfFile.js    Node loader shared by the CLI and the diagnostic scripts
 src/nodeShims.js       browser globals three.js's loaders expect under Node
 config/default.json    detection thresholds - edit this, not the code
 viewer/                standalone Vite app for reviewing candidates visually
@@ -170,6 +172,63 @@ rather than embedded in a source triangle - but a visual check in the
 viewer is worth doing if a circular candidate's exposure looks implausibly
 low.
 
+## Circular rims: holes and bosses in closed meshes
+
+Found after real data showed the detector missing every through-hole on two
+parts (see the second dogfooding findings). The original circular detector
+traces *open boundary loops* - gaps in the surface - and a through-hole in a
+watertight solid has no gap: it's a tunnel, and its rim is an ordinary edge
+with a face on each side, set apart only by the sharp angle between them. So
+`src/geometry/rimLoops.js` finds them differently: it collects edges whose
+two faces meet at more than `sharpAngleDeg`, traces closed loops of them,
+and keeps those that fit a circle. The two methods can't overlap - a
+boundary edge has one face and a sharp edge needs two.
+
+Every circular candidate now has a `type.feature`:
+
+| feature   | meaning                                                          | found by            |
+|-----------|------------------------------------------------------------------|---------------------|
+| `hole`    | a bore or hole rim: the surrounding faces point toward the axis  | rim loops           |
+| `boss`    | a stud/peg rim: the surrounding faces point away from the axis   | rim loops           |
+| `opening` | a gap in an open surface                                         | boundary loops      |
+
+Both holes and bosses are reported because a peg's rim is just as snappable
+as the hole it mates with.
+
+- **One candidate per rim**, ids `rim_000`... A through-hole yields one at
+  each end, and a counterbored hole one per step (Mechanical_part1's four bolt
+  holes give 16 rims plus the bore's 2). Grouping a hole's rims into a single
+  feature is left for later.
+- **`normal` points out of the material**, the way the opening faces, rather
+  than following the loop's arbitrary winding.
+- **Confidence includes size relative to the part's other rims**, like flat
+  faces. A fitted rim is nearly always a near-perfect circle, so without this
+  a dense part scores hundreds of tiny rims at ~1.0 and the confidence slider
+  can't thin them out (Cube_015 has 236, 74 of them under r = 0.03). Identical
+  rims tie, with a small tolerance so floating-point noise doesn't rank eight
+  matching bolt holes as eight different sizes.
+- **Primitives are merged.** glTF stores a multi-material mesh as several
+  primitives, which the loader hands back as separate meshes. Analysed apart,
+  the seam between them looks like an open boundary (a fake hole), faces
+  never cluster across it, and exposure rays only see their own half.
+  `extractMeshGeometries` now merges primitives that three's loader records
+  as belonging to the same glTF mesh, and leaves separate objects separate.
+
+Tune via the `rim` section of `config/default.json`: `sharpAngleDeg` (35),
+`maxResidualRatio` (0.05), `minLoopPoints` (8), and `minRadius` (0, in model
+units - raise it to drop screw-head-sized rims outright).
+
+Limitations:
+
+- **Very low-poly circles aren't found** - roughly 10 segments or fewer. Their
+  wall facets are themselves sharper than the threshold, so rim vertices pick
+  up a third sharp edge and the loop is skipped.
+- **Through and blind holes look the same**; both are `hole`.
+- **A boss's base rim, where it meets the plate, is reported as a `boss`
+  too.** It isn't a useful attachment point; its exposure is usually low.
+- **Exposure can't see a hole's depth**, for the same reason described under
+  "axial recession" below.
+
 ## Retuning thresholds
 
 Edit `config/default.json` (or pass `--config` with your own copy) rather
@@ -184,6 +243,7 @@ trial-and-error:
 pnpm inspect path/to/part.glb        # mesh/triangle count, bbox size - rules scale in or out
 pnpm diagnose path/to/part.glb       # raw cluster areas + circle-fit residuals, before any filtering
 pnpm sensitivity path/to/part.glb    # candidate count at several minArea values, from real data
+pnpm topology path/to/part.glb       # open edges, separate pieces, and genus (= through-holes, if closed)
 ```
 
 All three accept multiple file paths. They're what produced the concrete
@@ -230,6 +290,91 @@ normal during the union-find merge (rejecting the merge if it would push
 `angleSpreadDeg` past tolerance), rather than only checking the immediate
 neighbour — not done in this pass since it wasn't part of what was asked
 for; flag if you'd like it addressed.
+
+## Findings from real kitbash data (second dogfooding pass)
+
+Six more real parts, from two more kitbash sets. Fixed one real bug and
+surfaced two genuine, distinct detection limitations - worth separating
+clearly since they call for different responses.
+
+**Fixed: a display/filter rounding mismatch.** A candidate on Cylinder_006
+had real confidence `0.8499337991912504` - displayed as "0.85" (`toFixed`
+rounds up) but numerically below 0.85, so the "min confidence" slider's raw
+`>=` comparison correctly excluded it at threshold 0.85 while its own label
+said it should be included. `viewer/candidateFilter.js` now rounds both
+sides to the same 2dp precision the sidebar displays before comparing, so
+what you see and what gets filtered can't disagree. Covered by a test using
+the exact real value that exposed it.
+
+**Root cause found: through-holes in closed meshes are invisible to the
+current circular detector.** (An earlier version of this section blamed
+texture decals and closed discs; that was wrong, and is corrected here.)
+Circular detection traces *open boundary loops* - gaps in the surface. A
+through-hole in a watertight solid has no gap: it's a tunnel, and its rim is
+a sharp crease between the flat face and the bore wall, with faces on both
+sides. So the detector can only ever report a hole if the mesh happens to be
+open there. Confirmed two independent ways:
+
+- *Mechanical_part1, inspected live in Blender:* the base mesh has 0
+  boundary and 0 non-manifold edges, and an Euler characteristic of -8,
+  i.e. genus 5 - exactly the 5 through-holes you see (the large central
+  bore plus 4 bolt holes). Sharp-edge loop tracing finds the bore's two
+  rims as clean circles (r = 0.1085, 36 segments, 0.07% radial error).
+- *Both exported files:* the crease-loop method (now `rimLoops.js`) finds
+  the bore rims in Mechanical_part1 and 20 circular rims in Cube_001 (the
+  two pairs of facing plates, r = 0.2047 / 0.1968, 32 segments each).
+
+The 8 bolt-hole rings that *were* detected on Mechanical_part1 were found
+for the wrong reason. The mesh has one material slot, but 800 faces carry
+an out-of-range `material_index` (568). The glTF exporter splits those off
+as a second primitive, and the seam between the two primitives looks like an
+open boundary to the detector - 160 seam edges, which is exactly 8 loops of
+20. They land on real hole rims by coincidence of where the stray index was
+painted. Two consequences worth knowing: the CLI treats each glTF primitive
+as a separate part, so multi-material meshes are analysed in pieces (seams
+become fake boundaries, and exposure rays only see their own piece), and
+the exported triangle count equals the unsubdivided base mesh exactly, so
+the Subdivision modifier isn't applied on export (harmless for detection -
+a clean cage is easier to analyse - but the export isn't the smooth shape the
+Blender viewport shows).
+
+Fixed: see "Circular rims" above. Rims in closed meshes are now found as
+loops of sharp edges, and a file's primitives are merged back into one part
+before analysis - after which Mechanical_part1 has no open boundary loops at
+all, as Blender said, and the bore and every bolt-hole step show up as real
+rims. `pnpm topology` prints the through-hole count (genus) as a cross-check.
+
+**Discovered, not yet addressed: exposure doesn't see axial recession
+depth.** ScifiPlate14 has candidates reading as fully exposed
+(`exposure: 1`) that still look "interior" by eye - specifically, circular
+openings at the narrow end of tapered dome shapes where they join a hollow
+cylinder running back into the main structure. This is a different failure
+mode from the "blocked by a nearby wall" case exposure already handles
+well (verified against ScifiPlate12/Cylinder in the first pass): a ray cast
+straight down a tube's own bore travels the length of that empty channel
+without ever hitting the tube's walls, because the walls run roughly
+*parallel* to the ray, not across it. The channel is deeply recessed
+relative to the part's outer surface, but nothing stands directly in front
+of the candidate to register as a block. A narrow sampling cone (the
+current `coneAngleDeg: 12`) can't catch this either - the walls are far
+outside even a wide forward-facing cone, since they're beside the ray, not
+ahead of it. A meaningful fix would need a different kind of test - e.g. a
+secondary *radial clearance* check (sampling roughly perpendicular to the
+normal, not around it, to detect "am I inside a narrow channel" rather than
+"is something in front of me") - not a config tweak, a genuinely new signal
+alongside `exposure`. Not implemented in this pass; flag if wanted.
+
+**Observed, likely out of algorithmic scope: "already-functional" interior
+surfaces.** Also on ScifiPlate14, a row of small connector pipes joining two
+larger structural features each registered high confidence and `exposure: 1`
+on their top faces - correctly, geometrically: nothing blocks a ray cast
+straight up off the top of a pipe sitting in open air. The sense in which
+they're "interior" seems to be about design intent, not occlusion - a
+connector that's already doing a structural job between two existing parts,
+rather than a surface a human would deliberately mount something new onto.
+That's a judgement about what the geometry is *for*, which isn't something
+a geometric test can resolve - this reads as squarely Phase 2 manual
+role/reject territory, not a gap in the exposure heuristic.
 
 ## Known limitations (Phase 1, by design)
 

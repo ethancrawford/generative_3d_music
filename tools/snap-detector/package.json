@@ -14,7 +14,8 @@
     "viewer": "vite --config viewer/vite.config.js",
     "inspect": "node scripts/inspect-model.mjs",
     "diagnose": "node scripts/diagnose.mjs",
-    "sensitivity": "node scripts/sensitivity.mjs"
+    "sensitivity": "node scripts/sensitivity.mjs",
+    "topology": "node scripts/topology.mjs"
   },
   "dependencies": {
     "three": "^0.185.1"

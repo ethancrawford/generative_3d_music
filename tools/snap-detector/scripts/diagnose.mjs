@@ -10,27 +10,11 @@
  *
  * Usage: node scripts/diagnose.mjs path/to/part.glb
  */
-import '../src/nodeShims.js';
-import fs from 'node:fs';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { extractMeshGeometries } from '../src/gltfGeometry.js';
+import { loadGltfGeometries as loadGeometries } from '../src/loadGltfFile.js';
 import { buildFaceAdjacency } from '../src/geometry/faceAdjacency.js';
 import { clusterFlatFaces } from '../src/geometry/flatFaceClustering.js';
 import { traceBoundaryLoops } from '../src/geometry/boundaryLoops.js';
 import { fitCircleToLoop } from '../src/geometry/circleFit.js';
-
-async function loadGeometries(path) {
-  const loader = new GLTFLoader();
-  const buffer = fs.readFileSync(path);
-  const isBinary = path.endsWith('.glb');
-  const data = isBinary
-    ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-    : buffer.toString('utf8');
-  const scene = await new Promise((resolve, reject) => {
-    loader.parse(data, '', (gltf) => resolve(gltf.scene), reject);
-  });
-  return extractMeshGeometries(scene);
-}
 
 const path = process.argv[2];
 const meshes = await loadGeometries(path);

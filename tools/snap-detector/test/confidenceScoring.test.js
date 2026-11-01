@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { scoreFlatFace, scoreCircular, computeAreaPercentiles } from '../src/geometry/confidenceScoring.js';
+import { scoreFlatFace, scoreCircular, scoreRim, computeAreaPercentiles } from '../src/geometry/confidenceScoring.js';
 
 describe('computeAreaPercentiles', () => {
   it('ranks a simple ascending set from 0 to 1', () => {
@@ -28,6 +28,21 @@ describe('computeAreaPercentiles', () => {
     expect(percentiles[2]).toBeCloseTo(0.5, 10); // one of the "5"s
     expect(percentiles[3]).toBeCloseTo(0.5, 10); // the other "5"
     expect(percentiles[0]).toBe(1); // the "9"
+  });
+
+  it('treats floating-point near-equal values as ties', () => {
+    // Eight identical bolt holes never come out bit-identical in practice.
+    const radii = [0.0505, 0.05050000001, 0.05049999999, 0.0505000002, 0.2];
+    const percentiles = computeAreaPercentiles(radii);
+    const first = percentiles[0];
+    for (const p of percentiles.slice(0, 4)) expect(p).toBeCloseTo(first, 10);
+    expect(percentiles[4]).toBe(1);
+  });
+
+  it('still separates values that genuinely differ', () => {
+    const [a, b] = computeAreaPercentiles([1, 1.01]);
+    expect(a).toBe(0);
+    expect(b).toBe(1);
   });
 
   it('returns 1 for a single-element list', () => {
@@ -85,5 +100,25 @@ describe('scoreCircular', () => {
   it('clamps rather than going negative for a very poor fit', () => {
     const score = scoreCircular({ residualRatio: 5, maxResidualRatio: 0.05 });
     expect(score).toBe(0);
+  });
+});
+
+describe('scoreRim', () => {
+  const perfect = { residualRatio: 0, maxResidualRatio: 0.05 };
+
+  it('scores the largest perfect rim on a part at 1', () => {
+    expect(scoreRim({ ...perfect, sizePercentile: 1 })).toBeCloseTo(1, 5);
+  });
+
+  it('scores the smallest perfect rim lower, so a part full of tiny rims can be thinned out', () => {
+    expect(scoreRim({ ...perfect, sizePercentile: 0 })).toBeCloseTo(0.85, 5);
+  });
+
+  it('ranks a big rim above a small one when both are equally circular', () => {
+    expect(scoreRim({ ...perfect, sizePercentile: 0.9 })).toBeGreaterThan(scoreRim({ ...perfect, sizePercentile: 0.1 }));
+  });
+
+  it('still penalises a poor circle regardless of size', () => {
+    expect(scoreRim({ residualRatio: 0.05, maxResidualRatio: 0.05, sizePercentile: 1 })).toBeLessThan(0.2);
   });
 });

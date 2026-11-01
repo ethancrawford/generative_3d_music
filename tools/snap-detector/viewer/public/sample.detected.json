@@ -1,6 +1,6 @@
 {
   "source": "sample.gltf",
-  "generatedAt": "2026-10-03T05:34:19.503Z",
+  "generatedAt": "2026-10-30T23:12:03.141Z",
   "config": {
     "weldEpsilon": 0.00001,
     "flatFace": {
@@ -17,6 +17,12 @@
       "coneAngleDeg": 12,
       "maxDistance": 0.5,
       "rayOriginEpsilon": 0.0001
+    },
+    "rim": {
+      "sharpAngleDeg": 35,
+      "maxResidualRatio": 0.05,
+      "minLoopPoints": 8,
+      "minRadius": 0
     }
   },
   "candidates": [
@@ -219,7 +225,7 @@
         0,
         0.9914448584422352
       ],
-      "confidence": 0.9641304347826087,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -249,7 +255,7 @@
         0,
         0.9238794972205345
       ],
-      "confidence": 0.9119565217391304,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -279,7 +285,7 @@
         0,
         0.7933530756348374
       ],
-      "confidence": 0.8597826086956522,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -309,7 +315,7 @@
         0,
         0.6087620179365026
       ],
-      "confidence": 0.9902173913043478,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -339,7 +345,7 @@
         0,
         0.38268285217801423
       ],
-      "confidence": 0.8858695652173912,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -369,7 +375,7 @@
         0,
         0.130526692903845
       ],
-      "confidence": 0.9347826086956521,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -399,7 +405,7 @@
         0,
         -0.1305266929038449
       ],
-      "confidence": 0.941304347826087,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -429,7 +435,7 @@
         0,
         -0.38268285217801423
       ],
-      "confidence": 0.8858695652173912,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -459,7 +465,7 @@
         0,
         -0.6087620179365026
       ],
-      "confidence": 0.9902173913043478,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -489,7 +495,7 @@
         0,
         -0.7933530756348374
       ],
-      "confidence": 0.8597826086956522,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -519,7 +525,7 @@
         0,
         -0.9238794972205345
       ],
-      "confidence": 0.9119565217391304,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -549,7 +555,7 @@
         0,
         -0.9914448584422352
       ],
-      "confidence": 0.9641304347826087,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -579,7 +585,7 @@
         0,
         -0.9914448584422352
       ],
-      "confidence": 0.9641304347826087,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -609,7 +615,7 @@
         0,
         -0.9238794972205345
       ],
-      "confidence": 0.9119565217391304,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -639,7 +645,7 @@
         0,
         -0.7933530756348374
       ],
-      "confidence": 0.8597826086956522,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -669,7 +675,7 @@
         0,
         -0.6087620179365026
       ],
-      "confidence": 0.9902173913043478,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -699,7 +705,7 @@
         0,
         -0.38268285217801423
       ],
-      "confidence": 0.8858695652173912,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -729,7 +735,7 @@
         0,
         -0.13052669290384503
       ],
-      "confidence": 0.9282608695652174,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -759,7 +765,7 @@
         0,
         0.13052669290384486
       ],
-      "confidence": 0.9478260869565217,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -789,7 +795,7 @@
         0,
         0.38268285217801423
       ],
-      "confidence": 0.8858695652173912,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -819,7 +825,7 @@
         0,
         0.6087620179365026
       ],
-      "confidence": 0.9902173913043478,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -849,7 +855,7 @@
         0,
         0.7933530756348374
       ],
-      "confidence": 0.8597826086956522,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -879,7 +885,7 @@
         0,
         0.9238794972205345
       ],
-      "confidence": 0.9119565217391304,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -909,7 +915,7 @@
         0,
         0.9914448584422352
       ],
-      "confidence": 0.9641304347826087,
+      "confidence": 0.9249999999999999,
       "exposure": 1,
       "role": null,
       "source": {
@@ -924,7 +930,8 @@
       "id": "conduit__circular_000",
       "type": {
         "class": "circular",
-        "size": 0.4999999795376263
+        "size": 0.4999999795376263,
+        "feature": "opening"
       },
       "position": [
         3,
@@ -973,7 +980,8 @@
       "id": "conduit__circular_001",
       "type": {
         "class": "circular",
-        "size": 0.4999999795376263
+        "size": 0.4999999795376263,
+        "feature": "opening"
       },
       "position": [
         3,

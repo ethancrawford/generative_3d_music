@@ -6,29 +6,11 @@
  *
  * Usage: node scripts/sensitivity.mjs path/to/part.glb [path/to/another.gltf ...]
  */
-import '../src/nodeShims.js';
-import fs from 'node:fs';
-import path from 'node:path';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { extractMeshGeometries } from '../src/gltfGeometry.js';
+import { loadGltfGeometries as loadGeometries } from '../src/loadGltfFile.js';
 import { buildFaceAdjacency } from '../src/geometry/faceAdjacency.js';
 import { clusterFlatFaces } from '../src/geometry/flatFaceClustering.js';
 
 const MIN_AREA_CANDIDATES = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5];
-
-async function loadGeometries(filePath) {
-  const loader = new GLTFLoader();
-  const buffer = fs.readFileSync(filePath);
-  const isBinary = path.extname(filePath).toLowerCase() === '.glb';
-  const data = isBinary
-    ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-    : buffer.toString('utf8');
-
-  const scene = await new Promise((resolve, reject) => {
-    loader.parse(data, '', (gltf) => resolve(gltf.scene), reject);
-  });
-  return extractMeshGeometries(scene);
-}
 
 const filePaths = process.argv.slice(2);
 if (filePaths.length === 0) {

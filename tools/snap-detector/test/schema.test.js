@@ -71,6 +71,32 @@ describe('validateCandidate', () => {
     expect(result.valid).toBe(true);
   });
 
+  it('accepts each circular feature label', () => {
+    for (const feature of ['hole', 'boss', 'opening']) {
+      const candidate = validFaceCandidate({
+        type: { class: 'circular', size: 0.5, feature },
+        source: { edgeLoop: [1, 2, 3, 4] },
+      });
+      expect(validateCandidate(candidate).valid).toBe(true);
+    }
+  });
+
+  it('rejects an unknown circular feature label', () => {
+    const candidate = validFaceCandidate({
+      type: { class: 'circular', size: 0.5, feature: 'dimple' },
+      source: { edgeLoop: [1, 2, 3, 4] },
+    });
+    expect(validateCandidate(candidate).valid).toBe(false);
+  });
+
+  it('still accepts a circular candidate with no feature (sidecars from before it existed)', () => {
+    const candidate = validFaceCandidate({
+      type: { class: 'circular', size: 0.5 },
+      source: { edgeLoop: [1, 2, 3, 4] },
+    });
+    expect(validateCandidate(candidate).valid).toBe(true);
+  });
+
   it('rejects a source with neither faceIndices nor edgeLoop', () => {
     const result = validateCandidate(validFaceCandidate({ source: {} }));
     expect(result.valid).toBe(false);

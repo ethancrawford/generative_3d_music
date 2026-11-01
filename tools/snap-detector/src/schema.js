@@ -3,7 +3,10 @@
  *
  * {
  *   id: "flat_004",
- *   type: { class: "face", size: { w, h } } | { class: "circular", size: <radius> },
+ *   type: { class: "face", size: { w, h } }
+ *       | { class: "circular", size: <radius>, feature: "hole" | "boss" | "opening" },
+ *       // feature: hole/boss = a rim in a closed mesh (src/geometry/rimLoops.js);
+ *       // opening = a gap in an open surface (src/geometry/boundaryLoops.js)
  *   position: [x, y, z],
  *   normal: [x, y, z],
  *   confidence: 0-1,
@@ -20,6 +23,10 @@
  */
 
 const CANDIDATE_CLASSES = ['face', 'circular'];
+
+// What a circular candidate is: 'hole' (a bore/hole rim in a closed mesh),
+// 'boss' (a stud/peg rim), or 'opening' (a gap in an open mesh surface).
+const CIRCULAR_FEATURES = ['hole', 'boss', 'opening'];
 
 /**
  * @param {object} candidate
@@ -46,6 +53,10 @@ function validateCandidate(candidate) {
   } else if (candidate.type.class === 'circular') {
     if (typeof candidate.type.size !== 'number') {
       errors.push('type.size must be a number (radius) for circular candidates');
+    }
+    // Optional so sidecars written before `feature` existed still validate.
+    if (candidate.type.feature !== undefined && !CIRCULAR_FEATURES.includes(candidate.type.feature)) {
+      errors.push(`type.feature must be one of ${CIRCULAR_FEATURES.join(', ')}`);
     }
   }
 
@@ -102,4 +113,4 @@ function validateSidecar(doc) {
   return { valid: errors.length === 0, errors };
 }
 
-export { validateCandidate, validateSidecar, CANDIDATE_CLASSES };
+export { validateCandidate, validateSidecar, CANDIDATE_CLASSES, CIRCULAR_FEATURES };

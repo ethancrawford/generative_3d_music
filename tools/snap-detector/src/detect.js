@@ -2,8 +2,9 @@ import { buildFaceAdjacency } from './geometry/faceAdjacency.js';
 import { clusterFlatFaces } from './geometry/flatFaceClustering.js';
 import { traceBoundaryLoops } from './geometry/boundaryLoops.js';
 import { fitCircleToLoop } from './geometry/circleFit.js';
-import { scoreFlatFace, scoreCircular, computeAreaPercentiles } from './geometry/confidenceScoring.js';
+import { scoreFlatFace, scoreCircular, scoreRim, computeAreaPercentiles } from './geometry/confidenceScoring.js';
 import { computeExposure } from './geometry/exposure.js';
+import { findRimLoops } from './geometry/rimLoops.js';
 
 /**
  * Run flat-face + circular-socket detection against one geometry descriptor.
@@ -36,6 +37,13 @@ function detectCandidates(geometry, config = {}) {
     maxDistance: 0.5,
     rayOriginEpsilon: 1e-4,
     ...config.exposure,
+  };
+  const rimCfg = {
+    sharpAngleDeg: 35,
+    maxResidualRatio: 0.05,
+    minLoopPoints: 8,
+    minRadius: 0,
+    ...config.rim,
   };
 
   const adjacency = buildFaceAdjacency(geometry, { weldEpsilon });
@@ -117,7 +125,7 @@ function detectCandidates(geometry, config = {}) {
     // see them; only genuinely degenerate fits are excluded earlier.
     candidates.push({
       id: `circular_${String(circularIndex++).padStart(3, '0')}`,
-      type: { class: 'circular', size: fit.radius },
+      type: { class: 'circular', size: fit.radius, feature: 'opening' },
       position: fit.center,
       normal: fit.normal,
       confidence,
@@ -127,6 +135,41 @@ function detectCandidates(geometry, config = {}) {
       reviewed: false,
     });
   }
+
+  // --- Circular rims (holes and bosses in closed meshes) --------------------
+  // The boundary-loop pass above only sees gaps in the surface. A through-hole
+  // in a watertight solid has no gap, so it's found here instead, as a loop of
+  // sharp edges. One candidate per rim: a hole yields one at each end (and one
+  // per step of a counterbore), which is what a mating part actually seats
+  // against. Grouping a hole's rims into one feature is left to later work.
+  const rims = findRimLoops(adjacency, rimCfg);
+  const radiusPercentiles = computeAreaPercentiles(rims.map((rim) => rim.radius));
+
+  rims.forEach((rim, i) => {
+    const confidence = scoreRim({
+      residualRatio: rim.residualRatio,
+      maxResidualRatio: rimCfg.maxResidualRatio,
+      sizePercentile: radiusPercentiles[i],
+    });
+    const exposure = computeExposure(
+      { position: rim.center, normal: rim.axis },
+      adjacency.faces,
+      geometry,
+      exposureCfg
+    );
+
+    candidates.push({
+      id: `rim_${String(i).padStart(3, '0')}`,
+      type: { class: 'circular', size: rim.radius, feature: rim.feature },
+      position: rim.center,
+      normal: rim.axis,
+      confidence,
+      exposure,
+      role: null,
+      source: { edgeLoop: rim.vertexIds },
+      reviewed: false,
+    });
+  });
 
   return {
     candidates,

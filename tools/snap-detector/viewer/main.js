@@ -22,6 +22,7 @@ import { createScene } from './factories/scene.js';
 import { createOrbitControls } from './factories/orbitControls.js';
 import { readDroppedFiles, pairModelsAndSidecars } from './dragDropLoader.js';
 import { checkGltfSelfContained, describeExternalReferenceError } from './gltfSelfContained.js';
+import { passesFilter } from './candidateFilter.js';
 
 const params = new URLSearchParams(window.location.search);
 const modelUrl = params.get('model') ?? '/sample.gltf';
@@ -178,9 +179,7 @@ function renderCandidates(candidates) {
 
   const confidenceThreshold = Number(confidenceFilter.value);
   const exposureThreshold = Number(exposureFilter.value);
-  const visible = candidates.filter(
-    (c) => c.confidence >= confidenceThreshold && c.exposure >= exposureThreshold
-  );
+  const visible = candidates.filter((c) => passesFilter(c, { confidenceThreshold, exposureThreshold }));
 
   markerGroup.clear();
   candidateList.innerHTML = '';
@@ -210,7 +209,7 @@ function renderCandidates(candidates) {
     swatch.style.background = `#${candidateColour(candidate).getHexString()}`;
 
     const label = document.createElement('span');
-    label.textContent = `${candidate.id} (${candidate.type.class})`;
+    label.textContent = `${candidate.id} (${candidate.type.class}${candidate.type.feature ? ` · ${candidate.type.feature}` : ''})`;
 
     const confidenceEl = document.createElement('span');
     confidenceEl.className = 'confidence';

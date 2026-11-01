@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-import '../src/nodeShims.js'; // must run before any three/examples/jsm import below
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-// See src/gltfGeometry.js for why this is a direct submodule import rather
-// than the `Addons.js` barrel.
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { detectCandidates } from '../src/detect.js';
-import { extractMeshGeometries } from '../src/gltfGeometry.js';
+import { loadGltfGeometries } from '../src/loadGltfFile.js';
 import { validateSidecar } from '../src/schema.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,35 +48,11 @@ function loadConfig(configPath) {
 }
 
 // ---------------------------------------------------------------------------
-// Model loading (GLTFLoader.parse against a buffer - no DOM/fetch needed)
-// ---------------------------------------------------------------------------
-
-function loadModel(filePath) {
-  const loader = new GLTFLoader();
-  const buffer = fs.readFileSync(filePath);
-  const isBinary = path.extname(filePath).toLowerCase() === '.glb';
-
-  return new Promise((resolve, reject) => {
-    const data = isBinary
-      ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-      : buffer.toString('utf8');
-
-    loader.parse(
-      data,
-      path.dirname(filePath) + path.sep,
-      (gltf) => resolve(gltf.scene),
-      (error) => reject(error)
-    );
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Per-file processing
 // ---------------------------------------------------------------------------
 
 async function processFile(filePath, config, outDir) {
-  const scene = await loadModel(filePath);
-  const meshGeometries = extractMeshGeometries(scene);
+  const meshGeometries = await loadGltfGeometries(filePath);
 
   if (meshGeometries.length === 0) {
     return { filePath, error: 'no meshes found in file', candidates: [] };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BoxGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, Path } from 'three';
 import { toGeometryDescriptor } from './helpers/threeGeometry.js';
 import { detectCandidates } from '../src/detect.js';
 import { validateSidecar } from '../src/schema.js';
@@ -89,6 +89,61 @@ describe('detectCandidates - exposure', () => {
     for (const candidate of facingAway) {
       expect(candidate.exposure).toBe(1);
     }
+  });
+});
+
+describe('detectCandidates - circular rims in closed meshes', () => {
+  function plateWithHole(radius = 0.5) {
+    const shape = new Shape();
+    shape.moveTo(-2, -2); shape.lineTo(2, -2); shape.lineTo(2, 2); shape.lineTo(-2, 2); shape.lineTo(-2, -2);
+    const hole = new Path();
+    hole.absarc(0, 0, radius, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    return new ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false, curveSegments: 32 });
+  }
+
+  it('reports both rims of a through-hole that has no open boundary, as holes', () => {
+    const { candidates } = detectCandidates(toGeometryDescriptor(plateWithHole(0.5)));
+    const rims = candidates.filter((c) => c.id.startsWith('rim_'));
+
+    expect(rims).toHaveLength(2);
+    for (const rim of rims) {
+      expect(rim.type.class).toBe('circular');
+      expect(rim.type.feature).toBe('hole');
+      expect(rim.type.size).toBeCloseTo(0.5, 3);
+      // Two equal-sized rims tie at the middle of the size range (~0.925):
+      // a perfect circle, but no more significant than its twin.
+      expect(rim.confidence).toBeGreaterThan(0.9);
+      expect(rim.role).toBeNull();
+    }
+    expect(validateSidecar({ candidates }).valid).toBe(true);
+  });
+
+  it('gives each rim an outward normal along the hole axis', () => {
+    const { candidates } = detectCandidates(toGeometryDescriptor(plateWithHole()));
+    const rims = candidates.filter((c) => c.id.startsWith('rim_'));
+    const zs = rims.map((r) => Math.sign(r.normal[2])).sort();
+    expect(zs).toEqual([-1, 1]);
+  });
+
+  it('labels the rims of a capped cylinder as bosses', () => {
+    const { candidates } = detectCandidates(toGeometryDescriptor(new CylinderGeometry(1, 1, 2, 32)));
+    const rims = candidates.filter((c) => c.type.class === 'circular');
+    expect(rims).toHaveLength(2);
+    expect(rims.every((r) => r.type.feature === 'boss')).toBe(true);
+  });
+
+  it('labels circular gaps in an open surface as openings, not holes', () => {
+    const { candidates } = detectCandidates(toGeometryDescriptor(new CylinderGeometry(0.75, 0.75, 2, 24, 1, true)));
+    const circulars = candidates.filter((c) => c.type.class === 'circular');
+    expect(circulars).toHaveLength(2);
+    expect(circulars.every((c) => c.type.feature === 'opening' && c.id.startsWith('circular_'))).toBe(true);
+  });
+
+  it('honours rim config overrides', () => {
+    const geometry = toGeometryDescriptor(plateWithHole(0.5));
+    const { candidates } = detectCandidates(geometry, { rim: { minRadius: 1 } });
+    expect(candidates.filter((c) => c.id.startsWith('rim_'))).toHaveLength(0);
   });
 });
 
