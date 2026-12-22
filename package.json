@@ -32,7 +32,7 @@
     "ws": "^8.21.3"
   },
   "engines": {
-    "node": "^24.21.0"
+    "node": "^26.15.1"
   },
   "dependenciesMeta": {
     "@parcel/watcher": {
