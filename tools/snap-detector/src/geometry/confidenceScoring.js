@@ -94,17 +94,26 @@ function scoreCircular({ residualRatio, maxResidualRatio }) {
  * A fitted rim is almost always an excellent circle (a 36-gon fits its
  * circle exactly), so circularity alone can't separate a bore from a screw
  * head - on a dense part it would score hundreds of rims at ~1.0 and leave
- * the confidence slider unable to thin them out. Size relative to the other
- * rims on the same part carries the rest, the same reasoning as
- * scoreFlatFace. `sizePercentile` can come from computeAreaPercentiles()
- * applied to the rims' radii (it only ranks numbers).
+ * the confidence slider unable to thin them out. Size carries the rest, the
+ * same idea as scoreFlatFace, but measured as radius relative to the part's
+ * largest rim rather than as a rank.
  *
- * @param {{ residualRatio: number, maxResidualRatio: number, sizePercentile: number }} input
+ * Rank was the first attempt and it misled: ranking turns any size
+ * difference, however small, into a full step of score, so on Cube_001 a
+ * perfect rim only 20% smaller than its neighbours (r = 0.17 vs 0.20) sank to
+ * the floor of the range. A ratio keeps near-equal rims near-equal, while
+ * still pushing a rivet-sized rim far below a bore. Trade-off: one very large
+ * rim compresses everything else toward the floor, which is acceptable here
+ * because the largest rim on a part is usually its most significant.
+ *
+ * @param {{ residualRatio: number, maxResidualRatio: number, sizeRatio: number }} input
+ *   `sizeRatio` - this rim's radius divided by the largest rim radius on the
+ *   same part, so 0-1.
  * @returns {number} 0-1
  */
-function scoreRim({ residualRatio, maxResidualRatio, sizePercentile }) {
+function scoreRim({ residualRatio, maxResidualRatio, sizeRatio }) {
   const circularity = scoreCircular({ residualRatio, maxResidualRatio });
-  return clamp01(0.85 * circularity + 0.15 * clamp01(sizePercentile));
+  return clamp01(0.85 * circularity + 0.15 * clamp01(sizeRatio));
 }
 
 export { scoreFlatFace, scoreCircular, scoreRim, computeAreaPercentiles };

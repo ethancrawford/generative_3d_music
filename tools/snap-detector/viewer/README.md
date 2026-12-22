@@ -1,10 +1,17 @@
 # Viewer
 
-Read-only candidate viewer. Run from the package root with `pnpm viewer`
+Candidate viewer and (when a library folder is configured) reviewer. Run from the package root with `pnpm viewer`
 (not from inside this folder directly — the config resolves paths relative
 to itself either way, but `pnpm viewer` is the tested path).
 
-## Loading a real batch: drag and drop
+## Reviewing: the library folder
+
+Set `libraryDir` in `config/local.json` (or `SNAP_LIBRARY_DIR`) and the viewer
+opens with a part picker, selection, accept/reject/role and autosave. See
+"Reviewing candidates" in the top-level README for how it works. Without a
+library folder the viewer is read-only, as below.
+
+## Loading a real batch: drag and drop (read-only)
 
 Drag a folder (or a model + its `.detected.json` sidecar directly) onto the
 window. It recurses through whatever's dropped, pairs files by matching

@@ -16,9 +16,12 @@
  *                   // thing (reachability vs. flatness/significance), and
  *                   // a low value doesn't always mean "unusable" (parts can
  *                   // be designed to interpenetrate on assembly).
- *   role: null,
  *   source: { faceIndices: number[] } | { edgeLoop: number[] },
- *   reviewed: false,
+ *
+ * Deliberately absent: anything a person decides (accepted/rejected, role).
+ * That lives in <stem>.review.json (src/review.js), so this file stays pure
+ * machine output that can be regenerated at will. Older sidecars that still
+ * carry `role`/`reviewed` validate fine - those fields are simply ignored.
  * }
  */
 
@@ -71,18 +74,10 @@ function validateCandidate(candidate) {
     errors.push('exposure must be a number between 0 and 1');
   }
 
-  if (candidate.role !== null && typeof candidate.role !== 'string') {
-    errors.push('role must be null or a string');
-  }
-
   if (!candidate.source || typeof candidate.source !== 'object') {
     errors.push('source must be an object');
   } else if (!Array.isArray(candidate.source.faceIndices) && !Array.isArray(candidate.source.edgeLoop)) {
     errors.push('source must contain faceIndices[] or edgeLoop[]');
-  }
-
-  if (typeof candidate.reviewed !== 'boolean') {
-    errors.push('reviewed must be a boolean');
   }
 
   return { valid: errors.length === 0, errors };

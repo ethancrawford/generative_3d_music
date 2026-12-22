@@ -18,30 +18,63 @@
     }
     #sidebar h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #999; margin-bottom: 4px; }
     #sidebar .source { font-size: 12px; color: #666; margin-bottom: 16px; word-break: break-all; }
-    #candidate-list { list-style: none; }
-    #candidate-list li {
-      padding: 8px 10px;
-      margin-bottom: 6px;
+    #candidate-list, #rejected-list { list-style: none; }
+    .candidate-row {
+      padding: 7px 10px;
+      margin-bottom: 5px;
       border-radius: 4px;
       background: #222;
       font-size: 12px;
       font-family: monospace;
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
       gap: 8px;
-      cursor: default;
+      cursor: pointer;
+      border: 1px solid transparent;
       transition: background 0.1s ease;
     }
-    #candidate-list li:hover { background: #2d2d2d; }
-    #candidate-list .swatch {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 6px;
-      flex-shrink: 0;
-    }
-    #candidate-list .confidence { color: #888; }
+    .candidate-row:hover { background: #2d2d2d; }
+    .candidate-row.selected { border-color: #fff; background: #2a2a2a; }
+    .candidate-row.rejected { opacity: 0.45; }
+    .candidate-row .left { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .candidate-row .status-icon { width: 12px; text-align: center; flex-shrink: 0; color: #777; }
+    .candidate-row.accepted .status-icon { color: #00e5ff; }
+    .candidate-row.rejected .status-icon { color: #ff7a7a; }
+    .candidate-row .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .candidate-row .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .candidate-row .role { color: #8ab4ff; margin-left: 4px; }
+    .candidate-row .confidence { color: #888; flex-shrink: 0; }
+    .section-heading { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 0.05em; margin: 14px 0 6px; }
+    #orphans { margin-bottom: 12px; font-size: 12px; }
+    #orphans summary { cursor: pointer; color: #c9a14a; }
+    #orphans ul { list-style: none; margin-top: 6px; }
+    #orphans li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; margin-bottom: 4px; background: #221f18; border-radius: 4px; font-family: monospace; font-size: 11px; color: #bbb; }
+    #orphans button { font-size: 11px; }
+    #part-picker { margin-bottom: 10px; }
+    #part-picker select { width: 100%; padding: 4px; background: #222; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 12px; }
+    #save-indicator { font-size: 11px; margin-bottom: 12px; color: #777; display: flex; align-items: center; gap: 6px; }
+    #save-indicator .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+    #save-indicator[data-state="saved"] .dot { background: #5cffc0; }
+    #save-indicator[data-state="saving"] .dot, #save-indicator[data-state="dirty"] .dot { background: #e0b84a; }
+    #save-indicator[data-state="failed"] { color: #ff9a9a; }
+    #save-indicator[data-state="failed"] .dot { background: #ff5a5a; }
+    #detail { margin-bottom: 14px; padding: 10px; background: #1f1f1f; border: 1px solid #2c2c2c; border-radius: 4px; font-size: 12px; }
+    #detail .title { font-family: monospace; margin-bottom: 2px; }
+    #detail .meta { color: #888; font-size: 11px; margin-bottom: 8px; }
+    #detail .status-buttons { display: flex; gap: 4px; margin-bottom: 8px; }
+    #detail .status-buttons button { flex: 1; padding: 5px 4px; background: #2a2a2a; color: #ccc; border: 1px solid #3a3a3a; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    #detail .status-buttons button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #detail .status-buttons button[aria-pressed="true"][data-status="accepted"] { background: #0e4a55; border-color: #00e5ff; color: #fff; }
+    #detail .status-buttons button[aria-pressed="true"][data-status="rejected"] { background: #5a2a2a; border-color: #ff7a7a; color: #fff; }
+    #detail .status-buttons button[aria-pressed="true"][data-status="pending"] { background: #3a3a3a; border-color: #aaa; color: #fff; }
+    #detail kbd { font-family: monospace; opacity: 0.7; margin-left: 3px; }
+    #detail label { display: block; color: #999; font-size: 11px; margin-bottom: 3px; }
+    #detail input[type="text"] { width: 100%; padding: 5px; background: #111; color: #eee; border: 1px solid #3a3a3a; border-radius: 4px; font-size: 12px; }
+    #detail input[type="text"]:disabled { opacity: 0.4; }
+    #detail .hint { color: #666; font-size: 11px; margin-top: 6px; }
+    #detail-empty { color: #666; font-size: 12px; margin-bottom: 14px; }
+    #filter-controls #show-rejected-row { justify-content: flex-start; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #999; margin-top: 10px; }
     #filter-controls {
       margin-bottom: 14px;
       padding-bottom: 14px;
@@ -91,11 +124,13 @@
 <body>
   <div id="layout">
     <div id="viewport">
-      <div id="hud">drag to orbit &middot; scroll to zoom &middot; drop a folder to load a part &middot; hover a candidate to reveal its extent</div>
+      <div id="hud">drag to orbit &middot; scroll to zoom &middot; click a dot to select &middot; A accept &middot; R reject &middot; P pending &middot; J/K next/previous &middot; Esc deselect</div>
     </div>
     <div id="sidebar">
       <h1>Snap-Point Candidates</h1>
       <div class="source" id="source-label">loading…</div>
+      <div id="part-picker" style="display:none;"><select id="part-select" aria-label="Part"></select></div>
+      <div id="save-indicator" data-state="idle"><span class="dot"></span><span id="save-text"></span></div>
       <div id="filter-controls">
         <label for="confidence-filter">
           <span>Min confidence to show</span>
@@ -107,7 +142,13 @@
           <span id="exposure-value">0.00</span>
         </label>
         <input type="range" id="exposure-filter" min="0" max="1" step="0.01" value="0" />
+        <label for="dot-scale" style="margin-top: 10px;" title="Marker size relative to the part (the default already scales with the part's size)">
+          <span>Dot size</span>
+          <span id="dot-scale-value">1.00×</span>
+        </label>
+        <input type="range" id="dot-scale" min="0.25" max="3" step="0.05" value="1" />
         <div id="filter-count"></div>
+        <label id="show-rejected-row"><input type="checkbox" id="show-rejected" /> show rejected</label>
       </div>
       <div id="empty-state" style="display:none;">
         No candidates loaded. Drag a folder here (a <code>pnpm detect</code>
@@ -116,7 +157,29 @@
         pointing at files served from this dev server's root (see
         viewer/README.md).
       </div>
+      <section id="detail-empty">Click a dot (or a row) to select it. <kbd>J</kbd>/<kbd>K</kbd> step through the list.</section>
+      <section id="detail" style="display:none;">
+        <div class="title" id="detail-title"></div>
+        <div class="meta" id="detail-meta"></div>
+        <div class="status-buttons">
+          <button type="button" data-status="pending" aria-pressed="false">Pending<kbd>P</kbd></button>
+          <button type="button" data-status="accepted" aria-pressed="false">Accept<kbd>A</kbd></button>
+          <button type="button" data-status="rejected" aria-pressed="false">Reject<kbd>R</kbd></button>
+        </div>
+        <label for="role-input">Role</label>
+        <input type="text" id="role-input" list="role-options" autocomplete="off" spellcheck="false" placeholder="e.g. mount, port, detail" />
+        <datalist id="role-options"></datalist>
+        <div class="hint" id="detail-hint"></div>
+      </section>
+      <details id="orphans" style="display:none;">
+        <summary id="orphans-summary"></summary>
+        <ul id="orphans-list"></ul>
+      </details>
       <ul id="candidate-list"></ul>
+      <div id="rejected-section" style="display:none;">
+        <div class="section-heading">Rejected</div>
+        <ul id="rejected-list"></ul>
+      </div>
     </div>
   </div>
   <div id="drop-overlay"><span>Drop a part folder to load it</span></div>

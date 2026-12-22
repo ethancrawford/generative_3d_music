@@ -3,16 +3,20 @@
 Offline geometry analysis + read-only visual highlighting of auto-detected
 snap-point candidates on kitbash/imported models.
 
-This is Phase 1 of `docs/snap-point-detector-phase-1-plan.md` from the main
-repo — detection and viewing only. Interactive editing (selecting a
-candidate, adjusting it, promoting it into `object-library.json`) is Phase 2
-and hasn't been built yet.
+This began as Phase 1 of `docs/snap-point-detector-phase-1-plan.md` from the
+main repo — detection and viewing. Phase 2, interactive review and editing,
+is under way: the review data model and the server that saves it exist (see
+"Reviewing candidates" below); the viewer UI that uses them does not yet.
 
 ## What's here
 
 ```
 bin/snap-detect.js     CLI: run detection against a model or directory
 src/geometry/          pure, framework-free detection algorithms + tests
+src/review.js          review decisions (accepted/rejected/role) and how they re-attach
+                       to candidates after re-detection
+src/libraryApi.js      serves a library folder to the viewer and saves reviews (Node)
+src/libraryConfig.js   works out which folder is the library (config/local.json / env var)
 src/detect.js          wires the geometry algorithms into candidate output
 src/schema.js          candidate/sidecar schema + validator
 src/gltfGeometry.js    extracts geometry from a loaded GLTF scene, merging the
@@ -20,7 +24,8 @@ src/gltfGeometry.js    extracts geometry from a loaded GLTF scene, merging the
 src/loadGltfFile.js    Node loader shared by the CLI and the diagnostic scripts
 src/nodeShims.js       browser globals three.js's loaders expect under Node
 config/default.json    detection thresholds - edit this, not the code
-viewer/                standalone Vite app for reviewing candidates visually
+viewer/                standalone Vite app for reviewing candidates: picker, selection,
+                       accept/reject/role, autosave
 fixtures/               a small synthetic .gltf + its .detected.json, used
                         as the viewer's default sample and as a manual
                         smoke-test fixture
@@ -201,12 +206,15 @@ as the hole it mates with.
   feature is left for later.
 - **`normal` points out of the material**, the way the opening faces, rather
   than following the loop's arbitrary winding.
-- **Confidence includes size relative to the part's other rims**, like flat
-  faces. A fitted rim is nearly always a near-perfect circle, so without this
-  a dense part scores hundreds of tiny rims at ~1.0 and the confidence slider
-  can't thin them out (Cube_015 has 236, 74 of them under r = 0.03). Identical
-  rims tie, with a small tolerance so floating-point noise doesn't rank eight
-  matching bolt holes as eight different sizes.
+- **Confidence includes size relative to the part's largest rim**, like flat
+  faces include relative size. A fitted rim is nearly always a near-perfect
+  circle, so without this a dense part scores hundreds of tiny rims at ~1.0
+  and the confidence slider can't thin them out (Cube_015 has 236, 74 of them
+  under r = 0.03). It's a ratio (radius / largest radius), not a rank: ranking
+  was tried first and turned a 20% size difference between two perfect rims on
+  Cube_001 into a drop to the bottom of the scale. One very large rim on a part
+  compresses every other rim toward the floor - acceptable, since the largest
+  rim is usually the most significant, but worth knowing.
 - **Primitives are merged.** glTF stores a multi-material mesh as several
   primitives, which the loader hands back as separate meshes. Analysed apart,
   the seam between them looks like an open boundary (a fake hole), faces
@@ -248,6 +256,113 @@ pnpm topology path/to/part.glb       # open edges, separate pieces, and genus (=
 
 All three accept multiple file paths. They're what produced the concrete
 numbers in the findings below, rather than guesses from the viewer alone.
+
+## Reviewing candidates (Phase 2)
+
+Slice 1 of the review workflow is built: select a candidate, accept or reject
+it, give it a role, and have that saved beside the model automatically.
+Manual editing (moving, resizing, adding, deleting), export into
+`object-library.json` and live re-detection are the next slices.
+
+### Pointing the viewer at your library
+
+Create `config/local.json` (git-ignored; `config/local.example.json` shows the shape):
+
+```json
+{ "libraryDir": "../../assets/kitbash" }
+```
+
+Relative paths are resolved from this tool's folder, not from where you ran
+the command. The `SNAP_LIBRARY_DIR` environment variable overrides the file.
+With neither set the viewer behaves as it always did: the bundled sample,
+`?model=&candidates=` and drag-and-drop, with nothing saved. Run `pnpm detect`
+on the library folder first, then `pnpm viewer`.
+
+### Using it
+
+- **Part picker** (top of the sidebar) lists every model under the library
+  folder with `decided/total` - decided means accepted or rejected. Parts with
+  no `.detected.json` are listed greyed with a hint to run `pnpm detect`.
+- **Select** by clicking a dot (the nearest-to-camera dot within 14px of the
+  cursor wins; a drag that orbits is not a click) or a row in the list.
+  Keys: `A` accept, `R` reject, `P` back to pending, `J`/`K` next/previous in
+  the order shown, `Esc` deselect. Nothing advances on its own.
+- **Dot size** scales with the part's size automatically, with a slider to adjust it.
+- **Role** is free text with autocomplete from roles used anywhere in the
+  library. While the role field has focus, letters type; `Enter` or `Esc`
+  leaves it and the shortcuts work again.
+- **How it looks**: accepted candidates get a cyan outline and always show
+  their extent (cyan is outside the confidence scale, so it can't be mistaken
+  for "high confidence"); the selected one is outlined white; rejected ones
+  are hidden unless "show rejected" is ticked, then dimmed at the bottom of
+  the list. A rejected candidate stays listed while it is selected, and `J`/`K`
+  continue from where it was in the list.
+- **Saving** is automatic, half a second after the last change, to
+  `<stem>.review.json` beside the model. The indicator shows saving / saved /
+  failed. A failed save keeps the change in memory and retries on your next
+  change; switching part (or dropping files) is refused while a save is
+  failing, and closing the tab prompts.
+- **Orphaned decisions** - decisions that no longer match any candidate after
+  re-detection - appear in a collapsible section above the list, each with a
+  Discard button. They are written back unchanged until you discard them.
+- Dropping files still works for a quick look but is read-only: nothing is saved.
+
+### Files
+
+Detection output and human decisions are kept in separate files:
+
+| file | written by | regenerable? |
+|---|---|---|
+| `<stem>.detected.json` | `pnpm detect` | yes - overwritten on every run |
+| `<stem>.review.json` | the viewer, via the library server | no - it's your work |
+
+The detector's candidates deliberately carry no `role`, `reviewed` or
+`status` field; those exist only in the review file (older sidecars that
+still have them validate fine and the fields are ignored).
+
+A review file holds one decision per candidate you've said something about
+(`status`: `pending` / `accepted` / `rejected`, plus an optional `role`).
+Candidate ids are positional (`flat_017`, `rim_003`) and shift whenever
+thresholds change, so a decision can't be keyed by id. Each one stores a
+geometric signature of its candidate and is **re-matched by geometry**
+(`matchDecisions` in `src/review.js`): same class and feature, normals within
+10 degrees, sizes within a factor of 1.5, and centres within half the smaller
+size. The closest pairs are assigned first and nothing is used twice. A
+decision that finds no candidate is returned as *orphaned* - to be shown, never
+dropped silently.
+
+Tested against real parts (`node scripts/match-check.mjs part.glb`): make a
+decision on every candidate, retune the detector, check each decision follows
+its own feature. Across Mechanical_part1, Cube_001 and ScifiPlate14 and
+three retunings that leave a feature's geometry alone, there were no wrong
+matches and every orphan was a candidate the retune had really removed. When
+face clustering itself changes (angle tolerance 8 to 5), 95-100% of decisions
+still followed.
+
+### The server
+
+`src/libraryApi.js` is mounted on the viewer's dev server under `/api` (see
+`viewer/libraryPlugin.js`). Given the library folder, it lists the models in
+it (each with its sidecar and review if present), serves model and JSON files,
+and saves review files. It reads and writes disk on behalf of a browser, so
+it's narrow on purpose - nothing outside the folder is reachable (`..`,
+absolute paths and symlinks are all refused), only `.glb`/`.gltf`/`.json` are
+served, the only thing it will write is a `<stem>.review.json` beside an
+existing model, saves go through a temp file and rename, and request bodies
+are capped at 1 MB. It exists only on the dev server; a static `vite build`
+has no saving.
+
+The picker reads every part's sidecar and review file up front (for the
+progress counts and role autocomplete). That's instant for a kit of dozens of
+parts; a library of hundreds would want that moved server-side.
+
+### Testing
+
+`pnpm test` covers the logic (review matching, state, autosave, picking,
+ordering, the server). `pnpm browser-check` drives the real viewer in
+Chromium against a throwaway library: clicking, every key, the role field,
+autosave, reload, a failing save, orphans, read-only mode. It needs Playwright
+installed separately and isn't part of `pnpm test`.
 
 ## Findings from real kitbash data (first dogfooding pass)
 
@@ -378,9 +493,10 @@ role/reject territory, not a gap in the exposure heuristic.
 
 ## Known limitations (Phase 1, by design)
 
-- **No editing.** Candidates are read-only in the viewer. Phase 2 adds
-  selection, `TransformControls`-based adjustment, and a promote/reject
-  workflow with a save path back into `object-library.json`.
+- **No editing in the viewer yet.** Candidates are read-only there. The
+  data model and server for reviewing them are built (below); selection,
+  accept/reject, `TransformControls` adjustment and export into
+  `object-library.json` are the remaining Phase 2 slices.
 - **DRACO-compressed or texture-heavy glTFs**: the CLI loads geometry only
   (via `GLTFLoader.parse()` against a raw buffer, no DOM); DRACO decoding
   isn't wired up, so a DRACO-compressed source will fail to load. Most

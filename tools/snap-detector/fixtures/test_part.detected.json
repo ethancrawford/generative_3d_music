@@ -1,6 +1,6 @@
 {
   "source": "test_part.gltf",
-  "generatedAt": "2026-10-30T23:12:02.962Z",
+  "generatedAt": "2026-11-05T01:30:39.828Z",
   "config": {
     "weldEpsilon": 0.00001,
     "flatFace": {
@@ -47,14 +47,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           0,
           1
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "hull_panel__flat_001",
@@ -77,14 +75,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           2,
           3
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "hull_panel__flat_002",
@@ -107,14 +103,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           4,
           5
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "hull_panel__flat_003",
@@ -137,14 +131,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           6,
           7
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "hull_panel__flat_004",
@@ -167,14 +159,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           8,
           9
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "hull_panel__flat_005",
@@ -197,14 +187,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           10,
           11
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_000",
@@ -227,14 +215,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           0,
           1
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_001",
@@ -257,14 +243,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           2,
           3
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_002",
@@ -287,14 +271,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           4,
           5
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_003",
@@ -317,14 +299,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           6,
           7
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_004",
@@ -347,14 +327,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           8,
           9
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_005",
@@ -377,14 +355,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           10,
           11
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_006",
@@ -407,14 +383,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           12,
           13
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_007",
@@ -437,14 +411,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           14,
           15
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_008",
@@ -467,14 +439,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           16,
           17
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_009",
@@ -497,14 +467,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           18,
           19
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_010",
@@ -527,14 +495,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           20,
           21
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_011",
@@ -557,14 +523,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           22,
           23
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_012",
@@ -587,14 +551,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           24,
           25
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_013",
@@ -617,14 +579,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           26,
           27
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_014",
@@ -647,14 +607,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           28,
           29
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_015",
@@ -677,14 +635,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           30,
           31
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_016",
@@ -707,14 +663,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           32,
           33
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_017",
@@ -737,14 +691,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           34,
           35
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_018",
@@ -767,14 +719,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           36,
           37
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_019",
@@ -797,14 +747,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           38,
           39
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_020",
@@ -827,14 +775,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           40,
           41
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_021",
@@ -857,14 +803,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           42,
           43
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_022",
@@ -887,14 +831,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           44,
           45
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__flat_023",
@@ -917,14 +859,12 @@
       ],
       "confidence": 0.9249999999999999,
       "exposure": 1,
-      "role": null,
       "source": {
         "faceIndices": [
           46,
           47
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__circular_000",
@@ -945,7 +885,6 @@
       ],
       "confidence": 0.9999986156529566,
       "exposure": 1,
-      "role": null,
       "source": {
         "edgeLoop": [
           0,
@@ -973,8 +912,7 @@
           22,
           23
         ]
-      },
-      "reviewed": false
+      }
     },
     {
       "id": "conduit__circular_001",
@@ -995,7 +933,6 @@
       ],
       "confidence": 0.9999986156529566,
       "exposure": 1,
-      "role": null,
       "source": {
         "edgeLoop": [
           24,
@@ -1023,8 +960,7 @@
           46,
           47
         ]
-      },
-      "reviewed": false
+      }
     }
   ]
 }

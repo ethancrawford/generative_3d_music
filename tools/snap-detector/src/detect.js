@@ -83,9 +83,7 @@ function detectCandidates(geometry, config = {}) {
       normal: cluster.normal,
       confidence,
       exposure,
-      role: null,
       source: { faceIndices: cluster.faceIndices },
-      reviewed: false,
     });
   });
 
@@ -130,9 +128,7 @@ function detectCandidates(geometry, config = {}) {
       normal: fit.normal,
       confidence,
       exposure,
-      role: null,
       source: { edgeLoop: loop.vertexIds },
-      reviewed: false,
     });
   }
 
@@ -143,13 +139,13 @@ function detectCandidates(geometry, config = {}) {
   // per step of a counterbore), which is what a mating part actually seats
   // against. Grouping a hole's rims into one feature is left to later work.
   const rims = findRimLoops(adjacency, rimCfg);
-  const radiusPercentiles = computeAreaPercentiles(rims.map((rim) => rim.radius));
+  const largestRadius = rims.reduce((max, rim) => Math.max(max, rim.radius), 0);
 
   rims.forEach((rim, i) => {
     const confidence = scoreRim({
       residualRatio: rim.residualRatio,
       maxResidualRatio: rimCfg.maxResidualRatio,
-      sizePercentile: radiusPercentiles[i],
+      sizeRatio: rim.radius / largestRadius,
     });
     const exposure = computeExposure(
       { position: rim.center, normal: rim.axis },
@@ -165,9 +161,7 @@ function detectCandidates(geometry, config = {}) {
       normal: rim.axis,
       confidence,
       exposure,
-      role: null,
       source: { edgeLoop: rim.vertexIds },
-      reviewed: false,
     });
   });
 

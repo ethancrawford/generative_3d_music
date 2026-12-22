@@ -107,18 +107,27 @@ describe('scoreRim', () => {
   const perfect = { residualRatio: 0, maxResidualRatio: 0.05 };
 
   it('scores the largest perfect rim on a part at 1', () => {
-    expect(scoreRim({ ...perfect, sizePercentile: 1 })).toBeCloseTo(1, 5);
+    expect(scoreRim({ ...perfect, sizeRatio: 1 })).toBeCloseTo(1, 5);
   });
 
-  it('scores the smallest perfect rim lower, so a part full of tiny rims can be thinned out', () => {
-    expect(scoreRim({ ...perfect, sizePercentile: 0 })).toBeCloseTo(0.85, 5);
+  it('scores a vanishingly small perfect rim at the 0.85 floor', () => {
+    expect(scoreRim({ ...perfect, sizeRatio: 0 })).toBeCloseTo(0.85, 5);
   });
 
-  it('ranks a big rim above a small one when both are equally circular', () => {
-    expect(scoreRim({ ...perfect, sizePercentile: 0.9 })).toBeGreaterThan(scoreRim({ ...perfect, sizePercentile: 0.1 }));
+  it('keeps near-equal rims near-equal (the Cube_001 case: r 0.17 vs 0.20)', () => {
+    const smaller = scoreRim({ ...perfect, sizeRatio: 0.17 / 0.2 });
+    const larger = scoreRim({ ...perfect, sizeRatio: 1 });
+    expect(larger - smaller).toBeLessThan(0.03);
+    expect(smaller).toBeGreaterThan(0.95);
+  });
+
+  it('still pushes a rivet-sized rim well below a bore', () => {
+    const rivet = scoreRim({ ...perfect, sizeRatio: 0.008 / 0.49 });
+    const bore = scoreRim({ ...perfect, sizeRatio: 1 });
+    expect(bore - rivet).toBeGreaterThan(0.14);
   });
 
   it('still penalises a poor circle regardless of size', () => {
-    expect(scoreRim({ residualRatio: 0.05, maxResidualRatio: 0.05, sizePercentile: 1 })).toBeLessThan(0.2);
+    expect(scoreRim({ residualRatio: 0.05, maxResidualRatio: 0.05, sizeRatio: 1 })).toBeLessThan(0.2);
   });
 });

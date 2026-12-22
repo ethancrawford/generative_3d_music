@@ -9,9 +9,7 @@ function validFaceCandidate(overrides = {}) {
     normal: [0, 1, 0],
     confidence: 0.9,
     exposure: 1,
-    role: null,
     source: { faceIndices: [1, 2] },
-    reviewed: false,
     ...overrides,
   };
 }
@@ -61,14 +59,10 @@ describe('validateCandidate', () => {
     expect(validateCandidate(validFaceCandidate({ exposure: 1 })).valid).toBe(true);
   });
 
-  it('rejects a non-null, non-string role', () => {
-    const result = validateCandidate(validFaceCandidate({ role: 42 }));
-    expect(result.valid).toBe(false);
-  });
-
-  it('accepts a populated string role (post-promotion state)', () => {
-    const result = validateCandidate(validFaceCandidate({ role: 'structural-mount' }));
-    expect(result.valid).toBe(true);
+  it('ignores role and reviewed, so sidecars written before they were removed still validate', () => {
+    const legacy = validFaceCandidate({ role: null, reviewed: false });
+    expect(validateCandidate(legacy).valid).toBe(true);
+    expect(validateCandidate(validFaceCandidate({ role: 42, reviewed: 'yes' })).valid).toBe(true);
   });
 
   it('accepts each circular feature label', () => {

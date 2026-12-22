@@ -15,7 +15,9 @@
     "inspect": "node scripts/inspect-model.mjs",
     "diagnose": "node scripts/diagnose.mjs",
     "sensitivity": "node scripts/sensitivity.mjs",
-    "topology": "node scripts/topology.mjs"
+    "topology": "node scripts/topology.mjs",
+    "match-check": "node scripts/match-check.mjs",
+    "browser-check": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "three": "^0.185.1"

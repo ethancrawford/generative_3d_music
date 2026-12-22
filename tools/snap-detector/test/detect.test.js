@@ -13,8 +13,6 @@ describe('detectCandidates - box', () => {
     expect(flatCandidates).toHaveLength(6);
 
     for (const candidate of flatCandidates) {
-      expect(candidate.role).toBeNull();
-      expect(candidate.reviewed).toBe(false);
       expect(candidate.type.size.w).toBeCloseTo(2, 4);
       expect(candidate.type.size.h).toBeCloseTo(2, 4);
       expect(candidate.confidence).toBeGreaterThan(0.9);
@@ -45,6 +43,18 @@ describe('detectCandidates - open-ended cylinder', () => {
     for (const candidate of circularCandidates) {
       expect(candidate.type.size).toBeCloseTo(radius, 2);
       expect(candidate.confidence).toBeGreaterThan(0.9);
+    }
+  });
+});
+
+describe('detectCandidates - output carries no human decisions', () => {
+  it('leaves status, role and reviewed to the review file', () => {
+    const geometry = toGeometryDescriptor(new BoxGeometry(2, 2, 2));
+    const { candidates } = detectCandidates(geometry);
+    for (const candidate of candidates) {
+      for (const field of ['role', 'reviewed', 'status']) {
+        expect(candidate).not.toHaveProperty(field);
+      }
     }
   });
 });
@@ -111,10 +121,8 @@ describe('detectCandidates - circular rims in closed meshes', () => {
       expect(rim.type.class).toBe('circular');
       expect(rim.type.feature).toBe('hole');
       expect(rim.type.size).toBeCloseTo(0.5, 3);
-      // Two equal-sized rims tie at the middle of the size range (~0.925):
-      // a perfect circle, but no more significant than its twin.
-      expect(rim.confidence).toBeGreaterThan(0.9);
-      expect(rim.role).toBeNull();
+      // Both rims are the largest on the part and perfect circles.
+      expect(rim.confidence).toBeGreaterThan(0.95);
     }
     expect(validateSidecar({ candidates }).valid).toBe(true);
   });
@@ -138,6 +146,25 @@ describe('detectCandidates - circular rims in closed meshes', () => {
     const circulars = candidates.filter((c) => c.type.class === 'circular');
     expect(circulars).toHaveLength(2);
     expect(circulars.every((c) => c.type.feature === 'opening' && c.id.startsWith('circular_'))).toBe(true);
+  });
+
+  it('keeps two perfect holes of slightly different size close in confidence', () => {
+    // A 20% size difference between perfect circles must not read as a big
+    // quality difference - this is what ranking by percentile got wrong.
+    const shape = new Shape();
+    shape.moveTo(-3, -2); shape.lineTo(3, -2); shape.lineTo(3, 2); shape.lineTo(-3, 2); shape.lineTo(-3, -2);
+    for (const [x, r] of [[-1.5, 0.5], [1.5, 0.4]]) {
+      const hole = new Path();
+      hole.absarc(x, 0, r, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+    const geometry = new ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false, curveSegments: 32 });
+    const { candidates } = detectCandidates(toGeometryDescriptor(geometry));
+    const rims = candidates.filter((c) => c.id.startsWith('rim_'));
+
+    expect(rims).toHaveLength(4);
+    const confidences = rims.map((r) => r.confidence);
+    expect(Math.max(...confidences) - Math.min(...confidences)).toBeLessThan(0.05);
   });
 
   it('honours rim config overrides', () => {
