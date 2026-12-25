@@ -13,7 +13,10 @@
 // server against it on a free port, and exercises: click-to-select,
 // A/R/P/J/K/Esc, typing in the role field, autosave to <stem>.review.json,
 // persistence across reload, a failing save and its retry, orphaned
-// decisions, undetected parts, and read-only mode.
+// decisions, undetected parts, read-only mode, and editing: adding a
+// candidate on the surface, moving/resizing, class switch, delete, reset to
+// detected, and undo/redo. (The gizmo handles themselves are not dragged;
+// a hook commits a transform exactly as releasing a handle does.)
 
 import fs from 'node:fs';
 import net from 'node:net';
@@ -167,13 +170,119 @@ try {
   await page.waitForFunction(() => document.getElementById('save-text').textContent === 'saved');
   check('discarding an orphan removes it from the file', readReview('alpha').decisions.length === 0);
 
+
+  // --- editing: adding, moving, resizing, undo ----------------------------
+  await open('part=alpha.gltf');
+  const count = () => page.evaluate(() => window.__snapViewer.candidates.length);
+  const candidateById = (id) => page.evaluate((x) => window.__snapViewer.candidates.find((c) => c.id === x) ?? null, id);
+  const waitSaved = () => page.waitForFunction(() => document.getElementById('save-text').textContent === 'saved');
+  const before = await count();
+
+  await page.keyboard.press('n');
+  check('N turns add mode on and shows a banner',
+    (await page.evaluate(() => window.__snapViewer.addMode)) && (await page.isVisible('#mode-banner')));
+  await page.keyboard.press('Escape');
+  check('Esc cancels add mode', !(await page.evaluate(() => window.__snapViewer.addMode)) && !(await page.isVisible('#mode-banner')));
+
+  await page.keyboard.press('n');
+  const canvas = await page.$eval('#viewport canvas', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+  let placed = false;
+  for (const fy of [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65]) {
+    for (const fx of [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65]) {
+      if (placed) break;
+      await page.mouse.click(canvas.x + canvas.w * fx, canvas.y + canvas.h * fy);
+      placed = !(await page.evaluate(() => window.__snapViewer.addMode));
+    }
+  }
+  check('a click on the model places a candidate and ends add mode', placed && (await count()) === before + 1);
+  check('the new candidate is selected, accepted, and has the move gizmo ready',
+    (await selected()) === 'manual_001' && (await statuses()).manual_001 === 'accepted' &&
+    (await page.evaluate(() => window.__snapViewer.editMode)) === 'translate');
+  const placedAt = await candidateById('manual_001');
+  check('it is a face with a unit normal and a part-relative size',
+    placedAt.type.class === 'face' && Math.abs(Math.hypot(...placedAt.normal) - 1) < 1e-9 && placedAt.type.size.w > 0);
+  await waitSaved();
+  check('it is saved in the review file\'s manual list', readReview('alpha').manual.length === 1 && readReview('alpha').manual[0].id === 'manual_001');
+
+  // stand-in for dragging the move and size handles
+  await page.evaluate(({ id, p }) => window.__snapViewer.applyTransform(id, { position: [p[0] + 0.05, p[1], p[2]] }), { id: 'manual_001', p: placedAt.position });
+  const moved = await candidateById('manual_001');
+  check('moving changes the position', Math.abs(moved.position[0] - placedAt.position[0] - 0.05) < 1e-9);
+  await page.evaluate(() => window.__snapViewer.applyTransform('manual_001', { scale: [2, 0.5, 1] }));
+  const resized = await candidateById('manual_001');
+  check('resizing scales width and height independently',
+    Math.abs(resized.type.size.w - 2 * placedAt.type.size.w) < 1e-9 && Math.abs(resized.type.size.h - 0.5 * placedAt.type.size.h) < 1e-9);
+  await waitSaved();
+  check('edits to a manual candidate are saved', Math.abs(readReview('alpha').manual[0].size.w - resized.type.size.w) < 1e-9);
+
+  await page.keyboard.press('Control+z');
+  check('Ctrl+Z undoes the resize', Math.abs((await candidateById('manual_001')).type.size.w - placedAt.type.size.w) < 1e-9);
+  await page.keyboard.press('Control+Shift+Z');
+  check('Ctrl+Shift+Z redoes it', Math.abs((await candidateById('manual_001')).type.size.w - resized.type.size.w) < 1e-9);
+
+  await page.click('#manual-row [data-class="circular"]');
+  check('the class switch turns a manual face into a circle', (await candidateById('manual_001')).type.class === 'circular');
+  await page.keyboard.press('Control+z');
+  check('and undo turns it back', (await candidateById('manual_001')).type.class === 'face');
+
+  await page.click('#delete-manual');
+  check('Delete removes a manual candidate and clears the selection', (await count()) === before && (await selected()) === null);
+  await page.keyboard.press('Control+z');
+  check('undo brings it back', (await count()) === before + 1 && (await candidateById('manual_001')) !== null);
+  await waitSaved();
+
+  // editing a detected candidate
+  await page.click('#candidate-list .candidate-row:not([data-candidate-id^="manual_"])');
+  const detectedId = await selected();
+  const original = await candidateById(detectedId);
+  await page.keyboard.press('m');
+  check('M toggles the move gizmo on the selection', (await page.evaluate(() => window.__snapViewer.editMode)) === 'translate');
+  await page.keyboard.press('t');
+  await page.keyboard.press('s');
+  check('T then S switch the mode', (await page.evaluate(() => window.__snapViewer.editMode)) === 'scale');
+  await page.keyboard.press('s');
+  check('pressing the same key again turns it off', (await page.evaluate(() => window.__snapViewer.editMode)) === null);
+
+  await page.evaluate(({ id, p }) => window.__snapViewer.applyTransform(id, { position: [p[0], p[1] + 0.1, p[2]] }), { id: detectedId, p: original.position });
+  check('a moved detected candidate is marked edited', await page.isVisible(`.candidate-row[data-candidate-id="${detectedId}"]`) &&
+    (await page.textContent(`.candidate-row[data-candidate-id="${detectedId}"] .label`)).includes('✎'));
+  check('"Reset to detected" appears', await page.isVisible('#reset-override'));
+  await waitSaved();
+  const withOverride = readReview('alpha').decisions.find((d) => d.override);
+  check('the file keeps the detected signature and stores the override separately',
+    withOverride && Math.abs(withOverride.signature.position[1] - original.position[1]) < 1e-9 &&
+    Math.abs(withOverride.override.position[1] - original.position[1] - 0.1) < 1e-9);
+
+  await page.click('#reset-override');
+  check('Reset returns it to the detected geometry', Math.abs((await candidateById(detectedId)).position[1] - original.position[1]) < 1e-9 && !(await page.isVisible('#reset-override')));
+  await page.keyboard.press('Control+z');
+  check('and is itself undoable', Math.abs((await candidateById(detectedId)).position[1] - original.position[1] - 0.1) < 1e-9);
+  await waitSaved();
+
+  await page.reload();
+  await page.waitForSelector('.candidate-row');
+  check('manual candidates and edits survive a reload',
+    (await count()) === before + 1 && Math.abs((await candidateById(detectedId)).position[1] - original.position[1] - 0.1) < 1e-9);
+  check('the picker counts the manual candidate', /\/33/.test(await page.$eval('#part-select option:checked', (o) => o.textContent)));
+
+  // typing must not trigger the edit keys
+  await page.click('#candidate-list .candidate-row:not([data-candidate-id^="manual_"])');
+  await page.click('#role-input');
+  await page.keyboard.type('mstn');
+  check('typing m, s, t, n in the role field does not switch modes',
+    (await page.evaluate(() => window.__snapViewer.editMode)) === null && !(await page.evaluate(() => window.__snapViewer.addMode)));
+  await page.keyboard.press('Escape');
+
   // --- read-only mode ------------------------------------------------------
   await open('model=/sample.gltf&candidates=/sample.detected.json');
   await page.click('.candidate-row');
   await page.keyboard.press('a');
+  await page.keyboard.press('n');
+  await page.keyboard.press('m');
   check('read-only: nothing can be changed',
     (await page.$$eval('#detail .status-buttons button', (b) => b.every((x) => x.disabled))) &&
     Object.values(await statuses()).every((s) => s === 'pending') &&
+    (await page.$eval('#add-button', (b) => b.disabled)) &&
     (await text('#save-text')).includes('read-only'));
 
   check('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));

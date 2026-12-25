@@ -1,6 +1,8 @@
 import {
   Group,
   Box3,
+  Raycaster,
+  Vector2,
   Vector3,
   Quaternion,
   Color,
@@ -13,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 
 // Genuinely shared with the main app - see docs/snap-point-detector-phase-1-plan.md,
 // Section 1. This relative import is why the tool lives inside the monorepo
@@ -31,6 +34,7 @@ import { createReviewState, summariseProgress } from './reviewState.js';
 import { createAutosave } from './autosave.js';
 import { pickNearest } from './pickNearest.js';
 import { buildListOrder, step } from './listOrder.js';
+import { frameQuaternion, geometryFromTransform, placementFromHit, defaultManualSize } from './markerFrame.js';
 import * as library from './libraryClient.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -67,6 +71,16 @@ const roleInput = document.getElementById('role-input');
 const roleOptions = document.getElementById('role-options');
 const dotScale = document.getElementById('dot-scale');
 const dotScaleValue = document.getElementById('dot-scale-value');
+const addButton = document.getElementById('add-button');
+const undoButton = document.getElementById('undo-button');
+const redoButton = document.getElementById('redo-button');
+const editButtons = [...document.querySelectorAll('#edit-row button')];
+const manualRow = document.getElementById('manual-row');
+const classButtons = [...document.querySelectorAll('#manual-row [data-class]')];
+const deleteManualButton = document.getElementById('delete-manual');
+const resetRow = document.getElementById('reset-row');
+const resetOverrideButton = document.getElementById('reset-override');
+const modeBanner = document.getElementById('mode-banner');
 
 // ---------------------------------------------------------------------------
 // Scene setup
@@ -81,6 +95,11 @@ const controls = createOrbitControls(camera, renderer.domElement);
 
 const markerGroup = new Group();
 scene.add(markerGroup);
+
+// Transform gizmo for editing the selected candidate. Hidden until an edit
+// mode is chosen; orbiting is switched off while a handle is being dragged.
+const transform = new TransformControls(camera, renderer.domElement);
+scene.add(transform.getHelper());
 
 // Tracks whatever model is currently loaded so a second drop (or a future
 // pair-switching UI) can remove it before adding the next one, rather than
@@ -134,15 +153,6 @@ const EXTENT_ALWAYS_VISIBLE_CONFIDENCE = 0.7;
 const ACCEPTED_OUTLINE_COLOUR = 0x00e5ff;
 const SELECTED_OUTLINE_COLOUR = 0xffffff;
 
-/**
- * A quaternion that rotates the local +Z axis to point along `normal`.
- * Used to orient flat markers/rings to the candidate's detected normal.
- */
-function orientationFromNormal(normal) {
-  const target = new Vector3(normal[0], normal[1], normal[2]).normalize();
-  return new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), target);
-}
-
 // WebGL's native lines are always 1px, too thin to read against the filled
 // rings, so outlines use three's screen-space line addon (LineMaterial needs
 // the viewport size to turn a pixel width into geometry).
@@ -164,15 +174,12 @@ function rectangleSegments(w, h) {
   return [-x, -y, 0, x, -y, 0, x, -y, 0, x, y, 0, x, y, 0, -x, y, 0, -x, y, 0, -x, -y, 0];
 }
 
-function thickLine(segments, colour, widthPx, { position, normal }) {
+function thickLine(segments, colour, widthPx) {
   const geometry = new LineSegmentsGeometry();
   geometry.setPositions(segments);
   const material = new LineMaterial({ color: colour, linewidth: widthPx, depthTest: false });
   material.resolution.set(viewport.clientWidth, viewport.clientHeight);
-  const line = new LineSegments2(geometry, material);
-  line.position.set(...position);
-  line.quaternion.copy(orientationFromNormal(normal));
-  return line;
+  return new LineSegments2(geometry, material);
 }
 
 function updateLineResolutions() {
@@ -187,7 +194,7 @@ function buildOutline(candidate, colour) {
   const segments = candidate.type.class === 'circular'
     ? circleSegments(candidate.type.size)
     : rectangleSegments(Math.max(candidate.type.size.w, 0.01), Math.max(candidate.type.size.h, 0.01));
-  return thickLine(segments, colour, 3, candidate);
+  return thickLine(segments, colour, 3);
 }
 
 function buildExtent(candidate, colour) {
@@ -199,8 +206,6 @@ function buildExtent(candidate, colour) {
       new TorusGeometry(candidate.type.size, candidate.type.size * 0.04, 8, 32),
       new MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.6, depthTest: false })
     );
-    ring.position.set(...candidate.position);
-    ring.quaternion.copy(orientationFromNormal(candidate.normal));
     return ring;
   }
   // A thin, near-transparent panel at the cluster's detected size/orientation.
@@ -209,8 +214,6 @@ function buildExtent(candidate, colour) {
     new BoxGeometry(Math.max(w, 0.01), Math.max(h, 0.01), 0.01),
     new MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.25, depthTest: false })
   );
-  panel.position.set(...candidate.position);
-  panel.quaternion.copy(orientationFromNormal(candidate.normal));
   return panel;
 }
 
@@ -233,12 +236,17 @@ function dotRadius(candidate) {
 }
 
 function buildMarker(candidate, { status, selected }) {
+  // The group sits at the candidate and is rotated into its frame (+Z =
+  // normal, X/Y = the face basis), so everything inside is drawn in local
+  // coordinates and a transform gizmo can drive the group directly.
   const group = new Group();
+  group.position.set(...candidate.position);
+  group.quaternion.copy(frameQuaternion(candidate.normal));
   const colour = candidateColour(candidate);
   const rejected = status === 'rejected';
 
   const dot = createSnapPointMarker({
-    position: candidate.position,
+    position: [0, 0, 0],
     colour,
     radius: dotRadius(candidate) * (selected ? 1.6 : 1),
     opacity: rejected ? 0.25 : status === 'accepted' || selected ? 1 : 0.7,
@@ -258,7 +266,7 @@ function buildMarker(candidate, { status, selected }) {
     group.add(buildOutline(candidate, outlineColour));
     // A ring around the dot itself, so the state reads even where the extent
     // is off-screen or tiny.
-    group.add(thickLine(circleSegments(dot.geometry.parameters.radius * 1.9, 24), outlineColour, 2, candidate));
+    group.add(thickLine(circleSegments(dot.geometry.parameters.radius * 1.9, 24), outlineColour, 2));
   }
 
   group.userData = { candidateId: candidate.id, extentMesh: extent, alwaysShowExtent };
@@ -277,13 +285,15 @@ function disposeGroupContents(group) {
 // Application state
 // ---------------------------------------------------------------------------
 //
-// `session` is the currently open part: { candidates, state, part } where
+// `session` is the currently open part: { state, part } where
 // `state` is the review state and `part` is the library entry. `part` is null
 // for anything that can't be saved (dropped files, the bundled sample), in
 // which case review controls are disabled - selection still works.
 
 let session = null;
 let selectedId = null;
+let editMode = null;          // null | 'translate' | 'rotate' | 'scale' - which gizmo is on the selection
+let addMode = false;          // next click on the model places a new candidate
 let autosave = null;
 let libraryMode = false;      // true once /api/status says a library is configured
 let libraryParts = [];        // from /api/parts
@@ -319,7 +329,7 @@ function describeCandidate(candidate, { short = false } = {}) {
   if (short) {
     // The kind is implied by the id prefix for flats; circular ones say what they are.
     const kind = candidate.type.class === 'circular' ? (candidate.type.feature ?? 'circular') : 'face';
-    return `${shortId(candidate.id)} · ${kind}`;
+    return `${shortId(candidate.id)} · ${kind}${candidate.edited ? ' ✎' : ''}`;
   }
   return `${candidate.id} · ${candidate.type.class}${candidate.type.feature ? ` · ${candidate.type.feature}` : ''}`;
 }
@@ -381,12 +391,16 @@ function buildRow(candidate, marker) {
 }
 
 function render() {
+  transform.detach(); // before the marker it's attached to is disposed
   disposeGroupContents(markerGroup);
   markersById.clear();
   candidateList.innerHTML = '';
   rejectedList.innerHTML = '';
 
-  const candidates = session?.candidates ?? [];
+  // An undo (or delete) can remove what was selected.
+  if (selectedId !== null && !session?.state.getCandidate(selectedId)) selectedId = null;
+
+  const candidates = session?.state.candidates() ?? [];
   const filters = currentFilters();
   const order = buildListOrder(candidates, {
     statusOf,
@@ -417,6 +431,7 @@ function render() {
   renderOrphans();
   renderDetail();
   renderPicker();
+  renderEditing();
 }
 
 let currentOrder = null;
@@ -432,7 +447,7 @@ function renderOrphans() {
     const text = document.createElement('span');
     text.textContent =
       `${cls}${feature ? ` · ${feature}` : ''} · ${decision.status}` +
-      `${decision.role ? ` · ${decision.role}` : ''} · near ${position.map((v) => v.toFixed(2)).join(', ')}`;
+      `${decision.role ? ` · ${decision.role}` : ''}${decision.override ? ' · edited' : ''} · near ${position.map((v) => v.toFixed(2)).join(', ')}`;
     const discard = document.createElement('button');
     discard.type = 'button';
     discard.textContent = 'Discard';
@@ -445,7 +460,7 @@ function renderOrphans() {
 }
 
 function renderDetail() {
-  const candidate = session?.byId.get(selectedId);
+  const candidate = session?.state.getCandidate(selectedId);
   detailEmpty.style.display = candidate ? 'none' : 'block';
   detailPanel.style.display = candidate ? 'block' : 'none';
   if (!candidate) return;
@@ -454,8 +469,9 @@ function renderDetail() {
   const size = candidate.type.class === 'circular'
     ? `r ${candidate.type.size.toFixed(3)}`
     : `${candidate.type.size.w.toFixed(2)} × ${candidate.type.size.h.toFixed(2)}`;
-  detailMeta.textContent =
-    `confidence ${candidate.confidence.toFixed(2)} · exposure ${candidate.exposure.toFixed(2)} · ${size}`;
+  detailMeta.textContent = candidate.manual
+    ? `added by hand · ${size}`
+    : `confidence ${candidate.confidence.toFixed(2)} · exposure ${candidate.exposure.toFixed(2)} · ${size}${candidate.edited ? ' · edited' : ''}`;
 
   const status = statusOf(candidate.id);
   const editable = canReview();
@@ -471,6 +487,20 @@ function renderDetail() {
   const editingThisOne = document.activeElement === roleInput && roleInput.dataset.candidateId === candidate.id;
   if (!editingThisOne) roleInput.value = role;
   roleInput.dataset.candidateId = candidate.id;
+
+  const manual = session.state.isManual(candidate.id);
+  manualRow.style.display = manual ? 'flex' : 'none';
+  for (const button of classButtons) {
+    button.setAttribute('aria-pressed', String(candidate.type.class === button.dataset.class));
+    button.disabled = !editable;
+  }
+  deleteManualButton.disabled = !editable;
+  resetRow.style.display = session.state.isEdited(candidate.id) ? 'flex' : 'none';
+  resetOverrideButton.disabled = !editable;
+  for (const button of editButtons) {
+    button.setAttribute('aria-pressed', String(editMode === button.dataset.edit));
+    button.disabled = !editable;
+  }
 
   detailHint.textContent = editable ? '' : 'Read-only: open this part from the library (configured folder) to review and save.';
 
@@ -546,6 +576,7 @@ function createSessionAutosave(part, state) {
         const cached = partCache.get(part.id);
         if (cached) {
           cached.decisions = doc.decisions;
+          cached.manual = doc.manual;
           cached.progress = state.progress();
         }
         refreshLibraryRoles();
@@ -565,6 +596,7 @@ function refreshLibraryRoles() {
   for (const [id, cached] of partCache) {
     if (session?.part?.id === id) continue; // the open part contributes live via its state
     for (const decision of cached.decisions) if (decision.role) roles.add(decision.role);
+    for (const entry of cached.manual ?? []) if (entry.role) roles.add(entry.role);
   }
   libraryRoles = roles;
 }
@@ -573,7 +605,9 @@ function refreshLibraryRoles() {
 // Selection and review actions
 // ---------------------------------------------------------------------------
 
-function select(id) {
+function select(id, { mode = null } = {}) {
+  if (id !== selectedId) editMode = null; // moving to another candidate ends editing
+  if (mode) editMode = mode;
   selectedId = id;
   render();
   const row = document.querySelector(`.candidate-row[data-candidate-id="${CSS.escape(id ?? '')}"]`);
@@ -582,6 +616,7 @@ function select(id) {
 
 function deselect() {
   selectedId = null;
+  editMode = null;
   render();
 }
 
@@ -589,6 +624,8 @@ function setStatus(status) {
   if (!canReview() || selectedId === null) return;
   session.state.setStatus(selectedId, status);
 }
+
+roleInput.addEventListener('blur', () => session?.state.endGroup());
 
 roleInput.addEventListener('input', () => {
   if (!canReview() || selectedId === null) return;
@@ -608,6 +645,127 @@ showRejectedCheckbox.addEventListener('change', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Editing: gizmo, adding candidates, undo
+// ---------------------------------------------------------------------------
+
+const FINE_DRAG_FACTOR = 0.1; // Shift while moving: a tenth of the pointer movement
+let dragStart = null;         // { id, candidate, position } while a gizmo handle is held
+let dragJustEnded = false;
+let shiftHeld = false;
+const raycaster = new Raycaster();
+
+function setEditMode(mode) {
+  if (!canReview() || selectedId === null) return;
+  editMode = editMode === mode ? null : mode; // pressing the same mode again turns the gizmo off
+  render();
+}
+
+function setAddMode(on) {
+  addMode = on && canReview();
+  if (addMode) editMode = null;
+  render();
+}
+
+function renderEditing() {
+  const editable = canReview();
+  viewport.classList.toggle('adding', addMode);
+  addButton.disabled = !editable;
+  addButton.setAttribute('aria-pressed', String(addMode));
+  modeBanner.style.display = addMode ? 'block' : 'none';
+  undoButton.disabled = !editable || !session.state.canUndo();
+  redoButton.disabled = !editable || !session.state.canRedo();
+
+  const marker = selectedId !== null ? markersById.get(selectedId) : null;
+  const candidate = marker ? session.state.getCandidate(selectedId) : null;
+  if (!(editable && marker && candidate && editMode && !addMode)) return;
+
+  transform.setMode(editMode);
+  // Moving reads best along the world axes; turning and sizing along the candidate's own.
+  transform.setSpace(editMode === 'translate' ? 'world' : 'local');
+  transform.showX = true;
+  transform.showY = true;
+  // Twisting about the normal isn't stored, and a face has no thickness to size.
+  transform.showZ = !(editMode === 'rotate' || (editMode === 'scale' && candidate.type.class === 'face'));
+  transform.attach(marker);
+}
+
+/** Read the marker's transform back into candidate geometry and record it as one edit. */
+function commitDrag(finished) {
+  if (!finished || !session) return;
+  const marker = markersById.get(finished.id);
+  if (!marker) return;
+  const changed = session.state.setGeometry(finished.id, geometryFromTransform(finished.candidate, marker));
+  if (!changed) render(); // snap the marker back (e.g. a twist about the normal, which isn't stored)
+}
+
+transform.addEventListener('dragging-changed', (event) => {
+  controls.enabled = !event.value;
+  if (event.value) {
+    dragStart = {
+      id: selectedId,
+      candidate: session.state.getCandidate(selectedId),
+      position: transform.object.position.clone(),
+    };
+    return;
+  }
+  const finished = dragStart;
+  dragStart = null;
+  dragJustEnded = true;
+  // After the gizmo has finished handling its own pointerup.
+  setTimeout(() => { dragJustEnded = false; commitDrag(finished); }, 0);
+});
+
+transform.addEventListener('objectChange', () => {
+  if (dragStart && shiftHeld && editMode === 'translate') {
+    // The gizmo positions from the pointer's distance since the drag began, so
+    // scaling that distance down each event gives steady fine movement.
+    transform.object.position.copy(dragStart.position).lerp(transform.object.position, FINE_DRAG_FACTOR);
+  }
+});
+
+function placeCandidateAt(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(
+    new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1),
+    camera
+  );
+  const hit = currentModel ? raycaster.intersectObject(currentModel, true).find((h) => h.face) : null;
+  if (!hit) return false; // missed the model: stay in add mode so the user can try again
+
+  const normalWorld = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  const { position, normal } = placementFromHit(hit.point, normalWorld, raycaster.ray.direction);
+  addMode = false;
+  const id = session.state.addManual({ class: 'face', position, normal, size: defaultManualSize(partRadius, 'face') });
+  select(id, { mode: 'translate' }); // ready to nudge into place
+  return true;
+}
+
+const undo = () => { if (canReview()) session.state.undo(); };
+const redo = () => { if (canReview()) session.state.redo(); };
+
+addButton.addEventListener('click', () => { setAddMode(!addMode); addButton.blur(); });
+undoButton.addEventListener('click', () => { undo(); undoButton.blur(); });
+redoButton.addEventListener('click', () => { redo(); redoButton.blur(); });
+
+for (const button of editButtons) {
+  button.addEventListener('click', () => { setEditMode(button.dataset.edit); button.blur(); });
+}
+for (const button of classButtons) {
+  button.addEventListener('click', () => {
+    if (canReview() && selectedId !== null) session.state.setManualClass(selectedId, button.dataset.class);
+    button.blur();
+  });
+}
+deleteManualButton.addEventListener('click', () => {
+  if (canReview() && selectedId !== null) session.state.deleteManual(selectedId);
+  deleteManualButton.blur();
+});
+resetOverrideButton.addEventListener('click', () => {
+  if (canReview() && selectedId !== null) session.state.resetOverride(selectedId);
+  resetOverrideButton.blur();
+});
+
+// ---------------------------------------------------------------------------
 // Keyboard
 // ---------------------------------------------------------------------------
 //
@@ -622,6 +780,17 @@ function isTypingTarget(target) {
 }
 
 window.addEventListener('keydown', (event) => {
+  if (event.key === 'Shift') shiftHeld = true;
+
+  // Undo / redo (left to the browser while typing in a field, which has its own).
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !isTypingTarget(event.target)) {
+    const key = event.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) redo(); else undo();
+    }
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
 
   if (isTypingTarget(event.target)) {
@@ -640,11 +809,22 @@ window.addEventListener('keydown', (event) => {
     case 'p': setStatus('pending'); break;
     case 'j': { const id = step(currentOrder, selectedId, 1); if (id) select(id); break; }
     case 'k': { const id = step(currentOrder, selectedId, -1); if (id) select(id); break; }
-    case 'escape': if (selectedId !== null) deselect(); break;
+    case 'm': setEditMode('translate'); break;
+    case 't': setEditMode('rotate'); break;
+    case 's': setEditMode('scale'); break;
+    case 'n': setAddMode(!addMode); break;
+    case 'escape':
+      if (addMode) setAddMode(false);
+      else if (selectedId !== null) deselect();
+      break;
     default: return;
   }
   event.preventDefault();
 });
+
+// ---------------------------------------------------------------------------
+window.addEventListener('keyup', (event) => { if (event.key === 'Shift') shiftHeld = false; });
+window.addEventListener('blur', () => { shiftHeld = false; });
 
 // ---------------------------------------------------------------------------
 // Click-to-select in 3D
@@ -658,7 +838,7 @@ function screenPositionsOfVisibleDots() {
   const items = [];
   const world = new Vector3();
   for (const [id, marker] of markersById) {
-    const candidate = session.byId.get(id);
+    const candidate = session.state.getCandidate(id);
     world.set(...candidate.position);
     const depth = camera.position.distanceTo(world);
     const ndc = world.clone().project(camera);
@@ -670,13 +850,20 @@ function screenPositionsOfVisibleDots() {
 
 let pointerDown = null;
 renderer.domElement.addEventListener('pointerdown', (event) => {
-  pointerDown = { x: event.clientX, y: event.clientY };
+  // transform.axis is set while the cursor is over a gizmo handle: that press is a drag of the handle, not a click on the scene.
+  pointerDown = { x: event.clientX, y: event.clientY, onGizmo: transform.axis !== null };
 });
 renderer.domElement.addEventListener('pointerup', (event) => {
   if (!pointerDown || !session) return;
   const moved = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
+  const { onGizmo } = pointerDown;
   pointerDown = null;
+  if (onGizmo || dragJustEnded || transform.dragging) return;
   if (moved > CLICK_MOVE_TOLERANCE_PX) return;
+  if (addMode) {
+    placeCandidateAt(event.clientX, event.clientY);
+    return;
+  }
 
   const rect = renderer.domElement.getBoundingClientRect();
   const id = pickNearest(
@@ -734,25 +921,28 @@ function frameModel(model) {
  * @param {object|null} part - library entry when this part can be saved, else null (read-only)
  * @param {object[]} decisions - saved decisions to apply (library parts only)
  */
-function openPart({ model, candidates, label, part = null, decisions = [] }) {
+function openPart({ model, candidates, label, part = null, decisions = [], manual = [] }) {
   if (currentModel) scene.remove(currentModel);
   currentModel = model;
   scene.add(currentModel);
   frameModel(model);
 
   selectedId = null;
+  editMode = null;
+  addMode = false;
   sourceLabel.textContent = label;
 
   const state = createReviewState({
     source: part?.name ?? label,
     candidates,
     decisions,
+    manual,
     onChange: () => {
       autosave?.changed();
       render();
     },
   });
-  session = { candidates, byId: new Map(candidates.map((c) => [c.id, c])), state, part };
+  session = { state, part };
   autosave = part ? createSessionAutosave(part, state) : null;
   showSaveStatus('idle');
   refreshLibraryRoles();
@@ -773,7 +963,8 @@ async function loadLibraryPartData(part) {
   partCache.set(part.id, {
     candidates: data.candidates,
     decisions: data.decisions,
-    progress: summariseProgress(data.candidates, data.decisions),
+    manual: data.manual,
+    progress: summariseProgress(data.candidates, data.decisions, data.manual),
   });
   return data;
 }
@@ -790,7 +981,7 @@ async function openLibraryPart(part) {
       library.fetchModel(part).then(parseModelFile),
       loadLibraryPartData(part),
     ]);
-    openPart({ model, candidates: data.candidates, decisions: data.decisions, label: part.id, part });
+    openPart({ model, candidates: data.candidates, decisions: data.decisions, manual: data.manual, label: part.id, part });
     return true;
   } catch (error) {
     console.error(`[viewer] Failed to open ${part.id}:`, error);
@@ -1017,7 +1208,20 @@ if (import.meta.env?.DEV) {
       return { x: rect.left + item.x, y: rect.top + item.y };
     },
     get selectedId() { return selectedId; },
-    get candidates() { return session?.candidates ?? []; },
-    get status() { return session ? Object.fromEntries(session.candidates.map((c) => [c.id, session.state.getStatus(c.id)])) : {}; },
+    get editMode() { return editMode; },
+    get addMode() { return addMode; },
+    get partRadius() { return partRadius; },
+    get state() { return session?.state ?? null; },
+    /** Stand-in for dragging a gizmo handle: transform the marker, then commit as the gizmo would. */
+    applyTransform(id, { position, scale, rotateX }) {
+      const marker = markersById.get(id);
+      const candidate = session.state.getCandidate(id);
+      if (position) marker.position.set(...position);
+      if (scale) marker.scale.set(...scale);
+      if (rotateX) marker.rotateX(rotateX);
+      commitDrag({ id, candidate });
+    },
+    get candidates() { return session?.state.candidates() ?? []; },
+    get status() { return session ? Object.fromEntries(session.state.candidates().map((c) => [c.id, session.state.getStatus(c.id)])) : {}; },
   };
 }

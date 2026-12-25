@@ -35,7 +35,7 @@ async function fetchJson(path) {
   return response.json();
 }
 
-/** The sidecar's candidates and the saved decisions (none if no review file yet). */
+/** The sidecar's candidates and the saved decisions and hand-added candidates (none if no review file yet). */
 async function loadPartData(part) {
   const [sidecar, review] = await Promise.all([
     part.sidecarPath ? fetchJson(part.sidecarPath) : null,
@@ -44,6 +44,7 @@ async function loadPartData(part) {
   return {
     candidates: sidecar?.candidates ?? [],
     decisions: review?.decisions ?? [],
+    manual: review?.manual ?? [],
   };
 }
 

@@ -18,6 +18,24 @@
     }
     #sidebar h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #999; margin-bottom: 4px; }
     #sidebar .source { font-size: 12px; color: #666; margin-bottom: 16px; word-break: break-all; }
+    #toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
+    #toolbar button, #detail .edit-row button, #manual-row button, #reset-row button {
+      padding: 5px 8px; background: #2a2a2a; color: #ccc; border: 1px solid #3a3a3a; border-radius: 4px; cursor: pointer; font-size: 11px;
+    }
+    #toolbar button:hover:not(:disabled), #detail .edit-row button:hover:not(:disabled) { background: #343434; }
+    #toolbar button:disabled, #detail .edit-row button:disabled, #manual-row button:disabled, #reset-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #toolbar #add-button { flex: 1; }
+    #toolbar #add-button[aria-pressed="true"] { background: #0e4a55; border-color: #00e5ff; color: #fff; }
+    #detail .edit-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+    #detail .edit-row .edit-label { color: #999; font-size: 11px; width: 30px; }
+    #detail .edit-row button { flex: 1; }
+    #detail .edit-row button[aria-pressed="true"] { background: #3a3a3a; border-color: #fff; color: #fff; }
+    #manual-row, #reset-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+    #manual-row .edit-label { color: #999; font-size: 11px; width: 30px; }
+    #manual-row button[aria-pressed="true"] { background: #3a3a3a; border-color: #aaa; color: #fff; }
+    #manual-row #delete-manual { margin-left: auto; border-color: #6a3a3a; color: #ff9a9a; }
+    #mode-banner { margin-bottom: 10px; padding: 6px 8px; background: #0e3038; border: 1px solid #00e5ff; border-radius: 4px; font-size: 11px; color: #bfefff; }
+    #viewport.adding canvas { cursor: crosshair; }
     #candidate-list, #rejected-list { list-style: none; }
     .candidate-row {
       padding: 7px 10px;
@@ -124,7 +142,7 @@
 <body>
   <div id="layout">
     <div id="viewport">
-      <div id="hud">drag to orbit &middot; scroll to zoom &middot; click a dot to select &middot; A accept &middot; R reject &middot; P pending &middot; J/K next/previous &middot; Esc deselect</div>
+      <div id="hud">drag to orbit &middot; scroll to zoom &middot; click a dot to select &middot; A accept &middot; R reject &middot; P pending &middot; J/K next/previous &middot; M/T/S move/turn/size &middot; N add &middot; Ctrl+Z undo &middot; Esc deselect</div>
     </div>
     <div id="sidebar">
       <h1>Snap-Point Candidates</h1>
@@ -157,6 +175,12 @@
         pointing at files served from this dev server's root (see
         viewer/README.md).
       </div>
+      <div id="toolbar">
+        <button type="button" id="add-button" aria-pressed="false" title="Add a candidate by clicking the model's surface">Add candidate <kbd>N</kbd></button>
+        <button type="button" id="undo-button" title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" id="redo-button" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      </div>
+      <div id="mode-banner" style="display:none;">Click the model's surface to place it. <kbd>Esc</kbd> cancels.</div>
       <section id="detail-empty">Click a dot (or a row) to select it. <kbd>J</kbd>/<kbd>K</kbd> step through the list.</section>
       <section id="detail" style="display:none;">
         <div class="title" id="detail-title"></div>
@@ -165,6 +189,21 @@
           <button type="button" data-status="pending" aria-pressed="false">Pending<kbd>P</kbd></button>
           <button type="button" data-status="accepted" aria-pressed="false">Accept<kbd>A</kbd></button>
           <button type="button" data-status="rejected" aria-pressed="false">Reject<kbd>R</kbd></button>
+        </div>
+        <div class="edit-row" id="edit-row">
+          <span class="edit-label">Edit</span>
+          <button type="button" data-edit="translate" aria-pressed="false" title="Move (M)">Move <kbd>M</kbd></button>
+          <button type="button" data-edit="rotate" aria-pressed="false" title="Turn: change which way it faces (T)">Turn <kbd>T</kbd></button>
+          <button type="button" data-edit="scale" aria-pressed="false" title="Size (S)">Size <kbd>S</kbd></button>
+        </div>
+        <div id="manual-row" style="display:none;">
+          <span class="edit-label">Class</span>
+          <button type="button" data-class="face" aria-pressed="false">Face</button>
+          <button type="button" data-class="circular" aria-pressed="false">Circular</button>
+          <button type="button" id="delete-manual" title="Delete this hand-added candidate">Delete</button>
+        </div>
+        <div id="reset-row" style="display:none;">
+          <button type="button" id="reset-override" title="Discard your edits to this candidate">Reset to detected</button>
         </div>
         <label for="role-input">Role</label>
         <input type="text" id="role-input" list="role-options" autocomplete="off" spellcheck="false" placeholder="e.g. mount, port, detail" />

@@ -13,8 +13,9 @@ is under way: the review data model and the server that saves it exist (see
 ```
 bin/snap-detect.js     CLI: run detection against a model or directory
 src/geometry/          pure, framework-free detection algorithms + tests
-src/review.js          review decisions (accepted/rejected/role) and how they re-attach
-                       to candidates after re-detection
+src/review.js          review decisions (status, role, hand edits, hand-added candidates)
+                       and how they re-attach to candidates after re-detection
+src/geometry/faceBasis.js  the axes a face's width/height are measured along (shared)
 src/libraryApi.js      serves a library folder to the viewer and saves reviews (Node)
 src/libraryConfig.js   works out which folder is the library (config/local.json / env var)
 src/detect.js          wires the geometry algorithms into candidate output
@@ -259,10 +260,10 @@ numbers in the findings below, rather than guesses from the viewer alone.
 
 ## Reviewing candidates (Phase 2)
 
-Slice 1 of the review workflow is built: select a candidate, accept or reject
-it, give it a role, and have that saved beside the model automatically.
-Manual editing (moving, resizing, adding, deleting), export into
-`object-library.json` and live re-detection are the next slices.
+Slices 1 and 2 of the review workflow are built: select a candidate, accept or
+reject it, give it a role, edit its geometry, add candidates by hand, and have
+all of that saved beside the model automatically. Export into
+`object-library.json` and live re-detection in the browser are the next slices.
 
 ### Pointing the viewer at your library
 
@@ -287,6 +288,25 @@ on the library folder first, then `pnpm viewer`.
   cursor wins; a drag that orbits is not a click) or a row in the list.
   Keys: `A` accept, `R` reject, `P` back to pending, `J`/`K` next/previous in
   the order shown, `Esc` deselect. Nothing advances on its own.
+- **Editing** (needs a library folder; the selected candidate only):
+  - `M` move, `T` turn (change which way it faces), `S` size show a transform
+    gizmo on the selection; pressing the same key again hides it, and so does
+    selecting another candidate. Moving uses the world axes (hold `Shift` for a
+    tenth of the pointer movement); turning and sizing use the candidate's own.
+    A face resizes its width and height independently; a circle resizes
+    uniformly, whichever handle you drag. Twisting a face about its own normal
+    does nothing, because that isn't stored. One drag is one undo step.
+  - `N` (or *Add candidate*) then a click on the model places a new face at
+    the clicked point, facing you, about a tenth of the part across and already
+    **accepted** (you placed it on purpose). `Esc` cancels. A hand-added
+    candidate can be switched between Face and Circular in the panel (size is
+    converted), and deleted. Detected candidates can't be deleted - Reject hides
+    them and survives re-detection.
+  - Edited detected candidates show a pencil in the list and a *Reset to
+    detected* button.
+  - `Ctrl+Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) undo and redo every change to the
+    open part - status, role, edits, adds, deletes, discarded orphans - for as
+    long as it stays open. Typing a role counts as one step.
 - **Dot size** scales with the part's size automatically, with a slider to adjust it.
 - **Role** is free text with autocomplete from roles used anywhere in the
   library. While the role field has focus, letters type; `Enter` or `Esc`
@@ -321,7 +341,9 @@ The detector's candidates deliberately carry no `role`, `reviewed` or
 still have them validate fine and the fields are ignored).
 
 A review file holds one decision per candidate you've said something about
-(`status`: `pending` / `accepted` / `rejected`, plus an optional `role`).
+(`status`: `pending` / `accepted` / `rejected`, plus an optional `role` and, if
+you've moved, turned or resized it, an `override` with the new position, normal
+and size). Candidates you added by hand are in a separate `manual` list.
 Candidate ids are positional (`flat_017`, `rim_003`) and shift whenever
 thresholds change, so a decision can't be keyed by id. Each one stores a
 geometric signature of its candidate and is **re-matched by geometry**
@@ -330,6 +352,21 @@ geometric signature of its candidate and is **re-matched by geometry**
 size. The closest pairs are assigned first and nothing is used twice. A
 decision that finds no candidate is returned as *orphaned* - to be shown, never
 dropped silently.
+
+**Edits keep their link to the detector.** A decision's signature is always
+the candidate's *detected* geometry; the edit is stored alongside as
+`override`. So a moved candidate still re-matches the detector's version of it
+after re-detection, and if the detector stops producing it the decision -
+override included - is orphaned rather than lost. Hand-added candidates are
+unknown to the detector, so they are never matched and never orphaned.
+
+**Face width and height axes.** A face's `w` and `h` are measured along a basis
+derived from its normal alone (`src/geometry/faceBasis.js`: `u = helper x
+normal`, `v = normal x u`, with the helper world X unless the normal is nearly
+parallel to it). The detector measures along it, the viewer draws and resizes
+along it, and an exporter should use it too. (Before this was shared the viewer
+drew panels with a different twist, so they didn't line up with the measured
+extents.)
 
 Tested against real parts (`node scripts/match-check.mjs part.glb`): make a
 decision on every candidate, retune the detector, check each decision follows
@@ -358,11 +395,14 @@ parts; a library of hundreds would want that moved server-side.
 
 ### Testing
 
-`pnpm test` covers the logic (review matching, state, autosave, picking,
-ordering, the server). `pnpm browser-check` drives the real viewer in
-Chromium against a throwaway library: clicking, every key, the role field,
-autosave, reload, a failing save, orphans, read-only mode. It needs Playwright
-installed separately and isn't part of `pnpm test`.
+`pnpm test` covers the logic (review matching, state with edits and undo,
+autosave, picking, ordering, marker frames and gizmo maths, the server).
+`pnpm browser-check` drives the real viewer in Chromium against a throwaway
+library: clicking, every key, the role field, autosave, reload, a failing save,
+orphans, read-only mode, adding a candidate on the surface, moving, resizing,
+undo/redo, reset and delete. The gizmo handles themselves aren't dragged by the
+script; a hook commits a transform exactly as releasing a handle does. It needs
+Playwright installed separately and isn't part of `pnpm test`.
 
 ## Findings from real kitbash data (first dogfooding pass)
 

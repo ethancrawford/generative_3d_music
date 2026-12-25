@@ -5,6 +5,7 @@ import { fitCircleToLoop } from './geometry/circleFit.js';
 import { scoreFlatFace, scoreCircular, scoreRim, computeAreaPercentiles } from './geometry/confidenceScoring.js';
 import { computeExposure } from './geometry/exposure.js';
 import { findRimLoops } from './geometry/rimLoops.js';
+import { faceBasis } from './geometry/faceBasis.js';
 
 /**
  * Run flat-face + circular-socket detection against one geometry descriptor.
@@ -174,15 +175,13 @@ function detectCandidates(geometry, config = {}) {
 
 /**
  * Project a flat-face cluster's vertices onto its own plane and measure the
- * axis-aligned extent there, as a simple width/height stand-in for its size.
+ * extent there along the shared face basis (src/geometry/faceBasis.js) as a
+ * simple width/height stand-in for its size.
  * Not a true oriented-bounding-box fit - good enough for a Phase 1 candidate
  * label, revisit if reviewers find the w/h values misleading.
  */
 function inPlaneExtents(cluster, geometry, adjacency) {
-  const normal = cluster.normal;
-  const helper = Math.abs(normal[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-  const u = normaliseLocal(crossLocal(helper, normal));
-  const v = normaliseLocal(crossLocal(normal, u));
+  const { u, v } = faceBasis(cluster.normal);
 
   let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
@@ -204,19 +203,6 @@ function inPlaneExtents(cluster, geometry, adjacency) {
   }
 
   return { w: maxU - minU, h: maxV - minV };
-}
-
-function crossLocal(a, b) {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function normaliseLocal(a) {
-  const len = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-  return len > 1e-12 ? [a[0] / len, a[1] / len, a[2] / len] : [0, 0, 0];
 }
 
 export { detectCandidates };

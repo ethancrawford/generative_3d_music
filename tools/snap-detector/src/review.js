@@ -19,9 +19,22 @@ import { angleBetweenDeg, sub, length } from './geometry/geometryUtils.js';
  *     signature: { class, feature?, position: [x,y,z], normal: [x,y,z], size },
  *     status: "pending" | "accepted" | "rejected",
  *     role: string | null,
+ *     override?: { position, normal, size },  // hand-edited geometry (see below)
  *     lastSeenId: "rim_003"             // informational, for humans reading the file
+ *   }],
+ *   manual?: [{                         // candidates added by hand
+ *     id: "manual_001", class, feature?, position, normal, size,
+ *     status, role
  *   }]
  * }
+ *
+ * Hand edits. Moving, turning or resizing a detected candidate stores the new
+ * geometry as `override` on that candidate's decision. The decision's
+ * `signature` stays the candidate's *detected* geometry, so it keeps
+ * re-matching the detector's candidate even though you've moved it; if the
+ * detector stops producing it, the decision (override included) is orphaned,
+ * never lost. Candidates added by hand live in `manual`: the detector knows
+ * nothing about them, so they are never matched and never orphaned.
  */
 
 const REVIEW_VERSION = 1;
@@ -126,17 +139,82 @@ function matchDecisions(candidates, decisions, options = {}) {
 // ---------------------------------------------------------------------------
 
 /** A decision about `candidate`, recording its signature so it can be re-matched later. */
-function decisionFor(candidate, { status = 'pending', role = null } = {}) {
-  return { signature: candidateSignature(candidate), status, role, lastSeenId: candidate.id };
+function decisionFor(candidate, { status = 'pending', role = null, override = null } = {}) {
+  const decision = { signature: candidateSignature(candidate), status, role, lastSeenId: candidate.id };
+  if (override) decision.override = override;
+  return decision;
 }
 
-/** A decision that says nothing (still pending, no role) isn't worth a line in the file. */
+/** A decision that says nothing (pending, no role, no edit) isn't worth a line in the file. */
 function isMeaningful(decision) {
-  return decision.status !== 'pending' || Boolean(decision.role);
+  return decision.status !== 'pending' || Boolean(decision.role) || Boolean(decision.override);
 }
 
-function serializeReview({ source, decisions, savedAt = new Date().toISOString() }) {
-  return { version: REVIEW_VERSION, source, savedAt, decisions: decisions.filter(isMeaningful) };
+function serializeReview({ source, decisions, manual = [], savedAt = new Date().toISOString() }) {
+  return {
+    version: REVIEW_VERSION,
+    source,
+    savedAt,
+    decisions: decisions.filter(isMeaningful),
+    manual,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Hand edits
+// ---------------------------------------------------------------------------
+
+/** The editable geometry of a candidate: where it is, which way it faces, how big. */
+function geometryOf(candidate) {
+  const { size } = candidate.type;
+  return {
+    position: [...candidate.position],
+    normal: [...candidate.normal],
+    size: typeof size === 'number' ? size : { w: size.w, h: size.h },
+  };
+}
+
+function sameNumbers(a, b, tolerance) {
+  return a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= tolerance);
+}
+
+function sizeNumbers(size) {
+  return typeof size === 'number' ? [size] : [size.w, size.h];
+}
+
+/** True if two geometries are equal to within `tolerance` (absolute, per number). */
+function sameGeometry(a, b, tolerance = 1e-7) {
+  return (
+    sameNumbers(a.position, b.position, tolerance) &&
+    sameNumbers(a.normal, b.normal, tolerance) &&
+    sameNumbers(sizeNumbers(a.size), sizeNumbers(b.size), tolerance)
+  );
+}
+
+/** `candidate` with its position, normal and size replaced by `override`'s. */
+function applyOverride(candidate, override) {
+  return {
+    ...candidate,
+    type: { ...candidate.type, size: typeof override.size === 'number' ? override.size : { ...override.size } },
+    position: [...override.position],
+    normal: [...override.normal],
+    edited: true,
+  };
+}
+
+/** A manual entry in the same shape the detector's candidates have. */
+function manualToCandidate(entry) {
+  const type = { class: entry.class, size: typeof entry.size === 'number' ? entry.size : { ...entry.size } };
+  if (entry.feature !== undefined) type.feature = entry.feature;
+  return {
+    id: entry.id,
+    type,
+    position: [...entry.position],
+    normal: [...entry.normal],
+    confidence: 1,
+    exposure: 1,
+    manual: true,
+  };
 }
 
 function createEmptyReview(source) {
@@ -148,6 +226,43 @@ function createEmptyReview(source) {
 // ---------------------------------------------------------------------------
 
 const isVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
+const isPositive = (n) => Number.isFinite(n) && n > 0;
+
+/** Errors for a size value against its class; `label` prefixes the messages. */
+function sizeErrors(cls, size, label) {
+  if (cls === 'circular') return isPositive(size) ? [] : [`${label} must be a positive number`];
+  if (cls === 'face') {
+    return size && typeof size === 'object' && isPositive(size.w) && isPositive(size.h)
+      ? []
+      : [`${label} must be { w, h } with positive numbers`];
+  }
+  return [];
+}
+
+function validateOverride(override, cls) {
+  if (!override || typeof override !== 'object') return ['override must be an object'];
+  const errors = [];
+  if (!isVec3(override.position)) errors.push('override.position must be 3 numbers');
+  if (!isVec3(override.normal) || Math.hypot(...override.normal) < 1e-6) errors.push('override.normal must be 3 numbers, not all zero');
+  errors.push(...sizeErrors(cls, override.size, 'override.size'));
+  return errors;
+}
+
+function validateManualEntry(entry) {
+  if (!entry || typeof entry !== 'object') return ['must be an object'];
+  const errors = [];
+  if (typeof entry.id !== 'string' || !/^manual_\d+$/.test(entry.id)) errors.push('id must look like "manual_001"');
+  if (!['face', 'circular'].includes(entry.class)) errors.push('class must be "face" or "circular"');
+  if (entry.feature !== undefined && typeof entry.feature !== 'string') errors.push('feature must be a string');
+  if (!isVec3(entry.position)) errors.push('position must be 3 numbers');
+  if (!isVec3(entry.normal) || Math.hypot(...entry.normal) < 1e-6) errors.push('normal must be 3 numbers, not all zero');
+  errors.push(...sizeErrors(entry.class, entry.size, 'size'));
+  if (!STATUSES.includes(entry.status)) errors.push(`status must be one of ${STATUSES.join(', ')}`);
+  if (entry.role !== null && (typeof entry.role !== 'string' || entry.role.trim() === '')) {
+    errors.push('role must be null or a non-empty string');
+  }
+  return errors;
+}
 
 function validateDecision(decision) {
   const errors = [];
@@ -171,6 +286,7 @@ function validateDecision(decision) {
   if (decision.lastSeenId !== undefined && typeof decision.lastSeenId !== 'string') {
     errors.push('lastSeenId must be a string');
   }
+  if (decision.override !== undefined) errors.push(...validateOverride(decision.override, sig?.class));
   return errors;
 }
 
@@ -188,6 +304,18 @@ function validateReview(doc) {
   } else {
     doc.decisions.forEach((d, i) => validateDecision(d).forEach((e) => errors.push(`decisions[${i}]: ${e}`)));
   }
+  if (doc.manual !== undefined) {
+    if (!Array.isArray(doc.manual)) {
+      errors.push('manual must be an array');
+    } else {
+      const seen = new Set();
+      doc.manual.forEach((entry, i) => {
+        validateManualEntry(entry).forEach((e) => errors.push(`manual[${i}]: ${e}`));
+        if (entry && seen.has(entry.id)) errors.push(`manual[${i}]: duplicate id ${entry.id}`);
+        if (entry) seen.add(entry.id);
+      });
+    }
+  }
   return { valid: errors.length === 0, errors };
 }
 
@@ -200,6 +328,10 @@ export {
   matchDecisions,
   decisionFor,
   isMeaningful,
+  geometryOf,
+  sameGeometry,
+  applyOverride,
+  manualToCandidate,
   serializeReview,
   createEmptyReview,
   validateReview,
