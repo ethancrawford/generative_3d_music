@@ -61,4 +61,13 @@ function step(order, currentId, direction) {
   return navigation[next].id;
 }
 
-export { buildListOrder, step };
+/**
+ * Ids of the candidates a bulk action applies to: pending, and shown by the
+ * current filters. Rejected and accepted ones, and anything the filters hide,
+ * are never touched.
+ */
+function pendingShown(candidates, { statusOf, passes }) {
+  return candidates.filter((c) => statusOf(c.id) === 'pending' && passes(c)).map((c) => c.id);
+}
+
+export { buildListOrder, step, pendingShown };

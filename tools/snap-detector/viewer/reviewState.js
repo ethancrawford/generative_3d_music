@@ -152,6 +152,32 @@ function createReviewState({ source, candidates: detected, decisions = [], manua
     // --- status and role ----------------------------------------------------
     setStatus: (id, status) => setField(id, 'status', status),
 
+    /**
+     * Set the status of many candidates as ONE undoable step. Candidates that
+     * already have that status are skipped.
+     * @returns {number} how many actually changed
+     */
+    setStatusMany(ids, status) {
+      for (const id of ids) requireCandidate(id);
+      let changedCount = 0;
+      commit(() => {
+        for (const id of ids) {
+          if (isManual(id)) {
+            const index = manualIndex(id);
+            if (manual[index].status === status) continue;
+            manual[index] = { ...manual[index], status };
+          } else {
+            const current = entryFor(id);
+            if (current.status === status) continue;
+            entries.set(id, { ...current, status });
+          }
+          changedCount++;
+        }
+        return changedCount > 0;
+      });
+      return changedCount;
+    },
+
     /** Empty / whitespace-only role clears it. Typing coalesces into one undo step. */
     setRole(id, role) {
       const trimmed = typeof role === 'string' ? role.trim() : '';

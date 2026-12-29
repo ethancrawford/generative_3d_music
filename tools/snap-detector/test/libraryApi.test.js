@@ -73,7 +73,23 @@ describe('scanLibrary', () => {
       modelPath: 'kit/part_a.glb',
       sidecarPath: 'kit/part_a.detected.json',
       reviewPath: 'kit/part_a.review.json',
+      sidecarModified: expect.any(Number),
+      reviewModified: expect.any(Number),
     });
+  });
+
+  it('reports modified times, null when absent, and a new time after a file is rewritten', async () => {
+    const before = (await scanLibrary(library)).find((p) => p.name === 'part_a');
+    const none = (await scanLibrary(library)).find((p) => p.name === 'no_sidecar');
+    expect(none.sidecarModified).toBeNull();
+    expect(none.reviewModified).toBeNull();
+
+    const reviewFile = path.join(library, before.reviewPath);
+    const later = new Date(before.reviewModified + 5000);
+    await fs.utimes(reviewFile, later, later);
+    const after = (await scanLibrary(library)).find((p) => p.name === 'part_a');
+    expect(after.reviewModified).toBeGreaterThan(before.reviewModified);
+    expect(after.sidecarModified).toBe(before.sidecarModified);
   });
 
   it('reports a model with no sidecar or review as null rather than omitting it', () => {

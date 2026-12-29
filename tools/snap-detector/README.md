@@ -284,6 +284,19 @@ on the library folder first, then `pnpm viewer`.
 - **Part picker** (top of the sidebar) lists every model under the library
   folder with `decided/total` - decided means accepted or rejected. Parts with
   no `.detected.json` are listed greyed with a hint to run `pnpm detect`.
+  - **Refresh** (the ↻ button, and automatically when you return to the
+    window) re-scans the folder, so models and sidecars you copy in appear
+    without restarting. Only parts whose files changed are re-read; the open
+    part and any unsaved change in it are never touched.
+  - `]` / `[` open the next / previous detected part, in the order the picker
+    shows (so "hide completed" applies). **Next undecided** jumps to the next
+    part with candidates still pending, wrapping round. The next part's model
+    is fetched in the background so moving on is quick.
+  - **Hide completed** hides parts with nothing left pending. The open part
+    always stays listed, and undetected parts stay (they are work still to do).
+- **Bulk**: "Accept N shown" / "Reject N shown" act only on candidates that are
+  pending *and* currently shown by the confidence/exposure filters. A count
+  confirmation comes first, and the whole action is one undo step.
 - **Select** by clicking a dot (the nearest-to-camera dot within 14px of the
   cursor wins; a drag that orbits is not a click) or a row in the list.
   Keys: `A` accept, `R` reject, `P` back to pending, `J`/`K` next/previous in
@@ -388,6 +401,10 @@ served, the only thing it will write is a `<stem>.review.json` beside an
 existing model, saves go through a temp file and rename, and request bodies
 are capped at 1 MB. It exists only on the dev server; a static `vite build`
 has no saving.
+
+`GET /parts` includes each sidecar's and review file's last-modified time
+(`sidecarModified`, `reviewModified`; null when absent) so a re-scan can tell
+what to reload.
 
 The picker reads every part's sidecar and review file up front (for the
 progress counts and role autocomplete). That's instant for a kit of dozens of

@@ -70,7 +70,17 @@
     #orphans li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; margin-bottom: 4px; background: #221f18; border-radius: 4px; font-family: monospace; font-size: 11px; color: #bbb; }
     #orphans button { font-size: 11px; }
     #part-picker { margin-bottom: 10px; }
-    #part-picker select { width: 100%; padding: 4px; background: #222; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 12px; }
+    #part-picker .picker-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    #part-picker .picker-options { justify-content: space-between; font-size: 11px; color: #999; }
+    #part-picker .picker-options label { display: flex; align-items: center; gap: 6px; }
+    #part-picker button { padding: 4px 8px; background: #2a2a2a; color: #ccc; border: 1px solid #3a3a3a; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    #part-picker button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #bulk-row { display: flex; gap: 6px; margin-top: 10px; }
+    #bulk-row button, #bulk-confirm button { flex: 1; padding: 5px 6px; background: #2a2a2a; color: #ccc; border: 1px solid #3a3a3a; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    #bulk-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #bulk-confirm { align-items: center; gap: 6px; margin-top: 6px; padding: 6px; background: #2a2418; border: 1px solid #6a5a2a; border-radius: 4px; font-size: 11px; color: #e0cf9a; }
+    #bulk-confirm span { flex: 2; }
+    #part-picker select { flex: 1; min-width: 0; width: 100%; padding: 4px; background: #222; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 12px; }
     #save-indicator { font-size: 11px; margin-bottom: 12px; color: #777; display: flex; align-items: center; gap: 6px; }
     #save-indicator .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
     #save-indicator[data-state="saved"] .dot { background: #5cffc0; }
@@ -147,7 +157,16 @@
     <div id="sidebar">
       <h1>Snap-Point Candidates</h1>
       <div class="source" id="source-label">loading…</div>
-      <div id="part-picker" style="display:none;"><select id="part-select" aria-label="Part"></select></div>
+      <div id="part-picker" style="display:none;">
+        <div class="picker-row">
+          <select id="part-select" aria-label="Part"></select>
+          <button type="button" id="refresh-parts" title="Re-scan the library folder for new or changed files">&#8635;</button>
+        </div>
+        <div class="picker-row picker-options">
+          <label><input type="checkbox" id="hide-completed" /> hide completed</label>
+          <button type="button" id="next-undecided" title="Open the next part that still has undecided candidates">Next undecided &rarr;</button>
+        </div>
+      </div>
       <div id="save-indicator" data-state="idle"><span class="dot"></span><span id="save-text"></span></div>
       <div id="filter-controls">
         <label for="confidence-filter">
@@ -167,6 +186,15 @@
         <input type="range" id="dot-scale" min="0.25" max="3" step="0.05" value="1" />
         <div id="filter-count"></div>
         <label id="show-rejected-row"><input type="checkbox" id="show-rejected" /> show rejected</label>
+        <div id="bulk-row">
+          <button type="button" id="bulk-accept" title="Accept every pending candidate currently shown by the filters">Accept 0 shown</button>
+          <button type="button" id="bulk-reject" title="Reject every pending candidate currently shown by the filters">Reject 0 shown</button>
+        </div>
+        <div id="bulk-confirm" style="display:none;">
+          <span id="bulk-confirm-text"></span>
+          <button type="button" id="bulk-confirm-yes">Confirm</button>
+          <button type="button" id="bulk-confirm-no">Cancel</button>
+        </div>
       </div>
       <div id="empty-state" style="display:none;">
         No candidates loaded. Drag a folder here (a <code>pnpm detect</code>

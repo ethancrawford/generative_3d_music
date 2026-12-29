@@ -273,6 +273,81 @@ try {
     (await page.evaluate(() => window.__snapViewer.editMode)) === null && !(await page.evaluate(() => window.__snapViewer.addMode)));
   await page.keyboard.press('Escape');
 
+  // --- library workflow: refresh, part keys, bulk, hide completed -----------
+  await open('part=alpha.gltf');
+  const optionIds = () => page.$$eval('#part-select option', (os) => os.map((o) => o.value));
+  const openLabel = () => text('#source-label');
+  const waitLabel = (name) => page.waitForFunction((n) => document.getElementById('source-label').textContent === n, name);
+
+  fs.writeFileSync(path.join(library, 'gamma.gltf'), model);
+  fs.writeFileSync(path.join(library, 'gamma.detected.json'), sidecar);
+  check('a file copied in is not listed until a re-scan', !(await optionIds()).includes('gamma.gltf'));
+  await page.click('#refresh-parts');
+  await page.waitForFunction(() => [...document.querySelectorAll('#part-select option')].some((o) => o.value === 'gamma.gltf'));
+  check('Refresh lists it, enabled, and the open part is untouched',
+    (await page.$eval('#part-select option[value="gamma.gltf"]', (o) => !o.disabled)) && (await openLabel()) === 'alpha.gltf');
+
+  await page.keyboard.press(']');
+  await waitLabel('beta.gltf');
+  check('] opens the next detected part', true);
+  await page.keyboard.press('[');
+  await waitLabel('alpha.gltf');
+  check('[ goes back', true);
+  await page.keyboard.press(']'); await waitLabel('beta.gltf');
+  await page.keyboard.press(']'); await waitLabel('gamma.gltf');
+  await page.keyboard.press(']'); // nowhere further: the undetected part is skipped, no wrap
+  await page.waitForTimeout(300);
+  check('] skips undetected parts and stops at the end', (await openLabel()) === 'gamma.gltf');
+
+  const pendingCount = async () => Object.values(await statuses()).filter((s) => s === 'pending').length;
+  const pendingBefore = await pendingCount();
+  const bulkLabel = await text('#bulk-accept');
+  check('the bulk button counts the pending candidates shown', bulkLabel === `Accept ${pendingBefore} shown`, bulkLabel);
+  await page.click('#bulk-accept');
+  check('it asks for confirmation first, without changing anything',
+    (await page.isVisible('#bulk-confirm')) && (await text('#bulk-confirm-text')).includes(`${pendingBefore} pending`) && (await pendingCount()) === pendingBefore);
+  await page.click('#bulk-confirm-no');
+  check('Cancel changes nothing', !(await page.isVisible('#bulk-confirm')) && (await pendingCount()) === pendingBefore);
+  await page.click('#bulk-accept');
+  await page.click('#bulk-confirm-yes');
+  check('Confirm accepts them all', (await pendingCount()) === 0 && Object.values(await statuses()).every((s) => s === 'accepted'));
+  check('and the buttons are now disabled', await page.$eval('#bulk-accept', (b) => b.disabled));
+  await page.keyboard.press('Control+z');
+  check('one undo step restores them all', (await pendingCount()) === pendingBefore);
+  await page.keyboard.press('Control+Shift+z');
+  check('and redo re-applies', (await pendingCount()) === 0);
+
+  await page.waitForTimeout(900); // autosave
+  check('the bulk change is saved', readReview('gamma').decisions.every((d) => d.status === 'accepted'));
+
+  // A confidence filter limits what a bulk action touches.
+  await page.keyboard.press('Control+z');
+  await page.$eval('#confidence-filter', (el) => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const shownCount = Number((await text('#bulk-reject')).match(/\d+/)[0]);
+  check('filters narrow the bulk count', shownCount < pendingBefore, `${shownCount} of ${pendingBefore}`);
+  await page.$eval('#confidence-filter', (el) => { el.value = el.min; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.keyboard.press('Control+Shift+z');
+
+  // Hide completed / next undecided
+  const gammaText = () => page.$eval('#part-select option[value="gamma.gltf"]', (o) => o.textContent);
+  check('gamma now reads as fully decided', /(\d+)\/\1$/.test(await gammaText()), await gammaText());
+  await page.check('#hide-completed');
+  check('hide completed keeps the open part listed', (await optionIds()).includes('gamma.gltf'));
+  await page.click('#next-undecided');
+  await page.waitForFunction(() => ['alpha.gltf', 'beta.gltf'].includes(document.getElementById('source-label').textContent));
+  check('Next undecided opens a part with candidates left', ['alpha.gltf', 'beta.gltf'].includes(await openLabel()));
+  check('hide completed now hides the finished part', !(await optionIds()).includes('gamma.gltf'));
+  await page.uncheck('#hide-completed');
+  check('and unticking brings it back', (await optionIds()).includes('gamma.gltf'));
+
+  // Window focus re-scan
+  fs.writeFileSync(path.join(library, 'delta.gltf'), model);
+  fs.writeFileSync(path.join(library, 'delta.detected.json'), sidecar);
+  await page.waitForTimeout(2100);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => [...document.querySelectorAll('#part-select option')].some((o) => o.value === 'delta.gltf'));
+  check('coming back to the window re-scans the library', true);
+
   // --- read-only mode ------------------------------------------------------
   await open('model=/sample.gltf&candidates=/sample.detected.json');
   await page.click('.candidate-row');

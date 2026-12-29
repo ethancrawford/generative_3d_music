@@ -33,7 +33,8 @@ import { passesFilter } from './candidateFilter.js';
 import { createReviewState, summariseProgress } from './reviewState.js';
 import { createAutosave } from './autosave.js';
 import { pickNearest } from './pickNearest.js';
-import { buildListOrder, step } from './listOrder.js';
+import { buildListOrder, step, pendingShown } from './listOrder.js';
+import { visibleParts, stepPart, nextUndecided } from './partNavigation.js';
 import { frameQuaternion, geometryFromTransform, placementFromHit, defaultManualSize } from './markerFrame.js';
 import * as library from './libraryClient.js';
 
@@ -81,6 +82,15 @@ const deleteManualButton = document.getElementById('delete-manual');
 const resetRow = document.getElementById('reset-row');
 const resetOverrideButton = document.getElementById('reset-override');
 const modeBanner = document.getElementById('mode-banner');
+const refreshButton = document.getElementById('refresh-parts');
+const hideCompletedCheckbox = document.getElementById('hide-completed');
+const nextUndecidedButton = document.getElementById('next-undecided');
+const bulkAcceptButton = document.getElementById('bulk-accept');
+const bulkRejectButton = document.getElementById('bulk-reject');
+const bulkConfirm = document.getElementById('bulk-confirm');
+const bulkConfirmText = document.getElementById('bulk-confirm-text');
+const bulkConfirmYes = document.getElementById('bulk-confirm-yes');
+const bulkConfirmNo = document.getElementById('bulk-confirm-no');
 
 // ---------------------------------------------------------------------------
 // Scene setup
@@ -273,6 +283,17 @@ function buildMarker(candidate, { status, selected }) {
   return group;
 }
 
+function disposeModel(model) {
+  model.traverse((object) => {
+    object.geometry?.dispose();
+    const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+    for (const material of materials) {
+      for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+      material.dispose();
+    }
+  });
+}
+
 function disposeGroupContents(group) {
   group.traverse((object) => {
     object.geometry?.dispose();
@@ -432,6 +453,7 @@ function render() {
   renderDetail();
   renderPicker();
   renderEditing();
+  renderBulk();
 }
 
 let currentOrder = null;
@@ -525,13 +547,28 @@ function progressText(part) {
   return `${live.decided}/${live.total}`;
 }
 
+/** decided/total for any part: live for the open one, last read from disk for the rest. */
+function progressOf(id) {
+  if (session?.part?.id === id) return session.state.progress();
+  return partCache.get(id)?.progress ?? null;
+}
+
+/** The parts the picker lists, in path order ("hide completed" applied). */
+function listedParts() {
+  return visibleParts(libraryParts, {
+    hideCompleted: hideCompletedCheckbox.checked,
+    progressOf,
+    openId: session?.part?.id ?? null,
+  });
+}
+
 function renderPicker() {
   partPicker.style.display = libraryMode ? 'block' : 'none';
   if (!libraryMode) return;
 
   const currentId = session?.part?.id ?? partSelect.value;
   partSelect.innerHTML = '';
-  for (const part of libraryParts) {
+  for (const part of listedParts()) {
     const option = document.createElement('option');
     option.value = part.id;
     option.disabled = !part.sidecarPath;
@@ -541,6 +578,7 @@ function renderPicker() {
     partSelect.appendChild(option);
   }
   if (currentId) partSelect.value = currentId;
+  nextUndecidedButton.disabled = nextUndecided(libraryParts, { progressOf, currentId: session?.part?.id ?? null }) === null;
 }
 
 // ---------------------------------------------------------------------------
@@ -766,6 +804,49 @@ resetOverrideButton.addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Bulk accept / reject of what the filters currently show
+// ---------------------------------------------------------------------------
+
+let bulkPending = null; // { status, ids } while the confirmation is showing
+
+function shownPendingIds() {
+  if (!session) return [];
+  const filters = currentFilters();
+  return pendingShown(session.state.candidates(), { statusOf, passes: (c) => passesFilter(c, filters) });
+}
+
+function cancelBulk() {
+  bulkPending = null;
+  bulkConfirm.style.display = 'none';
+}
+
+function renderBulk() {
+  const count = shownPendingIds().length;
+  const editable = canReview();
+  bulkAcceptButton.textContent = `Accept ${count} shown`;
+  bulkRejectButton.textContent = `Reject ${count} shown`;
+  bulkAcceptButton.disabled = !editable || count === 0;
+  bulkRejectButton.disabled = !editable || count === 0;
+}
+
+function askBulk(status) {
+  const ids = shownPendingIds();
+  if (!canReview() || ids.length === 0) return;
+  bulkPending = { status, ids };
+  bulkConfirmText.textContent = `${status === 'accepted' ? 'Accept' : 'Reject'} ${ids.length} pending candidate${ids.length === 1 ? '' : 's'}?`;
+  bulkConfirm.style.display = 'flex';
+}
+
+bulkAcceptButton.addEventListener('click', () => { askBulk('accepted'); bulkAcceptButton.blur(); });
+bulkRejectButton.addEventListener('click', () => { askBulk('rejected'); bulkRejectButton.blur(); });
+bulkConfirmNo.addEventListener('click', () => { cancelBulk(); bulkConfirmNo.blur(); });
+bulkConfirmYes.addEventListener('click', () => {
+  if (bulkPending && canReview()) session.state.setStatusMany(bulkPending.ids, bulkPending.status);
+  cancelBulk();
+  bulkConfirmYes.blur();
+});
+
+// ---------------------------------------------------------------------------
 // Keyboard
 // ---------------------------------------------------------------------------
 //
@@ -813,6 +894,8 @@ window.addEventListener('keydown', (event) => {
     case 't': setEditMode('rotate'); break;
     case 's': setEditMode('scale'); break;
     case 'n': setAddMode(!addMode); break;
+    case ']': stepToPart(1); break;
+    case '[': stepToPart(-1); break;
     case 'escape':
       if (addMode) setAddMode(false);
       else if (selectedId !== null) deselect();
@@ -875,6 +958,7 @@ renderer.domElement.addEventListener('pointerup', (event) => {
 });
 
 confidenceFilter.addEventListener('input', () => {
+  cancelBulk();
   confidenceValueLabel.textContent = Number(confidenceFilter.value).toFixed(2);
   render();
 });
@@ -885,6 +969,7 @@ dotScale.addEventListener('input', () => {
 });
 
 exposureFilter.addEventListener('input', () => {
+  cancelBulk();
   exposureValueLabel.textContent = Number(exposureFilter.value).toFixed(2);
   render();
 });
@@ -922,7 +1007,11 @@ function frameModel(model) {
  * @param {object[]} decisions - saved decisions to apply (library parts only)
  */
 function openPart({ model, candidates, label, part = null, decisions = [], manual = [] }) {
-  if (currentModel) scene.remove(currentModel);
+  if (currentModel) {
+    scene.remove(currentModel);
+    disposeModel(currentModel); // otherwise every part visited stays in memory
+  }
+  cancelBulk();
   currentModel = model;
   scene.add(currentModel);
   frameModel(model);
@@ -958,9 +1047,13 @@ async function parseModelFile({ data, isBinary, fileName }) {
   return parseModel(data, fileName);
 }
 
+/** Changes whenever the part's sidecar or review file does, so a re-scan can tell what to reload. */
+const stampOf = (part) => `${part.sidecarModified}|${part.reviewModified}`;
+
 async function loadLibraryPartData(part) {
   const data = await library.loadPartData(part);
   partCache.set(part.id, {
+    stamp: stampOf(part),
     candidates: data.candidates,
     decisions: data.decisions,
     manual: data.manual,
@@ -969,31 +1062,129 @@ async function loadLibraryPartData(part) {
   return data;
 }
 
+let opening = false; // a part is being opened; further requests wait their turn (key repeat, double clicks)
+
 async function openLibraryPart(part) {
-  if (autosave && !(await autosave.flush())) {
-    sourceLabel.textContent = 'The last change could not be saved, so the part has not been switched - see the save indicator.';
-    renderPicker(); // put the selector back on the part that is still open
-    return false;
-  }
+  if (opening || part.id === session?.part?.id) return false;
+  opening = true;
   try {
+    if (autosave && !(await autosave.flush())) {
+      sourceLabel.textContent = 'The last change could not be saved, so the part has not been switched - see the save indicator.';
+      renderPicker(); // put the selector back on the part that is still open
+      return false;
+    }
     sourceLabel.textContent = `${part.id} (loading…)`;
+    const loadFresh = () => library.fetchModel(part).then(parseModelFile);
+    const preloaded = takePreload(part.id);
     const [model, data] = await Promise.all([
-      library.fetchModel(part).then(parseModelFile),
+      preloaded ? preloaded.catch(loadFresh) : loadFresh(),
       loadLibraryPartData(part),
     ]);
     openPart({ model, candidates: data.candidates, decisions: data.decisions, manual: data.manual, label: part.id, part });
+    setTimeout(schedulePreload, 200);
     return true;
   } catch (error) {
     console.error(`[viewer] Failed to open ${part.id}:`, error);
     sourceLabel.textContent = `${part.id} (failed to load: ${error.message})`;
+    renderPicker();
     return false;
+  } finally {
+    opening = false;
   }
 }
+
+const openLibraryPartById = (id) => {
+  const part = libraryParts.find((p) => p.id === id);
+  return part ? openLibraryPart(part) : Promise.resolve(false);
+};
+
+/** Next ([) or previous (]) detected part in the list as the picker shows it. */
+async function stepToPart(direction) {
+  if (!libraryMode) return;
+  const id = stepPart(listedParts(), session?.part?.id ?? null, direction);
+  if (id) await openLibraryPartById(id);
+}
+
+// While you work on one part, the next one's model is fetched and parsed in
+// the background so moving on is instant. Only one is kept.
+let preload = null; // { id, promise }
+
+function schedulePreload() {
+  if (!libraryMode) return;
+  const nextId = stepPart(listedParts(), session?.part?.id ?? null, 1);
+  if (!nextId || preload?.id === nextId) return;
+  const part = libraryParts.find((p) => p.id === nextId);
+  if (!part) return;
+  const entry = { id: nextId, promise: library.fetchModel(part).then(parseModelFile) };
+  preload = entry;
+  entry.promise.catch(() => { if (preload === entry) preload = null; }); // a failed preload just means a normal load later
+}
+
+function takePreload(id) {
+  if (preload?.id !== id) return null;
+  const { promise } = preload;
+  preload = null;
+  return promise;
+}
+
+// Re-scan the library folder: pick up files added, removed or changed outside
+// the viewer. Only parts whose files changed are re-read, and the open part
+// (and any unsaved change in it) is never touched; it stays listed even if its
+// model has gone from the disk.
+let refreshing = false;
+let lastRefreshAt = 0;
+
+async function refreshLibrary() {
+  if (!libraryMode || refreshing) return;
+  refreshing = true;
+  refreshButton.disabled = true;
+  try {
+    const parts = await library.listParts();
+    const open = session?.part ?? null;
+    if (open && !parts.some((p) => p.id === open.id)) {
+      parts.push(open);
+      parts.sort((a, b) => a.modelPath.localeCompare(b.modelPath));
+    }
+    libraryParts = parts;
+
+    const present = new Set(parts.map((p) => p.id));
+    for (const part of parts) if (!part.sidecarPath) partCache.delete(part.id);
+    for (const id of [...partCache.keys()]) if (!present.has(id)) partCache.delete(id);
+
+    await Promise.all(
+      parts
+        .filter((p) => p.sidecarPath && p.id !== open?.id && partCache.get(p.id)?.stamp !== stampOf(p))
+        .map((p) => loadLibraryPartData(p).catch((error) => console.warn(`[viewer] could not read ${p.id}:`, error)))
+    );
+    refreshLibraryRoles();
+    renderPicker();
+  } catch (error) {
+    console.warn('[viewer] library refresh failed:', error);
+  } finally {
+    refreshing = false;
+    refreshButton.disabled = false;
+    lastRefreshAt = Date.now();
+  }
+}
+
+refreshButton.addEventListener('click', () => { refreshLibrary(); refreshButton.blur(); });
+hideCompletedCheckbox.addEventListener('change', () => { hideCompletedCheckbox.blur(); renderPicker(); });
+nextUndecidedButton.addEventListener('click', async () => {
+  const id = nextUndecided(libraryParts, { progressOf, currentId: session?.part?.id ?? null });
+  nextUndecidedButton.blur();
+  if (id) await openLibraryPartById(id);
+});
+
+// Coming back to the tab (after copying files in, say) picks up changes without a click.
+window.addEventListener('focus', () => {
+  if (libraryMode && Date.now() - lastRefreshAt > 2000) refreshLibrary();
+});
 
 partSelect.addEventListener('change', async () => {
   const part = libraryParts.find((p) => p.id === partSelect.value);
   partSelect.blur(); // hand the keyboard back to the review shortcuts
   if (part) await openLibraryPart(part);
+  renderPicker(); // after a refused switch, put the selector back on the open part
 });
 
 async function startLibraryMode() {
@@ -1007,6 +1198,7 @@ async function startLibraryMode() {
     loadLibraryPartData(p).catch((error) => console.warn(`[viewer] could not read ${p.id}:`, error))
   ));
   refreshLibraryRoles();
+  lastRefreshAt = Date.now();
   renderPicker();
 
   const wanted = params.get('part');

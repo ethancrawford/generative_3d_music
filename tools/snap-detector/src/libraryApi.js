@@ -44,12 +44,12 @@ class LibraryError extends Error {
 
 const toPosix = (p) => p.split(path.sep).join('/');
 
-async function exists(filePath) {
+/** Last-modified time in ms, or null if the file doesn't exist. */
+async function modifiedTime(filePath) {
   try {
-    await fs.access(filePath);
-    return true;
+    return (await fs.stat(filePath)).mtimeMs;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -138,15 +138,19 @@ async function scanLibrary(libraryDir) {
       const stem = path.basename(entry.name, extension);
       const sidecar = path.join(directory, stem + SIDECAR_SUFFIX);
       const review = path.join(directory, stem + REVIEW_SUFFIX);
-      const [hasSidecar, hasReview] = await Promise.all([exists(sidecar), exists(review)]);
+      const [sidecarModified, reviewModified] = await Promise.all([modifiedTime(sidecar), modifiedTime(review)]);
       const relative = (p) => toPosix(path.relative(root, p));
 
       parts.push({
         id: relative(fullPath),
         name: stem,
         modelPath: relative(fullPath),
-        sidecarPath: hasSidecar ? relative(sidecar) : null,
-        reviewPath: hasReview ? relative(review) : null,
+        sidecarPath: sidecarModified !== null ? relative(sidecar) : null,
+        reviewPath: reviewModified !== null ? relative(review) : null,
+        // Last-modified times (ms), so a client re-scanning the library can
+        // reload only the files that changed.
+        sidecarModified,
+        reviewModified,
       });
     }
   }
