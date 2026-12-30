@@ -24,7 +24,7 @@ The two modes are intended to be able to be toggled by the user at will.
 - ✅ Procedural object placement with multiple algorithms
 - ✅ Object library with rich metadata
 - ⚠️ Network mode (client-server) implemented but not currently used
-- 🚧 Model loading, camera choreography (planned)
+- 🚧 Model loading, camera choreography
 
 **See [HANDOVER.md](HANDOVER.md) for complete implementation status and architecture details.**
 
@@ -174,7 +174,7 @@ The `ThreeObject` component marks entities that have Three.js resources requirin
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v26 or higher)
 - PNPM package manager
 - A modern web browser
 - Sonic Pi or other OSC-compatible software (optional)
@@ -330,7 +330,7 @@ Musical phrases, loops, and textural changes:
 /meso/harmony/shift <quality> <tension>
 ```
 
-#### MICRO Level (Frequent, per beat/note - Phase 2)
+#### MICRO Level (Frequent, per beat/note - Not yet implemented/used)
 Beat-level and note-level events (planned):
 ```
 /micro/beat/trigger <intensity> <beatNum> <barNum>
@@ -433,7 +433,7 @@ osc "/mode/set", "user"
 
 # Listen for updates from simulation
 use_osc_logging true
-osc_receive 8082
+id, position, type = sync "/osc*/objects/single/update"
 ```
 
 ## Project Structure
@@ -634,7 +634,7 @@ Message envelope structure:
 
 ## Future Development
 
-### Immediate Priorities (Next Developer)
+### Immediate Priorities
 
 #### 1. Camera Choreography
 Dynamic camera based on scene state:
@@ -661,7 +661,6 @@ Support .glb files beyond primitives:
 #### 3. Advanced Placement Algorithms
 Add more sophisticated placement patterns:
 - Wave Function Collapse algorithm for 'smart' placement of objects or composite object components
-- Path-based placement (objects along a curve)
 
 **Files to modify**:
 - `src/domain/visual/placement/` - Add new algorithm files
