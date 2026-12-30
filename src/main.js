@@ -145,7 +145,7 @@ class App {
     const sceneCollection = new Map();
     const cameraCollection = new Map();
     const viewCollections = new Map();
-    const cameraConfig = { projection: 'orthographic', aspect: this.container.clientWidth / this.container.clientHeight };
+    const cameraConfig = { projection: 'perspective', aspect: this.container.clientWidth / this.container.clientHeight };
 
     sceneCollection.set('main', createScene());
     cameraCollection.set('main', createCamera(cameraConfig));
