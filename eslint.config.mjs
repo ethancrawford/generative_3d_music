@@ -1,6 +1,6 @@
-import neostandard from 'neostandard'
-import globals from 'globals'
-import { defineConfig } from 'eslint/config'
+import neostandard from "neostandard"
+import globals from "globals"
+import { defineConfig } from "eslint/config"
 
 export default defineConfig([
   ...neostandard(),
@@ -9,12 +9,12 @@ export default defineConfig([
       globals: {
         ...globals.browser,
       },
-      ecmaVersion: 'latest',
-      sourceType: 'module',
+      ecmaVersion: "latest",
+      sourceType: "module",
     },
     rules: {
-      '@stylistic/max-len': ['error', { code: 120 }],
-      '@stylistic/quotes': ['error', 'double', { 'avoidEscape': true }]
+      "@stylistic/max-len": ["error", { code: 120 }],
+      "@stylistic/quotes": ["error", "double", { avoidEscape: true }]
     },
   },
 ])

@@ -9,7 +9,7 @@ const config = {
     // Server settings
     server: {
       port: parseInt(process.env.SERVER_PORT) || 8080,
-      host: process.env.SERVER_HOST || '0.0.0.0',
+      host: process.env.SERVER_HOST || "0.0.0.0",
       maxClients: parseInt(process.env.MAX_CLIENTS) || 20,
       // Access token for authentication
       // In production: generate with `crypto.randomBytes(32).toString('hex')` and store securely
@@ -20,7 +20,7 @@ const config = {
 
     // Client settings
     client: {
-      serverUrl: process.env.SERVER_URL || 'ws://localhost:8080',
+      serverUrl: process.env.SERVER_URL || "ws://localhost:8080",
       reconnectDelay: 1000,
       maxReconnectDelay: 32000,
       maxReconnectAttempts: 10,
@@ -38,11 +38,11 @@ const config = {
   // OSC Bridge configuration
   osc: {
     bridge: {
-      host: process.env.OSC_WS_HOST || 'localhost',
+      host: process.env.OSC_WS_HOST || "localhost",
       websocketPort: parseInt(process.env.OSC_WS_PORT) || 8081,
       inputPort: parseInt(process.env.OSC_IN_PORT) || 8080,
       outputPort: parseInt(process.env.OSC_OUT_PORT) || 8082,
-      outputAddress: process.env.OSC_OUT_ADDRESS || '127.0.0.1',
+      outputAddress: process.env.OSC_OUT_ADDRESS || "127.0.0.1",
     },
     emitter: {
       defaultInterval: 1000,
@@ -59,8 +59,8 @@ const config = {
   },
 
   scene: {
-    defaultArchetype: 'geometric_void',
-    defaultPalette: ['#1a1a2e', '#16213e', '#0f3460']
+    defaultArchetype: "geometric_void",
+    defaultPalette: ["#1a1a2e", "#16213e", "#0f3460"]
   },
 
   /**
@@ -74,19 +74,19 @@ const config = {
     lerpSpeed: 2.0,   // Units per second (reaches target in ~0.5 s at speed 2)
     profiles: {
       stark: {
-        ambient:     { color: 0x8888aa, intensity: 0.4 },
+        ambient: { color: 0x8888aa, intensity: 0.4 },
         directional: { color: 0xddeeff, intensity: 1.4 },
-        accent:      { color: 0x2244ff, intensity: 0.3 },
+        accent: { color: 0x2244ff, intensity: 0.3 },
       },
       soft: {
-        ambient:     { color: 0x886655, intensity: 0.7 },
+        ambient: { color: 0x886655, intensity: 0.7 },
         directional: { color: 0xfff5e0, intensity: 0.8 },
-        accent:      { color: 0x44aa66, intensity: 0.4 },
+        accent: { color: 0x44aa66, intensity: 0.4 },
       },
       dramatic: {
-        ambient:     { color: 0x330a00, intensity: 0.3 },
+        ambient: { color: 0x330a00, intensity: 0.3 },
         directional: { color: 0xff8833, intensity: 1.6 },
-        accent:      { color: 0xff2200, intensity: 0.8 },
+        accent: { color: 0xff2200, intensity: 0.8 },
       },
     },
   },
@@ -163,7 +163,7 @@ const config = {
     },
     shadows: {
       enabled: true,
-      type: 'PCFSoft', // 'Basic' | 'PCF' | 'PCFSoft' | 'VSM'
+      type: "PCFSoft", // 'Basic' | 'PCF' | 'PCFSoft' | 'VSM'
       mapSize: { width: 2048, height: 2048 },
       camera: {
         near: 0.5,
@@ -240,7 +240,7 @@ const config = {
 
   // Player queue configuration
   playerQueue: {
-    enabled: process.env.QUEUE_ENABLED === 'true' || false,
+    enabled: process.env.QUEUE_ENABLED === "true" || false,
     turnDuration: parseInt(process.env.TURN_DURATION) || 60000, // 60 seconds
     planningSlots: parseInt(process.env.PLANNING_SLOTS) || 10,
     warningTime: 10000, // Warn 10s before turn ends
@@ -249,17 +249,17 @@ const config = {
 
   // Logging configuration
   logging: {
-    level: process.env.LOG_LEVEL || 'info',
-    enableDebug: process.env.DEBUG === 'true' || false,
-    debugNamespaces: process.env.DEBUG || 'app:*',
+    level: process.env.LOG_LEVEL || "info",
+    enableDebug: process.env.DEBUG === "true" || false,
+    debugNamespaces: process.env.DEBUG || "app:*",
   },
 
   // Development settings
   development: {
-    verbose: process.env.NODE_ENV !== 'production',
-    useMockAuth: process.env.NODE_ENV !== 'production',
-    mockAccessToken: 'dev-token-12345',
-    enableHotReload: process.env.HOT_RELOAD === 'true' || false,
+    verbose: process.env.NODE_ENV !== "production",
+    useMockAuth: process.env.NODE_ENV !== "production",
+    mockAccessToken: "dev-token-12345",
+    enableHotReload: process.env.HOT_RELOAD === "true" || false,
   },
 
   // UI configuration
@@ -270,49 +270,49 @@ const config = {
     defaultPrimitive: 0, // CUBE
     defaultTool: 0, // SELECT
   },
-};
+}
 
 /**
  * Get a config value by path (e.g., 'network.server.port')
  */
 const getConfig = (path) => {
-  const value = path.split('.').reduce((obj, key) => obj?.[key], config);
+  const value = path.split(".").reduce((obj, key) => obj?.[key], config)
 
   if (value === undefined) {
-    throw new Error(`Configuration path not found: ${path}`);
+    throw new Error(`Configuration path not found: ${path}`)
   }
 
-  return value;
-};
+  return value
+}
 
 /**
  * Set a config value by path (useful for runtime configuration)
  */
 const setConfig = (path, value) => {
-  const keys = path.split('.');
-  const lastKey = keys.pop();
+  const keys = path.split(".")
+  const lastKey = keys.pop()
   const target = keys.reduce((obj, key) => {
     if (!obj[key]) {
-      obj[key] = {};
+      obj[key] = {}
     }
-    return obj[key];
-  }, config);
-  target[lastKey] = value;
-};
+    return obj[key]
+  }, config)
+  target[lastKey] = value
+}
 
 /**
  * Check if running in development mode
  */
 const isDevelopment = () => {
-  return process.env.NODE_ENV !== 'production';
-};
+  return process.env.NODE_ENV !== "production"
+}
 
 /**
  * Check if running in production mode
  */
 const isProduction = () => {
-  return process.env.NODE_ENV === 'production';
-};
+  return process.env.NODE_ENV === "production"
+}
 
 /**
  * Validate configuration on load
@@ -320,49 +320,49 @@ const isProduction = () => {
 const validateConfig = (cfg) => {
   // Required fields
   const required = [
-    'network.server.port',
-    'world.tickRate',
-    'osc.bridge.websocketPort',
-  ];
+    "network.server.port",
+    "world.tickRate",
+    "osc.bridge.websocketPort",
+  ]
 
   for (const path of required) {
     try {
-      getConfig(path);
+      getConfig(path)
     } catch (err) {
-      throw new Error(`Missing required config: ${path}`);
+      throw new Error(`Missing required config: ${path}`)
     }
   }
 
   // Validate ranges
   if (cfg.world.tickRate < 1 || cfg.world.tickRate > 120) {
-    throw new Error('world.tickRate must be between 1 and 120');
+    throw new Error("world.tickRate must be between 1 and 120")
   }
 
   if (cfg.network.server.port < 1024 || cfg.network.server.port > 65535) {
-    throw new Error('network.server.port must be between 1024 and 65535 inclusive');
+    throw new Error("network.server.port must be between 1024 and 65535 inclusive")
   }
 
   if (cfg.network.server.maxClients < 1 || cfg.network.server.maxClients > 30) {
-    throw new Error('network.server.maxClients must be between 1 and 30 inclusive');
+    throw new Error("network.server.maxClients must be between 1 and 30 inclusive")
   }
 
   if (cfg.interaction.mouse.dragThreshold < 0) {
-    throw new Error('interaction.mouse.dragThreshold must be positive');
+    throw new Error("interaction.mouse.dragThreshold must be positive")
   }
 
   if (cfg.snapping.threshold < 0) {
-    throw new Error('snapping.threshold must be positive');
+    throw new Error("snapping.threshold must be positive")
   }
 
-  return true;
-};
+  return true
+}
 
 // Validate on module load
 try {
-  validateConfig(config);
+  validateConfig(config)
 } catch (err) {
-  console.error('Configuration validation failed:', err.message);
-  throw err;
+  console.error("Configuration validation failed:", err.message)
+  throw err
 }
 
 export {
@@ -372,4 +372,4 @@ export {
   isDevelopment,
   isProduction,
   validateConfig
-};
+}
