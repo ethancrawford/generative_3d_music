@@ -5,10 +5,12 @@
   "type": "module",
   "description": "Offline geometry analysis + read-only viewer for auto-detected snap-point candidates on kitbash/imported models.",
   "bin": {
-    "snap-detect": "./bin/snap-detect.js"
+    "snap-detect": "./bin/snap-detect.js",
+    "snap-export": "./bin/snap-export.js"
   },
   "scripts": {
     "detect": "node bin/snap-detect.js",
+    "export-library": "node bin/snap-export.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "viewer": "vite --config viewer/vite.config.js",

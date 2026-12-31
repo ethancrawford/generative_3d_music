@@ -12,6 +12,9 @@ is under way: the review data model and the server that saves it exist (see
 
 ```
 bin/snap-detect.js     CLI: run detection against a model or directory
+bin/snap-export.js     CLI: export approved snap points into the main app
+src/libraryEntry.js    reviewed part -> object library entry, and merging into an existing file
+src/exportLibrary.js   reads the library folder, writes the app's files (Node)
 src/geometry/          pure, framework-free detection algorithms + tests
 src/review.js          review decisions (status, role, hand edits, hand-added candidates)
                        and how they re-attach to candidates after re-detection
@@ -262,8 +265,9 @@ numbers in the findings below, rather than guesses from the viewer alone.
 
 Slices 1 and 2 of the review workflow are built: select a candidate, accept or
 reject it, give it a role, edit its geometry, add candidates by hand, and have
-all of that saved beside the model automatically. Export into
-`object-library.json` and live re-detection in the browser are the next slices.
+all of that saved beside the model automatically. Exporting the result into the
+main app is described under "Exporting to the main app" below. Live
+re-detection in the browser is not built.
 
 ### Pointing the viewer at your library
 
@@ -421,6 +425,43 @@ undo/redo, reset and delete. The gizmo handles themselves aren't dragged by the
 script; a hook commits a transform exactly as releasing a handle does. It needs
 Playwright installed separately and isn't part of `pnpm test`.
 
+## Exporting to the main app
+
+```bash
+pnpm export-library --dry-run          # report only, writes nothing
+pnpm export-library                    # the library folder from config/local.json
+pnpm export-library path/to/kitbash    # or a specific folder
+```
+
+For every reviewed part this writes, in the main app:
+
+- an entry in `src/domain/visual/kitbash-library.json`, which the app loads
+  alongside `object-library.json`
+- a copy of the model in `public/assets/models/kitbash/`
+
+Only **accepted** candidates are exported, with hand edits applied, plus
+accepted hand-added ones. Accepted points without a role are exported with
+`role: null` and counted in the report.
+
+**Re-exporting is safe.** The exporter owns `type`, `model.path`, `boundingSize`
+and `snapPoints` and overwrites them every time. Everything else in an entry
+(name, category, tags, affinities, `model.scale`...) is filled in once, when the
+entry is created, and is yours to edit. Nothing is ever deleted from the file:
+entries this run didn't update are listed in the report.
+
+An entry's id comes from the model's path (`set_a/Cube_001.glb` becomes
+`kitbash_set_a_cube_001`), so renaming or moving a model creates a new entry and
+leaves the old one behind for you to remove.
+
+Snap points are in the model file's own space, unscaled. Refer to them by
+`role`: `sourceId` is only for tracing one back to the review, and changes when
+detection is re-run. `up` is derived from the normal (the axis a face's height is
+measured along), so it makes a part's roll repeatable but not yet something you
+can choose.
+
+The report warns about accepted points that no longer match the current
+detection; open the part in the viewer to redo or discard them.
+
 ## Findings from real kitbash data (first dogfooding pass)
 
 Ran the detector against two real assets (a faceted/threaded cylinder, a
@@ -550,10 +591,6 @@ role/reject territory, not a gap in the exposure heuristic.
 
 ## Known limitations (Phase 1, by design)
 
-- **No editing in the viewer yet.** Candidates are read-only there. The
-  data model and server for reviewing them are built (below); selection,
-  accept/reject, `TransformControls` adjustment and export into
-  `object-library.json` are the remaining Phase 2 slices.
 - **DRACO-compressed or texture-heavy glTFs**: the CLI loads geometry only
   (via `GLTFLoader.parse()` against a raw buffer, no DOM); DRACO decoding
   isn't wired up, so a DRACO-compressed source will fail to load. Most

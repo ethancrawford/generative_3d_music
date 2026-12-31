@@ -59,6 +59,7 @@ import defaultRules from './domain/rules/default-rules.json';
 // Domain services - Visual
 import { ObjectLibrary } from './domain/visual/ObjectLibrary.js';
 import objectDefinitions from './domain/visual/object-library.json';
+import kitbashDefinitions from './domain/visual/kitbash-library.json';
 import { SceneDirector } from './domain/visual/SceneDirector.js';
 import archetypeDefinitions from './domain/visual/archetype-definitions.json';
 import { AssemblyRegistry } from './domain/visual/assembly/AssemblyRegistry.js';
@@ -200,9 +201,10 @@ class App {
     // Visual domain - object library and scene director
     this.objectLibrary = new ObjectLibrary();
     this.objectLibrary.loadObjects(objectDefinitions);
+    this.objectLibrary.loadObjects(kitbashDefinitions); // written by tools/snap-detector's exporter
 
     this.modelCache = new ModelCache();
-    const modelRefs = objectDefinitions
+    const modelRefs = this.objectLibrary.getAllObjects()
           .filter(o => o.type === 'model')
           .map(o => ({ path: o.model.path, boundingSize: o.boundingSize }));
     this.modelCache.preloadAll(modelRefs).then(() => {
