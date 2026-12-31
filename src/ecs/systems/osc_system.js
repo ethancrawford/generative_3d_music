@@ -266,18 +266,18 @@ class OSCSystem extends System {
       return false
     }
 
-    const transform = entity.getComponent(Transform);
-    const objectType = this._describeObject(entity.getComponent(ThreeMesh)?.mesh);
+    const transform = entity.getComponent(Transform)
+    const objectType = this._describeObject(entity.getComponent(ThreeMesh)?.mesh)
     const message = {
       type: "osc-send",
       address: emitter.address,
       args: [
-        { type: 'i', value: entity.id },
-        { type: 'f', value: transform ? transform.position.x : 0 },
-        { type: 'f', value: transform ? transform.position.y : 0 },
-        { type: 'f', value: transform ? transform.position.z : 0 },
-        { type: 's', value: objectType },
-        ...Object.entries(emitter.params).map(([key, value]) => ({
+        { type: "i", value: entity.id },
+        { type: "f", value: transform ? transform.position.x : 0 },
+        { type: "f", value: transform ? transform.position.y : 0 },
+        { type: "f", value: transform ? transform.position.z : 0 },
+        { type: "s", value: objectType },
+        ...Object.entries(emitter.params).map(([_key, value]) => ({
           type: typeof value === "number" ? "f" : "s",
           value
         }))
@@ -304,14 +304,14 @@ class OSCSystem extends System {
    * @param {THREE.Object3D|null} [object]
    * @returns {string}
    */
-  _describeObject(object) {
-    if (!object) return 'unknown';
-    if (object.userData.isPlaceholder || !object.geometry) return 'Model';
-    return object.geometry.type;
+  _describeObject (object) {
+    if (!object) return "unknown"
+    if (object.userData.isPlaceholder || !object.geometry) return "Model"
+    return object.geometry.type
   }
 
-  triggerOnce(entity) {
-    const emitter = entity.getComponent(OSCEmitter);
+  triggerOnce (entity) {
+    const emitter = entity.getComponent(OSCEmitter)
     if (emitter && emitter.enabled) {
       this.sendOSCMessage(entity, emitter)
     }
