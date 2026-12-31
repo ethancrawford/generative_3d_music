@@ -708,6 +708,17 @@ export class ProceduralGenerationSystem extends System {
   }
 
   _growInstance (instance, blueprint, { count, mode }) {
+    if (instance.isComplete(blueprint)) {
+      if (import.meta.env?.DEV) {
+        console.log(
+          `[ProceduralGen] grow_assembly: "${blueprint.id}" is already complete`,
+          `(${blueprint.slots.length} slots, ownerId="${instance.ownerId}"), so nothing was added.`,
+          "Use a different ownerId to start another one."
+        )
+      }
+      return
+    }
+
     const limit = mode === "complete" ? Infinity : count
 
     for (let filled = 0; filled < limit; filled++) {
@@ -752,6 +763,12 @@ export class ProceduralGenerationSystem extends System {
     // 'performance' so assembly parts outlive the section that triggered them.
     const entity = this._createObjectEntity(objectMetadata, { ...instance.origin }, instance.ownerId, "performance")
     if (!entity) return false
+
+    // Before attaching: where the part goes depends on its size.
+    const { scale } = entity.getComponent(Transform)
+    scale.x *= blueprint.scale
+    scale.y *= blueprint.scale
+    scale.z *= blueprint.scale
 
     if (parent) this._attach(entity, slot.ownSnapRole, parent)
 

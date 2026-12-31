@@ -39,6 +39,7 @@
   {
     "id": "mechanical",
     "name": "Mechanical Parts",
+    "scale": 5,
     "slots": [
       {
         "id": "part1",
@@ -49,6 +50,18 @@
       },
       {
         "id": "rack",
+        "acceptsTags": [
+          "rack"
+        ],
+        "dependsOn": [
+          "part1"
+        ],
+        "attachTo": "part1",
+        "attachSnapRole": "bore",
+        "ownSnapRole": "wall"
+      },
+      {
+        "id": "rack_2",
         "acceptsTags": [
           "rack"
         ],

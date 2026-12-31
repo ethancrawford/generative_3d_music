@@ -7,6 +7,9 @@
  * already be filled before it can be, and (for non-root slots) how the
  * new part attaches via semantic snap-point roles.
  *
+ * `scale` (default 1) resizes the whole assembly. It multiplies each part's
+ * own scale, so parts keep their sizes relative to each other.
+ *
  * Each slot declares:
  *  - acceptsTags: ObjectLibrary tags a filler object must match
  *  - dependsOn: slot ids that must already be filled first
@@ -22,6 +25,7 @@ export class AssemblyBlueprint {
   constructor(definition) {
     this.id = definition.id;
     this.name = definition.name || definition.id;
+    this.scale = definition.scale ?? 1;
     this.slots = (definition.slots || []).map(slot => ({
       id: slot.id,
       acceptsTags: slot.acceptsTags || [],
