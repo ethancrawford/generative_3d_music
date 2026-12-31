@@ -269,11 +269,7 @@ class OSCSystem extends System {
     }
 
     const transform = entity.getComponent(Transform);
-    const meshComponent = entity.getComponent(ThreeMesh);
-    let primitiveType;
-    if (meshComponent && meshComponent.mesh) {
-      primitiveType = meshComponent.mesh.geometry.type;
-    }
+    const objectType = this._describeObject(entity.getComponent(ThreeMesh)?.mesh);
     const message = {
       type: 'osc-send',
       address: emitter.address,
@@ -282,7 +278,7 @@ class OSCSystem extends System {
         { type: 'f', value: transform ? transform.position.x : 0 },
         { type: 'f', value: transform ? transform.position.y : 0 },
         { type: 'f', value: transform ? transform.position.z : 0 },
-        { type: 's', value: primitiveType ? primitiveType : 'unknown' },
+        { type: 's', value: objectType },
         ...Object.entries(emitter.params).map(([key, value]) => ({
           type: typeof value === 'number' ? 'f' : 's',
           value: value
@@ -301,6 +297,19 @@ class OSCSystem extends System {
       error("Error sending OSC message:", err);
       return false;
     }
+  }
+
+  /**
+   * The `type` reported for an object: its geometry type for a primitive, or
+   * 'Model' for a loaded model. A model's root is a group with no geometry of
+   * its own, and until it loads the entity shows a stand-in primitive.
+   * @param {THREE.Object3D|null} [object]
+   * @returns {string}
+   */
+  _describeObject(object) {
+    if (!object) return 'unknown';
+    if (object.userData.isPlaceholder || !object.geometry) return 'Model';
+    return object.geometry.type;
   }
 
   triggerOnce(entity) {

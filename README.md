@@ -386,7 +386,7 @@ Configure your music software (e.g., Sonic Pi) to:
 Sent periodically by each object with:
 - `id`: Unique object identifier (integer)
 - `x`, `y`, `z`: Object position (floats)
-- `type`: Geometry type (string: 'BoxGeometry', 'SphereGeometry', etc.)
+- `type`: Geometry type for primitives (string: 'BoxGeometry', 'SphereGeometry', etc.), or 'Model' for loaded models
 - Additional parameters defined in object's OSCEmitter component
 
 #### `/objects/single/remove`

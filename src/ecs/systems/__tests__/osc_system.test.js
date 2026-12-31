@@ -3,6 +3,9 @@ import { OSCSystem } from '../osc_system.js';
 import { CoreWorld } from '../../../../server/simulation/core_world.js';
 import { StateStore } from '../../../state_store.js';
 import { EventBus } from '../../../event_bus.js';
+import { Group, Mesh, BoxGeometry } from 'three';
+import { OSCEmitter } from '../../components/osc_emitter.js';
+import { ThreeMesh } from '../../components/three_mesh.js';
 
 describe('OSCSystem', () => {
   let world;
@@ -20,6 +23,31 @@ describe('OSCSystem', () => {
 
   afterEach(async () => {
     await world.stop();
+  });
+
+  describe('Object updates', () => {
+    const addObject = (object) => {
+      const threeMesh = new ThreeMesh();
+      threeMesh.mesh = object;
+      return world.createEntity().addComponent(threeMesh).addComponent(new OSCEmitter('/objects/single/update'));
+    };
+
+    it('is expected to report primitives and models, without a model stopping the rest', () => {
+      system.ws?.close?.();
+      system.ws = { readyState: 1, send: vi.fn(), close: vi.fn() };
+      system.isConnected = true;
+
+      const model = new Group();
+      model.add(new Mesh(new BoxGeometry()));
+      const placeholder = new Mesh(new BoxGeometry());
+      placeholder.userData.isPlaceholder = true;
+      [model, placeholder, new Mesh(new BoxGeometry())].forEach(addObject);
+
+      system.update(0.016);
+
+      const types = system.ws.send.mock.calls.map(([json]) => JSON.parse(json).args[4].value);
+      expect(types).toEqual(['Model', 'Model', 'BoxGeometry']);
+    });
   });
 
   describe('Disposal', () => {
