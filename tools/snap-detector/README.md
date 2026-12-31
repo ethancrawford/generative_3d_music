@@ -457,7 +457,8 @@ Snap points are in the model file's own space, unscaled. Refer to them by
 `role`: `sourceId` is only for tracing one back to the review, and changes when
 detection is re-run. `up` is derived from the normal (the axis a face's height is
 measured along), so it makes a part's roll repeatable but not yet something you
-can choose.
+can choose. When the app attaches two parts, it turns the new one so the two `up`
+directions point the same way.
 
 The report warns about accepted points that no longer match the current
 detection; open the part in the viewer to redo or discard them.

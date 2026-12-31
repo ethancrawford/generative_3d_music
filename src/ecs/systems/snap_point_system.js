@@ -1,35 +1,33 @@
 import { createSnapPointMarker } from "../../factories/snap_point_marker.js";
+import { snapPointInWorld } from "../../domain/visual/snapping/snapGeometry.js";
 import { System } from "../core/system.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
 import { Snappable } from "../components/snappable.js";
-import { SnapPoint } from "../components/snap_point.js";
-import { ThreeMesh } from "../components/three_mesh.js";
 import { Transform } from "../components/transform.js";
-import { Disposable } from "../../utils/disposable.js";
-import { calculateWorldPosition } from "../utils/snap_geometry.js";
 
+const FREE_COLOUR = 0x00ff88;
+const CONNECTED_COLOUR = 0xff6b35;
+
+/**
+ * Draws markers for the snap points of objects placed by hand, and frees the
+ * snap points of whatever a removed object was attached to.
+ *
+ * The snap points themselves are data on each object's Snappable component.
+ */
 class SnapPointSystem extends System {
   constructor(world, eventBus, sceneCollection = null) {
     super(world);
     this.sceneCollection = sceneCollection;
     this.hasRendering = !!sceneCollection;
-    this.visualObjects = new Map();
+    this.markers = new Map(); // entity -> Mesh[], in snap point order
 
     this.registerSubscription(
-      eventBus.subscribe("object:moved", ({ entityId }) => {
-        this.updateSnapPointTransforms(entityId);
-      })
-    );
-    this.registerSubscription(
-      eventBus.subscribe("objects:entity:created", ({ entity }) => {
-        this.updateSnapPointTransforms(entity.id);
-        this.updateAllSnapPointVisuals();
-      })
+      eventBus.subscribe("objects:entity:created", ({ entity }) => this.createMarkers(entity))
     );
   }
 
   static get requiredComponents() {
-    return [SnapPoint, Transform, SceneAssignment];
+    return [Snappable, Transform, SceneAssignment];
   }
 
   static get runOn() {
@@ -37,151 +35,65 @@ class SnapPointSystem extends System {
   }
 
   onEntityRemoved(entity) {
-    this.removeVisual(entity);
-  }
+    this.removeMarkers(entity);
 
-  updateAllSnapPointVisuals() {
-    for (const entity of this.entities) {
-      if (!this.visualObjects.has(entity.id)) {
-        this.createVisual(entity);
-      }
-      this.updateSnapPoint(entity);
+    const connected = entity.getComponent(Snappable)?.snapPoints.some(snapPoint => snapPoint.isConnected);
+    if (!connected) return;
+    for (const other of this.entities) {
+      other.getComponent(Snappable).disconnectFrom(entity.id);
     }
-  }
-
-  createVisual(entity) {
-    if (!this.hasRendering) return;
-
-    const snapPoint = entity.getComponent(SnapPoint);
-    const sceneAssignment = entity.getComponent(SceneAssignment);
-    const visual = createSnapPointMarker({
-      colour: snapPoint.isConnected ? 0xff6b35 : 0x00ff88,
-    });
-    visual.userData.snapPointEntityId = entity.id;
-    visual.userData.isSnapPointVisual = true;
-
-    sceneAssignmentComp.sceneIds.forEach(sceneId => {
-      const scene = this.sceneCollection.get(sceneId);
-      if (scene) {
-        scene.add(visual);
-      }
-    });
-
-    this.visualObjects.set(entity.id, visual);
-  }
-
-
-  removeVisual(entity) {
-    if (!this.hasRendering) return;
-
-    const visual = this.visualObjects.get(entity.id);
-    if (!visual) return;
-
-    const sceneAssignment = entity.getComponent(SceneAssignment);
-    if (sceneAssignment) {
-      sceneAssignment.sceneIds.forEach(sceneId => {
-        const scene = this.sceneCollection.get(sceneId);
-        if (scene) {
-          scene.remove(visual);
-        }
-      });
-    }
-
-    // Clean up geometry and material
-    visual.geometry.dispose();
-    visual.material.dispose();
-
-    this.visualObjects.delete(entity.id);
   }
 
   update(deltaTime) {
-    for (const entity of this.entities) {
-      this.updateSnapPoint(entity);
+    for (const entity of this.markers.keys()) {
+      this.updateMarkers(entity);
     }
   }
 
-  updateSnapPoint(entity) {
-    const snapPoint = entity.getComponent(SnapPoint);
-    const transform = entity.getComponent(Transform);
-    const visual = this.visualObjects.get(entity.id);
+  createMarkers(entity) {
+    if (!this.hasRendering || this.markers.has(entity)) return;
 
-    if (!visual) return;
+    const snappable = entity.getComponent(Snappable);
+    if (!snappable || snappable.snapPoints.length === 0) return;
 
-    // Update visual position to match snap point's world transform
-    visual.position.set(
-      transform.position.x,
-      transform.position.y,
-      transform.position.z
-    );
-
-    // Update color based on connection state
-    const color = snapPoint.isConnected ? 0xff6b35 : 0x00ff88;
-    if (visual.material.color.getHex() !== color) {
-      visual.material.color.setHex(color);
+    const markers = snappable.snapPoints.map(() => {
+      const marker = createSnapPointMarker({ colour: FREE_COLOUR });
+      marker.userData.isSnapPointVisual = true;
+      return marker;
+    });
+    for (const sceneId of entity.getComponent(SceneAssignment).sceneIds) {
+      this.sceneCollection.get(sceneId)?.add(...markers);
     }
+    this.markers.set(entity, markers);
+    this.updateMarkers(entity);
+  }
 
-    // Optional: pulse animation when not connected to show they're interactive
-    // if (!snapPoint.isConnected) {
-    //   const time = Date.now() * 0.002;
-    //   const scale = 1.0 + Math.sin(time) * 0.15;
-    //   visual.scale.setScalar(scale);
-    // } else {
-    //   visual.scale.setScalar(1.0);
-    // }
+  updateMarkers(entity) {
+    const { snapPoints } = entity.getComponent(Snappable);
+    const transform = entity.getComponent(Transform);
+
+    this.markers.get(entity).forEach((marker, index) => {
+      const snapPoint = snapPoints[index];
+      marker.position.copy(snapPointInWorld(snapPoint, transform).position);
+      marker.material.color.setHex(snapPoint.isConnected ? CONNECTED_COLOUR : FREE_COLOUR);
+    });
+  }
+
+  removeMarkers(entity) {
+    this.markers.get(entity)?.forEach(marker => {
+      marker.removeFromParent();
+      marker.geometry.dispose();
+      marker.material.dispose();
+    });
+    this.markers.delete(entity);
   }
 
   dispose() {
-    console.log('[SnapPointSystem] dispose() called');
-
-    if (this.hasRendering) {
-      for (const [_entityId, visual] of this.visualObjects) {
-        // Remove from scenes
-        if (this.sceneCollection) {
-          for (const [_sceneId, scene] of this.sceneCollection) {
-            scene.remove(visual);
-          }
-        }
-
-        // Dispose Three.js resources
-        if (visual.geometry) {
-          visual.geometry.dispose();
-        }
-        if (visual.material) {
-          visual.material.dispose();
-        }
-      }
-      this.visualObjects.clear();
+    for (const entity of [...this.markers.keys()]) {
+      this.removeMarkers(entity);
     }
-
-    // Clear references
     this.sceneCollection = null;
-    this.eventBus = null;
     super.dispose();
-  }
-
-  /**
-   * Update snap point entity transforms based on parent movement
-   * Call this when parent objects move
-   */
-  updateSnapPointTransforms(parentEntityId) {
-    const parentEntity = Array.from(this.world.entities).find(e => e.id === parentEntityId);
-    if (!parentEntity) return;
-
-    const snappable = parentEntity.getComponent(Snappable);
-    if (!snappable) return;
-
-    // Update all child snap point entities
-    snappable.snapPointEntityIds.forEach(snapPointId => {
-      const snapPointEntity = Array.from(this.world.entities).find(e => e.id === snapPointId);
-      if (!snapPointEntity) return;
-
-      const transform = snapPointEntity.getComponent(Transform);
-      const worldPos = calculateWorldPosition(snapPointEntity, parentEntity);
-
-      transform.position.x = worldPos.x;
-      transform.position.y = worldPos.y;
-      transform.position.z = worldPos.z;
-    });
   }
 }
 

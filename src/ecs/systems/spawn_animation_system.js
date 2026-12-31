@@ -36,7 +36,12 @@ export class SpawnAnimationSystem extends System {
       }
     }
 
-    toUntrack.forEach(entity => this.removeEntity(entity));
+    // Remove the component too: otherwise the entity still matches this system,
+    // and adding any other component to it would replay the last frame.
+    toUntrack.forEach(entity => {
+      entity.removeComponent(SpawnAnimation);
+      this.removeEntity(entity);
+    });
   }
 
   /**

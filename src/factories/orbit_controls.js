@@ -1,5 +1,5 @@
 import * as THREE from "three"; 
-import { OrbitControls } from "three/examples/jsm/Addons.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { getConfig } from "../../config/default.js";
 
 function createOrbitControls(camera, domElement) {

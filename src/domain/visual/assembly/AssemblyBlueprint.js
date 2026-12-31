@@ -14,9 +14,9 @@
  *    (by semantic role) this slot attaches to (null/omitted for roots)
  *  - ownSnapRole: which of this slot's own snap points aligns to that
  *    attachment point
- *  - snapRoles: { roleName: snapPointIndex } - assigns semantic roles
- *    onto whichever object fills this slot, by index into that object's
- *    snap-point creation order (see cubeSnapPointDefinitions() etc.)
+ *
+ * Roles belong to the parts: each ObjectLibrary entry gives them to its own
+ * `snapPoints`, so any part offering the roles a slot needs can fill it.
  */
 export class AssemblyBlueprint {
   constructor(definition) {
@@ -28,13 +28,39 @@ export class AssemblyBlueprint {
       dependsOn: slot.dependsOn || [],
       attachTo: slot.attachTo || null,
       attachSnapRole: slot.attachSnapRole || null,
-      ownSnapRole: slot.ownSnapRole || null,
-      snapRoles: slot.snapRoles || {}
+      ownSnapRole: slot.ownSnapRole || null
     }));
   }
 
   getRootSlots() {
     return this.slots.filter(s => !s.attachTo);
+  }
+
+  /**
+   * Snap point roles a part must offer to fill a slot: its own attachment
+   * point, plus one for every slot that attaches to it. A role is listed as
+   * many times as it's needed.
+   * @returns {string[]}
+   */
+  rolesNeededBy(slot) {
+    const attached = this.slots.filter(s => s.attachTo === slot.id).map(s => s.attachSnapRole);
+    return slot.attachTo ? [slot.ownSnapRole, ...attached] : attached;
+  }
+
+  /**
+   * Whether an ObjectLibrary entry can fill a slot: it has an accepted tag
+   * and enough snap points of every role needed.
+   */
+  accepts(slot, objectMetadata) {
+    if (!slot.acceptsTags.some(tag => objectMetadata.tags.includes(tag))) return false;
+
+    const offered = (objectMetadata.snapPoints ?? []).map(snapPoint => snapPoint.role);
+    return this.rolesNeededBy(slot).every(role => {
+      const index = role ? offered.indexOf(role) : -1;
+      if (index === -1) return false;
+      offered.splice(index, 1);
+      return true;
+    });
   }
 
   getSlot(slotId) {

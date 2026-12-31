@@ -35,7 +35,7 @@ export class AssemblyInstance {
   }
 
   entityIdForSlot(slotId) {
-    return this.filledSlots.get(slotId) || null;
+    return this.filledSlots.get(slotId) ?? null;
   }
 
   /**

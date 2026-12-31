@@ -47,9 +47,7 @@ export class DespawnAnimationSystem extends System {
         // Ensure transparency is enabled so fade strategies work correctly.
         // The cube factory already sets transparent:true from config, but
         // guard here in case a future object type does not.
-        if (mesh?.material) {
-          mesh.material.transparent = true;
-        }
+        this._forEachMaterial(mesh, material => { material.transparent = true; });
       }
 
       anim.elapsed += deltaTime;
@@ -91,9 +89,19 @@ export class DespawnAnimationSystem extends System {
    * @param {number}          t    normalised progress 0?1
    */
   _applyFade(mesh, t) {
-    if (mesh?.material) {
-      mesh.material.opacity = 1 - t;
-    }
+    this._forEachMaterial(mesh, material => { material.opacity = 1 - t; });
+  }
+
+  /**
+   * Visit every material under an object: a loaded model is a group whose
+   * meshes hold the materials, not a single mesh.
+   * @param {THREE.Object3D|null} object
+   * @param {(material: THREE.Material) => void} callback
+   */
+  _forEachMaterial(object, callback) {
+    object?.traverse(child => {
+      if (child.material) [child.material].flat().forEach(callback);
+    });
   }
 
   /**

@@ -8,11 +8,7 @@
         "acceptsTags": [
           "reactor_core"
         ],
-        "dependsOn": [],
-        "snapRoles": {
-          "ring_mount_a": 2,
-          "ring_mount_b": 3
-        }
+        "dependsOn": []
       },
       {
         "id": "ring_a",
@@ -24,11 +20,7 @@
         ],
         "attachTo": "core",
         "attachSnapRole": "ring_mount_a",
-        "ownSnapRole": "core_side",
-        "snapRoles": {
-          "core_side": 0,
-          "spire_mount": 1
-        }
+        "ownSnapRole": "core_side"
       },
       {
         "id": "spire",

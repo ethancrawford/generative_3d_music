@@ -65,7 +65,7 @@ function torusSnapPointDefinitions(count = 8, radius = 1.5) {
     const y = Math.sin(angle) * radius;
 
     snapPoints.push({
-      pos: new Vector3(x, y, 0),
+      position: new Vector3(x, y, 0),
       normal:  new Vector3(Math.cos(angle), Math.sin(angle), 0),
       type: "radial"
     });

@@ -8,8 +8,7 @@ import { Entity } from "../../src/ecs/core/entity.js";
 import { Active } from "../../src/ecs/components/active.js";
 import { Lifecycle } from "../../src/ecs/components/lifecycle.js";
 import { SceneAssignment } from "../../src/ecs/components/scene_assignment.js";
-import { Transform } from "../../src/ecs/components/transform.js";
-import { SnapPoint } from "../../src/ecs/components/snap_point.js";
+import { SnapPoint } from "../../src/domain/visual/snapping/SnapPoint.js";
 import { Snappable } from "../../src/ecs/components/snappable.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
@@ -227,6 +226,7 @@ class CoreWorld {
 
       const entityId = args?.entityId;
       const createSnapPoints = args?.createSnapPoints !== false;
+      const snapPointDefinitions = args?.snapPoints;
 
       let entity = this.createEntity(entityId).addComponent(new SceneAssignment(["main"]));
       const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
@@ -234,13 +234,11 @@ class CoreWorld {
       entity = factories['component'](entity, args)
         .addComponent(new PrimitiveType(type))
         .addComponent(new OSCEmitter("/objects/single/update"))
-        .addComponent(new Snappable());
+        .addComponent(new Snappable(
+          createSnapPoints ? (snapPointDefinitions ?? snapDefs()).map(def => new SnapPoint(def)) : []
+        ));
 
       this.eventBus.emit('world:state:changed', this.getSerializableState());
-
-      if (createSnapPoints) {
-        this.createSnapPoints(entity, snapDefs());
-      }
 
       log(`[CoreWorld] Created entity ${entity.id}`);
       return entity;
@@ -284,16 +282,6 @@ class CoreWorld {
         );
       }
 
-      const snappable = objectData.getComponent(Snappable);
-      if (snappable) {
-        snappable.snapPointEntityIds.forEach(snapPointId => {
-          const snapPointEntity = Array.from(this.entities).find(e => e.id === snapPointId);
-          if (snapPointEntity) {
-            this.removeEntity(snapPointEntity);
-          }
-        });
-      }
-
       this.removeEntity(objectData);
       log(`[CoreWorld] Removed entity ${id}`);
       return true;
@@ -301,47 +289,6 @@ class CoreWorld {
       const error = err instanceof SimulationError || err instanceof EntityError
         ? err
         : new SimulationError('remove_object', err, { data });
-
-      this.errorHandler.handle(error);
-      throw error;
-    }
-  }
-
-  createSnapPoints(entity, snapPointDefinitions) {
-    try {
-      if (!Array.isArray(snapPointDefinitions)) {
-        throw new SimulationError(
-          'create_snap_points',
-          new Error('snapPointDefinitions must be an array'),
-          { entityId: entity.id, snapPointDefinitions }
-        );
-      }
-
-      const parentSceneAssignment = entity.getComponent(SceneAssignment);
-
-      snapPointDefinitions.forEach((def, index) => {
-        try {
-          const snapPointEntity = this.createEntity()
-                                      .addComponent(new SnapPoint(def.pos, def.normal, def.type || "surface"))
-                                      .addComponent(new Transform(def.pos.x, def.pos.y, def.pos.z));
-          snapPointEntity.getComponent(SnapPoint).parentEntityId = entity.id;
-
-          if (parentSceneAssignment) {
-            snapPointEntity.addComponent(new SceneAssignment(parentSceneAssignment.sceneIds));
-          }
-          entity.getComponent(Snappable).snapPointEntityIds.push(snapPointEntity.id);
-        } catch (err) {
-          throw new SimulationError(
-            'create_snap_point',
-            err,
-            { entityId: entity.id, snapPointIndex: index, definition: def }
-          );
-        }
-      });
-    } catch (err) {
-      const error = err instanceof SimulationError
-        ? err
-        : new SimulationError('create_snap_points', err, { entityId: entity.id });
 
       this.errorHandler.handle(error);
       throw error;

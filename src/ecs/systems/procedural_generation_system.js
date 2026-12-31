@@ -9,9 +9,7 @@ import { DespawnAnimation } from "../components/despawn_animation.js"
 import { ThreeMesh } from "../components/three_mesh.js"
 import { AssemblyMembership } from "../components/assembly_membership.js"
 import { Snappable } from "../components/snappable.js"
-import { SnapPoint } from "../components/snap_point.js"
-import { Quaternion, Euler } from "three"
-import { calculateWorldPosition, calculateWorldNormal } from "../utils/snap_geometry.js"
+import { snapPointInWorld, placementOnto } from "../../domain/visual/snapping/snapGeometry.js"
 import { ThreeObject } from "../components/three_object.js"
 import { SceneAssignment } from "../components/scene_assignment.js"
 import { Transform } from "../components/transform.js"
@@ -206,6 +204,14 @@ export class ProceduralGenerationSystem extends System {
         if (entity) {
           this.stats.objectsCreated++
 
+          // Only free-standing objects get their default behaviour. Behaviours
+          // set position and rotation outright, so on an assembly part they
+          // would pull it off the part it's attached to.
+          if (objectMetadata.type === "primitive" && objectMetadata.defaultBehaviour) {
+            const { type, params } = objectMetadata.defaultBehaviour
+            entity.addComponent(new Behaviour(type, params))
+          }
+
           if (import.meta.env?.DEV) {
             console.log(
               `[ProceduralGen] Created ${objectMetadata.name} at`,
@@ -245,7 +251,7 @@ export class ProceduralGenerationSystem extends System {
       // Create object using existing world.createObject method
       const entity = this.world.createObject({
         type: primitiveType,
-        args: { position }
+        args: { position, snapPoints: objectMetadata.snapPoints }
       })
 
       const meshComponent = entity.getComponent(ThreeMesh)
@@ -257,10 +263,6 @@ export class ProceduralGenerationSystem extends System {
       }
       if (meshComponent && meshComponent.mesh && meshComponent.mesh.material) {
         meshComponent.mesh.material.color.set(color)
-      }
-      if (objectMetadata.defaultBehaviour) {
-        const { type, params } = objectMetadata.defaultBehaviour
-        entity.addComponent(new Behaviour(type, params))
       }
 
       if (ownerId || persistence !== "section") {
@@ -281,15 +283,12 @@ export class ProceduralGenerationSystem extends System {
 
   /**
    * Spawns a model-backed entity. Returns a placeholder entity immediately
-   * (an ordinary primitive scaled to best-effort match the model's known
+   * (an ordinary primitive sized to best-effort match the model's known
    * bounding size) and asynchronously swaps in the real model mesh once
    * it has loaded.
    *
-   * NOTE: grow_assembly does not use this path yet - models have authored
-   * snapPoints rather than the geometrically-derived ones primitives get,
-   * and the placeholder/swap would need those reconciled with whatever
-   * the eventual model provides. Deferred until assemblies actually need
-   * model parts.
+   * Only the mesh is a placeholder: the entity has the model's own snap points
+   * and final scale from the start, so other parts can attach to it at once.
    */
   _createModelEntity (objectMetadata, position, ownerId, persistence, palette) {
     if (!this.modelCache || !this.sceneCollection) {
@@ -322,7 +321,13 @@ export class ProceduralGenerationSystem extends System {
       return null
     }
 
-    const entity = this.world.createObject({ type: primitiveType, args: { position } })
+    const entity = this.world.createObject({
+      type: primitiveType,
+      args: { position, snapPoints: objectMetadata.snapPoints ?? [] }
+    })
+    // Uniform, since there's no per-axis authored scale concept.
+    const scale = objectMetadata.model.scale ?? objectMetadata.spawning?.defaultScale ?? 1
+    entity.getComponent(Transform).scale = { x: scale, y: scale, z: scale }
     entity.getComponent(ThreeMesh).mesh.userData.isPlaceholder = true
 
     if (ownerId || persistence !== "section") {
@@ -333,7 +338,7 @@ export class ProceduralGenerationSystem extends System {
       || this.modelCache.getKnownBoundingSize(objectMetadata.model.path)?.toArray()
 
     if (boundingSize) {
-      this._scalePlaceholderToBoundingSize(entity, placeholderTypeName, boundingSize)
+      this._sizePlaceholder(entity, placeholderTypeName, boundingSize)
     }
     // else: no size estimate available yet - placeholder spawns at default
     // scale. Accepted edge case; only affects a model's very first
@@ -379,12 +384,18 @@ export class ProceduralGenerationSystem extends System {
     }
   }
 
-  _scalePlaceholderToBoundingSize (entity, placeholderTypeName, boundingSize) {
+  /**
+   * Resizes the placeholder's geometry, not its Transform: the Transform's
+   * scale is the model's, and snap points are positioned with it.
+   * @private
+   */
+  _sizePlaceholder (entity, placeholderTypeName, boundingSize) {
     const base = this._getPrimitiveBaseDimensions(placeholderTypeName)
-    const transform = entity.getComponent(Transform)
-    transform.scale.x = base.x > 0 ? boundingSize[0] / base.x : 1
-    transform.scale.y = base.y > 0 ? boundingSize[1] / base.y : 1
-    transform.scale.z = base.z > 0 ? boundingSize[2] / base.z : 1
+    entity.getComponent(ThreeMesh).mesh.geometry.scale(
+      base.x > 0 ? boundingSize[0] / base.x : 1,
+      base.y > 0 ? boundingSize[1] / base.y : 1,
+      base.z > 0 ? boundingSize[2] / base.z : 1
+    )
   }
 
   /**
@@ -397,7 +408,6 @@ export class ProceduralGenerationSystem extends System {
     const threeMesh = entity.getComponent(ThreeMesh)
     const threeObject = entity.getComponent(ThreeObject)
     const sceneAssignment = entity.getComponent(SceneAssignment)
-    const transform = entity.getComponent(Transform)
     const oldMesh = threeMesh.mesh
 
     const clone = templateScene.clone(true)
@@ -405,6 +415,12 @@ export class ProceduralGenerationSystem extends System {
     clone.traverse(child => {
       if (!child.isMesh) return
       child.userData.entityId = entity.id
+
+      // Object3D.clone() shares materials with the template, so without this
+      // fading or recolouring one copy would affect every other.
+      child.material = Array.isArray(child.material)
+        ? child.material.map(mat => mat.clone())
+        : child.material.clone()
 
       const materials = Array.isArray(child.material) ? child.material : [child.material]
       materials.forEach(mat => {
@@ -432,13 +448,6 @@ export class ProceduralGenerationSystem extends System {
       scene.remove(oldMesh)
       scene.add(clone)
     })
-
-    // Final resting scale for the real model - uniform, since there's no
-    // per-axis authored scale concept yet beyond this single factor.
-    const finalScale = objectMetadata.model.scale ?? objectMetadata.spawning?.defaultScale ?? 1
-    transform.scale.x = finalScale
-    transform.scale.y = finalScale
-    transform.scale.z = finalScale
 
     threeMesh.mesh = clone
     if (threeObject) threeObject.object = clone
@@ -699,20 +708,11 @@ export class ProceduralGenerationSystem extends System {
   }
 
   _growInstance (instance, blueprint, { count, mode }) {
-    const fillOne = () => {
-      if (instance.isComplete(blueprint)) return false
-      const slot = instance.nextFillableSlot(blueprint)
-      if (!slot) return false
-      this._fillAssemblySlot(instance, blueprint, slot)
-      return true
-    }
+    const limit = mode === "complete" ? Infinity : count
 
-    if (mode === "complete") {
-      while (fillOne()) { /* keep going until no fillable slot remains */ }
-    } else {
-      for (let i = 0; i < count; i++) {
-        if (!fillOne()) break
-      }
+    for (let filled = 0; filled < limit; filled++) {
+      const slot = instance.nextFillableSlot(blueprint)
+      if (!slot || !this._fillAssemblySlot(instance, blueprint, slot)) break
     }
 
     if (instance.isComplete(blueprint) && instance.status !== "complete") {
@@ -721,24 +721,39 @@ export class ProceduralGenerationSystem extends System {
     }
   }
 
+  /**
+   * Fill one slot with a random suitable part. Works out where the part goes
+   * before creating it, so a slot that can't be filled leaves nothing behind.
+   * @returns {boolean} whether the slot was filled
+   * @private
+   */
   _fillAssemblySlot (instance, blueprint, slot) {
-    const candidates = this.objectLibrary.query({ anyTags: slot.acceptsTags })
+    const candidates = this.objectLibrary.getAllObjects().filter(part => blueprint.accepts(slot, part))
     if (candidates.length === 0) {
-      console.warn(`[ProceduralGen] grow_assembly: no object matches slot "${slot.id}" tags`, slot.acceptsTags)
-      return
+      console.warn(
+        `[ProceduralGen] grow_assembly: nothing in the library fits slot "${slot.id}".`,
+        "It needs a part with one of these tags:", slot.acceptsTags,
+        "and snap points with these roles:", blueprint.rolesNeededBy(slot)
+      )
+      return false
     }
+
+    const parent = slot.attachTo ? this._findAttachmentPoint(instance, slot) : null
+    if (slot.attachTo && !parent) {
+      console.warn(
+        `[ProceduralGen] grow_assembly: slot "${slot.attachTo}" has no free "${slot.attachSnapRole}"`,
+        `snap point for "${slot.id}" to attach to`
+      )
+      return false
+    }
+
     const objectMetadata = candidates[Math.floor(Math.random() * candidates.length)]
 
-    // NOTE (flagged below): persistence chosen as 'performance' so assembly
-    // parts outlive the section that triggered them.
+    // 'performance' so assembly parts outlive the section that triggered them.
     const entity = this._createObjectEntity(objectMetadata, { ...instance.origin }, instance.ownerId, "performance")
-    if (!entity) return
+    if (!entity) return false
 
-    this._assignSnapRoles(entity, slot.snapRoles)
-
-    if (slot.attachTo) {
-      this._alignToAttachmentPoint(entity, instance, slot)
-    }
+    if (parent) this._attach(entity, slot.ownSnapRole, parent)
 
     entity.addComponent(new AssemblyMembership(instance.id, slot.id))
     instance.fillSlot(slot.id, entity.id)
@@ -748,67 +763,36 @@ export class ProceduralGenerationSystem extends System {
       slotId: slot.id,
       entityId: entity.id
     })
+    return true
   }
 
-  _assignSnapRoles (entity, snapRoles) {
-    if (!snapRoles || Object.keys(snapRoles).length === 0) return
-    const snappable = entity.getComponent(Snappable)
-    if (!snappable) return
-
-    Object.entries(snapRoles).forEach(([role, index]) => {
-      const snapPointEntityId = snappable.snapPointEntityIds[index]
-      const snapPointEntity = Array.from(this.world.entities).find(e => e.id === snapPointEntityId)
-      const snapPoint = snapPointEntity?.getComponent(SnapPoint)
-      if (snapPoint) {
-        snapPoint.role = role
-      } else {
-        console.warn(`[ProceduralGen] grow_assembly: could not assign role "${role}" (index ${index})`)
-      }
-    })
+  /**
+   * The already-placed part a slot attaches to, and the snap point to use on it.
+   * @returns {{ entity: Entity, snapPoint: SnapPoint }|null}
+   * @private
+   */
+  _findAttachmentPoint (instance, slot) {
+    const entityId = instance.entityIdForSlot(slot.attachTo)
+    const entity = Array.from(this.world.entities).find(e => e.id === entityId)
+    const snapPoint = entity?.getComponent(Snappable)?.findFree(slot.attachSnapRole)
+    return snapPoint ? { entity, snapPoint } : null
   }
 
-  _alignToAttachmentPoint (entity, instance, slot) {
-    const parentEntityId = instance.entityIdForSlot(slot.attachTo)
-    const parentEntity = Array.from(this.world.entities).find(e => e.id === parentEntityId)
-    if (!parentEntity) return
-
-    const parentSnap = this._findSnapPointByRole(parentEntity, slot.attachSnapRole)
-    const ownSnap = this._findSnapPointByRole(entity, slot.ownSnapRole)
-    if (!parentSnap || !ownSnap) {
-      console.warn(`[ProceduralGen] grow_assembly: unresolved snap roles for slot "${slot.id}"`)
-      return
-    }
-
-    const targetWorldPos = calculateWorldPosition(parentSnap, parentEntity)
-    const targetWorldNormal = calculateWorldNormal(parentSnap, parentEntity)
-    const ownSnapPoint = ownSnap.getComponent(SnapPoint)
-    const ownLocalPos = ownSnapPoint.localPosition
-    const ownLocalNormal = ownSnapPoint.localNormal
-
-    // Rotate the new part so its own snap normal faces directly opposite the
-    // parent's snap normal (the two attachment faces meet flush).
-    // NOTE: setFromUnitVectors resolves the tilt but not roll around the
-    // shared normal axis - fine for rotationally symmetric primitives, but
-    // an asymmetric part (e.g. a model with a distinct "front") could end up
-    // attached at an arbitrary roll. Not solving that now; flagging it as a
-    // known limitation for when models are involved.
-    const desiredWorldNormal = targetWorldNormal.clone().negate()
-    const rotation = new Quaternion().setFromUnitVectors(ownLocalNormal, desiredWorldNormal)
-
-    // Newly spawned entities have identity rotation, so ownLocalPos is still
-    // a pure local-space offset - rotate it to see where the snap point lands
-    // once the part itself is rotated into place.
-    const rotatedOwnOffset = ownLocalPos.clone().applyQuaternion(rotation)
-
+  /**
+   * Move a new part so its snap point meets the parent's, and connect the two.
+   * @private
+   */
+  _attach (entity, ownSnapRole, parent) {
+    const ownSnap = entity.getComponent(Snappable).findFree(ownSnapRole)
     const transform = entity.getComponent(Transform)
-    const euler = new Euler().setFromQuaternion(rotation)
-    transform.rotation.x = euler.x
-    transform.rotation.y = euler.y
-    transform.rotation.z = euler.z
+    const target = snapPointInWorld(parent.snapPoint, parent.entity.getComponent(Transform))
 
-    transform.position.x = targetWorldPos.x - rotatedOwnOffset.x
-    transform.position.y = targetWorldPos.y - rotatedOwnOffset.y
-    transform.position.z = targetWorldPos.z - rotatedOwnOffset.z
+    const { position, rotation } = placementOnto(ownSnap, transform.scale, target)
+    transform.position = position
+    transform.rotation = rotation
+
+    ownSnap.connectedTo = parent.entity.id
+    parent.snapPoint.connectedTo = entity.id
   }
 
   /**

@@ -1,7 +1,6 @@
 import { Transform } from "../../src/ecs/components/transform.js";
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
-import { Snappable } from "../../src/ecs/components/snappable.js";
 import { Lifecycle } from "../../src/ecs/components/lifecycle.js";
 import { SceneAssignment } from "../../src/ecs/components/scene_assignment.js";
 
@@ -50,7 +49,6 @@ class SimulationState {
 
     const transform = entity.getComponent(Transform);
     const oscEmitter = entity.getComponent(OSCEmitter);
-    const snappable = entity.getComponent(Snappable);
     const lifecycle = entity.getComponent(Lifecycle);
     const sceneAssignment = entity.getComponent(SceneAssignment);
 
@@ -91,10 +89,7 @@ class SimulationState {
         maxAge: lifecycle.maxAge
       } : null,
 
-      scenes: sceneAssignment ? [...sceneAssignment.sceneIds] : [],
-
-      // Snapping info (IDs only, actual snap points are child entities)
-      snapPointIds: snappable ? [...snappable.snapPointEntityIds] : []
+      scenes: sceneAssignment ? [...sceneAssignment.sceneIds] : []
     };
   }
 

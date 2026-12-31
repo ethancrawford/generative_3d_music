@@ -59,8 +59,8 @@ function createMaterial(materialArgs) {
 
 function cylinderSnapPointDefinitions() {
   return [
-    { pos: new Vector3(0, 1, 0), normal: new Vector3(0, 1, 0), type: "circular" },
-    { pos: new Vector3(0, -1, 0), normal: new Vector3(0, -1, 0), type: "circular" },
+    { position: new Vector3(0, 1, 0), normal: new Vector3(0, 1, 0), type: "circular" },
+    { position: new Vector3(0, -1, 0), normal: new Vector3(0, -1, 0), type: "circular" },
   ]
 }
 

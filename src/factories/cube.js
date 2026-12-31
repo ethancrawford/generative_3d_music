@@ -57,12 +57,12 @@ function createMaterial(materialArgs) {
 
 function cubeSnapPointDefinitions() {
   return [
-    { pos: new Vector3(0, 1, 0), normal: new Vector3(0, 1, 0), type: "face" },
-    { pos: new Vector3(0, -1, 0), normal: new Vector3(0, -1, 0), type: "face" },
-    { pos: new Vector3(1, 0, 0), normal: new Vector3(1, 0, 0), type: "face" },
-    { pos: new Vector3(-1, 0, 0), normal: new Vector3(-1, 0, 0), type: "face" },
-    { pos: new Vector3(0, 0, 1), normal: new Vector3(0, 0, 1), type: "face" },
-    { pos: new Vector3(0, 0, -1), normal: new Vector3(0, 0, -1), type: "face" },
+    { position: new Vector3(0, 1, 0), normal: new Vector3(0, 1, 0), type: "face" },
+    { position: new Vector3(0, -1, 0), normal: new Vector3(0, -1, 0), type: "face" },
+    { position: new Vector3(1, 0, 0), normal: new Vector3(1, 0, 0), type: "face" },
+    { position: new Vector3(-1, 0, 0), normal: new Vector3(-1, 0, 0), type: "face" },
+    { position: new Vector3(0, 0, 1), normal: new Vector3(0, 0, 1), type: "face" },
+    { position: new Vector3(0, 0, -1), normal: new Vector3(0, 0, -1), type: "face" },
   ];
 }
 

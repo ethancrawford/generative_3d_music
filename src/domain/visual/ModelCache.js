@@ -1,5 +1,5 @@
 import { Box3, Vector3 } from "three";
-import { GLTFLoader } from "three/examples/jsm/Addons.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
  * Loads and caches glTF model templates for cloning at spawn time.
