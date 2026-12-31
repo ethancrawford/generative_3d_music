@@ -266,34 +266,17 @@ class OSCSystem extends System {
       return false
     }
 
-<<<<<<< Updated upstream
     const transform = entity.getComponent(Transform);
     const objectType = this._describeObject(entity.getComponent(ThreeMesh)?.mesh);
-=======
-    const transform = entity.getComponent(Transform)
-    const meshComponent = entity.getComponent(ThreeMesh)
-    let primitiveType
-    if (meshComponent && meshComponent.mesh) {
-      primitiveType = meshComponent.mesh.geometry.type
-    }
->>>>>>> Stashed changes
     const message = {
       type: "osc-send",
       address: emitter.address,
       args: [
-<<<<<<< Updated upstream
         { type: 'i', value: entity.id },
         { type: 'f', value: transform ? transform.position.x : 0 },
         { type: 'f', value: transform ? transform.position.y : 0 },
         { type: 'f', value: transform ? transform.position.z : 0 },
         { type: 's', value: objectType },
-=======
-        { type: "i", value: entity.id },
-        { type: "f", value: transform ? transform.position.x : 0 },
-        { type: "f", value: transform ? transform.position.y : 0 },
-        { type: "f", value: transform ? transform.position.z : 0 },
-        { type: "s", value: primitiveType || "unknown" },
->>>>>>> Stashed changes
         ...Object.entries(emitter.params).map(([key, value]) => ({
           type: typeof value === "number" ? "f" : "s",
           value
