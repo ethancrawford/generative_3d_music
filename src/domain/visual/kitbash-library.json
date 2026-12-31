@@ -1,0 +1,2384 @@
+[
+  {
+    "id": "kitbash_glb_bike_chain1_bike_chain1",
+    "name": "Bike_chain1",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Bike_chain1/Bike_chain1.glb"
+    },
+    "boundingSize": [
+      0.092289,
+      0.052138,
+      0.045401
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.012482,
+        "position": [
+          0,
+          0.025404,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain1__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.012482,
+        "position": [
+          0.046888,
+          0.025404,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain1__rim_005"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.012482,
+        "position": [
+          0,
+          -0.025404,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain1__rim_008"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.012482,
+        "position": [
+          0.046888,
+          -0.025404,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain1__rim_011"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_bike_chain2_bike_chain2",
+    "name": "Bike_chain2",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Bike_chain2/Bike_chain2.glb"
+    },
+    "boundingSize": [
+      0.092283,
+      0.048501,
+      0.045154
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0.047129,
+          0.024251,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0.047129,
+          0.018714,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0,
+          0.024251,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0,
+          0.018714,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_003"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0.047129,
+          -0.024251,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_004"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0.047129,
+          -0.018714,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_005"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0,
+          -0.024251,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_006"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.012546,
+        "position": [
+          0,
+          -0.018714,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Bike_chain2__rim_007"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_circular_saw_blade_circular_saw_blade",
+    "name": "Circular_saw_blade",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Circular_saw_blade/Circular_saw_blade.glb"
+    },
+    "boundingSize": [
+      1.549934,
+      0.01153,
+      1.549933
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.135019,
+        "position": [
+          0,
+          0.00462,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Circular_saw_blade__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.135019,
+        "position": [
+          0,
+          -0.00462,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Circular_saw_blade__rim_001"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_gear_rack_gear_rack",
+    "name": "Gear_rack",
+    "category": "geometric",
+    "tags": [
+      "kitbash",
+      "rack"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Gear_rack/Gear_rack.glb"
+    },
+    "boundingSize": [
+      2.228876,
+      0.064433,
+      0.102146
+    ],
+    "snapPoints": [
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.102146,
+          "h": 2.228876
+        },
+        "position": [
+          1.114369,
+          0.032217,
+          -0.008948
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Gear_rack__flat_000"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.064433,
+          "h": 2.228876
+        },
+        "position": [
+          1.114369,
+          0,
+          0.033725
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Gear_rack__flat_001"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.102146,
+          "h": 2.228876
+        },
+        "position": [
+          1.114369,
+          -0.032217,
+          -0.008948
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Gear_rack__flat_002"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_hose_barb_hose_barb",
+    "name": "Hose_barb",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Hose_barb/Hose_barb.glb"
+    },
+    "boundingSize": [
+      0.226436,
+      0.77336,
+      0.261465
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.097179,
+        "position": [
+          -0.0037,
+          -0.000191,
+          -0.000218
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Hose_barb__rim_013"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.096452,
+        "position": [
+          0,
+          0.771386,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Hose_barb__rim_025"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_lock_washer_lock_washer",
+    "name": "Lock_Washer",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Lock_Washer/Lock_Washer.glb"
+    },
+    "boundingSize": [
+      0.36383,
+      0.030505,
+      0.364549
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.182274,
+        "position": [
+          0,
+          0.011975,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Lock_Washer__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.095355,
+        "position": [
+          0,
+          0.011975,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Lock_Washer__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.182274,
+        "position": [
+          0,
+          -0.011975,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Lock_Washer__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.095355,
+        "position": [
+          0,
+          -0.011975,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Lock_Washer__rim_003"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_mechanical_part1_mechanical_part1",
+    "name": "Mechanical_part1",
+    "category": "geometric",
+    "tags": [
+      "kitbash",
+      "part1"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Mechanical_part1/Mechanical_part1.glb"
+    },
+    "boundingSize": [
+      0.857973,
+      0.484367,
+      0.688382
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.688382,
+          "h": 0.857973
+        },
+        "position": [
+          0,
+          -0.035834,
+          -0.161917
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__flat_000"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.647278,
+          "h": 0.098773
+        },
+        "position": [
+          -0.428987,
+          0.013553,
+          -0.161917
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part1__flat_001"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.176721,
+          "h": 0.438984
+        },
+        "position": [
+          0,
+          0.058261,
+          0.182274
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__flat_002"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.16989,
+          "h": 0.436805
+        },
+        "position": [
+          0,
+          0.062666,
+          -0.506108
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__flat_013"
+      },
+      {
+        "role": "wall",
+        "type": "face",
+        "size": {
+          "w": 0.647278,
+          "h": 0.098773
+        },
+        "position": [
+          0.428987,
+          0.013553,
+          -0.161917
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part1__flat_014"
+      },
+      {
+        "role": "bore",
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.108461,
+        "position": [
+          0,
+          0.26629,
+          0.182274
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          -0.329319,
+          0.06294,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          -0.329319,
+          -0.035834,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          -0.329319,
+          0.06294,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_003"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          -0.329319,
+          -0.035834,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_004"
+      },
+      {
+        "role": "bore",
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.108461,
+        "position": [
+          0,
+          0.26629,
+          -0.506108
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_005"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          0.329319,
+          0.06294,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_006"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          0.329319,
+          -0.035834,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_007"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          0.329319,
+          0.06294,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_008"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          0.329319,
+          -0.035834,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_009"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          -0.329319,
+          0.037849,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_010"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          -0.329319,
+          0.037849,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_011"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          -0.329319,
+          0.037849,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_012"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          -0.329319,
+          0.037849,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_013"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          0.329319,
+          0.037849,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_014"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          0.329319,
+          0.037849,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_015"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.050511,
+        "position": [
+          0.329319,
+          0.037849,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_016"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.038993,
+        "position": [
+          0.329319,
+          0.037849,
+          -0.323833
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part1__rim_017"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_mechanical_part2_mechanical_part2",
+    "name": "Mechanical_part2",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Mechanical_part2/Mechanical_part2.glb"
+    },
+    "boundingSize": [
+      0.364562,
+      0.178536,
+      0.801681
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.239402,
+          "h": 0.123175
+        },
+        "position": [
+          0.124299,
+          0,
+          0.223872
+        ],
+        "normal": [
+          0.974484,
+          0,
+          0.224458
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_001"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.364562,
+          "h": 0.364562
+        },
+        "position": [
+          0,
+          0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_002"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.239402,
+          "h": 0.123175
+        },
+        "position": [
+          -0.124299,
+          0,
+          0.223872
+        ],
+        "normal": [
+          -0.974484,
+          0,
+          0.224458
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_004"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.239402,
+          "h": 0.123175
+        },
+        "position": [
+          0.124299,
+          0,
+          -0.223872
+        ],
+        "normal": [
+          0.974484,
+          0,
+          -0.224458
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_006"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.239402,
+          "h": 0.123175
+        },
+        "position": [
+          -0.124299,
+          0,
+          -0.223872
+        ],
+        "normal": [
+          -0.974484,
+          0,
+          -0.224458
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_007"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.364562,
+          "h": 0.364562
+        },
+        "position": [
+          0,
+          -0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__flat_009"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.055727,
+        "position": [
+          0,
+          0.061588,
+          0.296624
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.182374,
+        "position": [
+          0,
+          0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.131416,
+        "position": [
+          0,
+          0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.131416,
+        "position": [
+          0,
+          0.069157,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_003"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.09883,
+        "position": [
+          0,
+          0.069157,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_004"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.055727,
+        "position": [
+          0,
+          0.061588,
+          -0.296624
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_005"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.055727,
+        "position": [
+          0,
+          -0.061588,
+          0.296624
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_006"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.182374,
+        "position": [
+          0,
+          -0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_007"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.131416,
+        "position": [
+          0,
+          -0.089268,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_008"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.131416,
+        "position": [
+          0,
+          -0.069157,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_009"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.09883,
+        "position": [
+          0,
+          -0.069157,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_010"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.055727,
+        "position": [
+          0,
+          -0.061588,
+          -0.296624
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part2__rim_011"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_mechanical_part3_mechanical_part3",
+    "name": "Mechanical_part3",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Mechanical_part3/Mechanical_part3.glb"
+    },
+    "boundingSize": [
+      0.693111,
+      0.03018,
+      0.693111
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.693111,
+          "h": 0.693111
+        },
+        "position": [
+          0,
+          0.01509,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part3__flat_000"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.693111,
+          "h": 0.693111
+        },
+        "position": [
+          0,
+          -0.01509,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Mechanical_part3__flat_001"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_propeller_2blade_propeller_2blade",
+    "name": "Propeller_2blade",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/Propeller_2blade/Propeller_2blade.glb"
+    },
+    "boundingSize": [
+      0.122863,
+      0.032309,
+      0.789164
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.017207,
+        "position": [
+          0,
+          -0.004825,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Propeller_2blade__rim_000"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.032174,
+        "position": [
+          0,
+          0.027484,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Propeller_2blade__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.032174,
+        "position": [
+          0,
+          -0.004825,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Propeller_2blade__rim_003"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.017207,
+        "position": [
+          0,
+          0.027484,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "Propeller_2blade__rim_005"
+      }
+    ]
+  },
+  {
+    "id": "kitbash_glb_v_belt_pulley_v_belt_pulley",
+    "name": "V_belt_pulley",
+    "category": "geometric",
+    "tags": [
+      "kitbash"
+    ],
+    "type": "model",
+    "model": {
+      "scale": 1,
+      "path": "/assets/models/kitbash/GLB/V_belt_pulley/V_belt_pulley.glb"
+    },
+    "boundingSize": [
+      1.392237,
+      0.181539,
+      1.392237
+    ],
+    "snapPoints": [
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 1.392237,
+          "h": 1.392237
+        },
+        "position": [
+          0,
+          0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_000"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.181539,
+          "h": 0.213936
+        },
+        "position": [
+          0,
+          0,
+          -0.610719
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_001"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.495709,
+          "h": 0.123695
+        },
+        "position": [
+          0.020889,
+          0,
+          -0.366323
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_003"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.240368,
+          "h": 0.240593
+        },
+        "position": [
+          0,
+          0.088982,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_004"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.496536,
+          "h": 0.041779
+        },
+        "position": [
+          0,
+          0.061848,
+          -0.367087
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_005"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.495709,
+          "h": 0.123695
+        },
+        "position": [
+          -0.020889,
+          0,
+          -0.366323
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_006"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.181539,
+          "h": 0.213936
+        },
+        "position": [
+          -0.528898,
+          0,
+          0.30536
+        ],
+        "normal": [
+          0.866025,
+          0,
+          -0.5
+        ],
+        "up": [
+          0.5,
+          0,
+          0.866025
+        ],
+        "sourceId": "V_belt_pulley__flat_007"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.123695,
+          "h": 0.495709
+        },
+        "position": [
+          -0.32769,
+          0,
+          0.165071
+        ],
+        "normal": [
+          -0.5,
+          0,
+          -0.866025
+        ],
+        "up": [
+          0.866025,
+          0,
+          -0.5
+        ],
+        "sourceId": "V_belt_pulley__flat_008"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.284036,
+          "h": 0.450186
+        },
+        "position": [
+          -0.317907,
+          0.061848,
+          0.183543
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_009"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.123695,
+          "h": 0.495709
+        },
+        "position": [
+          -0.306801,
+          0,
+          0.201252
+        ],
+        "normal": [
+          0.5,
+          0,
+          0.866025
+        ],
+        "up": [
+          0.866025,
+          0,
+          -0.5
+        ],
+        "sourceId": "V_belt_pulley__flat_010"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.181539,
+          "h": 0.213936
+        },
+        "position": [
+          0.528898,
+          0,
+          0.30536
+        ],
+        "normal": [
+          -0.866025,
+          0,
+          -0.5
+        ],
+        "up": [
+          0.5,
+          0,
+          -0.866025
+        ],
+        "sourceId": "V_belt_pulley__flat_011"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.123695,
+          "h": 0.495709
+        },
+        "position": [
+          0.306801,
+          0,
+          0.201252
+        ],
+        "normal": [
+          -0.5,
+          0,
+          0.866025
+        ],
+        "up": [
+          0.866025,
+          0,
+          0.5
+        ],
+        "sourceId": "V_belt_pulley__flat_012"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.284036,
+          "h": 0.450186
+        },
+        "position": [
+          0.317907,
+          0.061848,
+          0.183543
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_013"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.123695,
+          "h": 0.495709
+        },
+        "position": [
+          0.32769,
+          0,
+          0.165071
+        ],
+        "normal": [
+          0.5,
+          0,
+          -0.866025
+        ],
+        "up": [
+          0.866025,
+          0,
+          0.5
+        ],
+        "sourceId": "V_belt_pulley__flat_014"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 1.392237,
+          "h": 1.392237
+        },
+        "position": [
+          0,
+          -0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_015"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.240368,
+          "h": 0.240593
+        },
+        "position": [
+          0,
+          -0.088982,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_017"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.496536,
+          "h": 0.041779
+        },
+        "position": [
+          0,
+          -0.061848,
+          -0.367087
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_018"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.284036,
+          "h": 0.450186
+        },
+        "position": [
+          -0.317907,
+          -0.061848,
+          0.183543
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_019"
+      },
+      {
+        "role": null,
+        "type": "face",
+        "size": {
+          "w": 0.284036,
+          "h": 0.450186
+        },
+        "position": [
+          0.317907,
+          -0.061848,
+          0.183543
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__flat_020"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.696119,
+        "position": [
+          0,
+          0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_001"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.615587,
+        "position": [
+          0,
+          0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_002"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.083328,
+        "position": [
+          0,
+          0.088982,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_005"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "boss",
+        "size": 0.696119,
+        "position": [
+          0,
+          -0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_007"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.615587,
+        "position": [
+          0,
+          -0.09077,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_008"
+      },
+      {
+        "role": null,
+        "type": "circular",
+        "feature": "hole",
+        "size": 0.083328,
+        "position": [
+          0,
+          -0.088982,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          1,
+          0,
+          0
+        ],
+        "sourceId": "V_belt_pulley__rim_011"
+      }
+    ]
+  }
+]

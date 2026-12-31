@@ -35,5 +35,30 @@
         "ownSnapRole": "base"
       }
     ]
+  },
+  {
+    "id": "mechanical",
+    "name": "Mechanical Parts",
+    "slots": [
+      {
+        "id": "part1",
+        "acceptsTags": [
+          "part1"
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "rack",
+        "acceptsTags": [
+          "rack"
+        ],
+        "dependsOn": [
+          "part1"
+        ],
+        "attachTo": "part1",
+        "attachSnapRole": "bore",
+        "ownSnapRole": "wall"
+      }
+    ]
   }
 ]

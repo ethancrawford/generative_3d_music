@@ -1,0 +1,875 @@
+{
+  "version": 1,
+  "source": "Mechanical_part1",
+  "savedAt": "2026-12-31T12:05:36.772Z",
+  "decisions": [
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -5.975244460514726e-17,
+          -0.03583350377952482,
+          -0.16191660573704386
+        ],
+        "normal": [
+          -1.1308666751819052e-26,
+          -1,
+          0
+        ],
+        "size": 0.7685137732642969
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_000"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.4289867281913755,
+          0.013553204014897336,
+          -0.16191660612821573
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "size": 0.25285136877449665
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Mechanical_part1__flat_001"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -4.488744018797102e-17,
+          0.12393038663090593,
+          0.18227435590267996
+        ],
+        "normal": [
+          -2.6923269708484643e-25,
+          5.798903346593887e-9,
+          1
+        ],
+        "size": 0.6301370306962505
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Mechanical_part1__flat_002",
+      "override": {
+        "position": [
+          -4.488744018797102e-17,
+          0.05826117143001826,
+          0.18227435590267996
+        ],
+        "normal": [
+          -4.1359030627651384e-25,
+          5.798903346593886e-9,
+          1
+        ],
+        "size": {
+          "w": 0.17672146037709419,
+          "h": 0.4389841934889598
+        }
+      }
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.18213656656034755,
+          0.19915012189191617,
+          -0.1619166036730293
+        ],
+        "normal": [
+          -0.9997729753908128,
+          0.02130722126888527,
+          0
+        ],
+        "size": 0.3772394573473072
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_003"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.17539353668689725,
+          0.31325592100620253,
+          -0.1619166061282157
+        ],
+        "normal": [
+          -0.9659259489848958,
+          0.25881858719502393,
+          0
+        ],
+        "size": 0.1478906527790815
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_004"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.16456804424524302,
+          0.3429987132549285,
+          -0.16191660612821585
+        ],
+        "normal": [
+          -0.9063075061141933,
+          0.4226188641803288,
+          0
+        ],
+        "size": 0.14789056084942526
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_005"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.1487422361969948,
+          0.37040978670120256,
+          -0.16191660612821587
+        ],
+        "normal": [
+          -0.8191518433017001,
+          0.5735767233905392,
+          0
+        ],
+        "size": 0.14789050834205328
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_006"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.1283969802422857,
+          0.3946563394914553,
+          -0.1619166061282069
+        ],
+        "normal": [
+          -0.7071077794785225,
+          0.7071057828931632,
+          0
+        ],
+        "size": 0.14789068897301957
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_007"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.10415044075266419,
+          0.41500162554664294,
+          -0.161916606128223
+        ],
+        "normal": [
+          -0.5735760915727826,
+          0.8191522857052229,
+          0
+        ],
+        "size": 0.14789059925416412
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_008"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.07673934102058418,
+          0.43082740902900707,
+          -0.16191660612821587
+        ],
+        "normal": [
+          -0.4226175288545168,
+          0.9063081287867287,
+          0
+        ],
+        "size": 0.1478905483109818
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_009"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.046996558085083934,
+          0.4416528940200803,
+          -0.1619166061282157
+        ],
+        "normal": [
+          -0.25881972616154497,
+          0.9659256437995954,
+          0
+        ],
+        "size": 0.14789059535960877
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_010"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.015825806185603142,
+          0.4471491426229478,
+          -0.16191660612821576
+        ],
+        "normal": [
+          -0.08715527811638556,
+          0.9961947387416055,
+          0
+        ],
+        "size": 0.14789058492093793
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_011"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -0.32244774720376274,
+          0.06293991208076478,
+          -0.16191659914374512
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.3877935125846578
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_012"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          -2.9960248993384484e-17,
+          0.12393038663090224,
+          -0.506107571410987
+        ],
+        "normal": [
+          1.0769307883393857e-24,
+          -1.0769307883393857e-24,
+          -1
+        ],
+        "size": 0.6301370306962505
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Mechanical_part1__flat_013",
+      "override": {
+        "position": [
+          -2.9960248993384484e-17,
+          0.0626656712100202,
+          -0.506107571410987
+        ],
+        "normal": [
+          1.0769307883393856e-24,
+          -1.076930788339385e-24,
+          -1
+        ],
+        "size": {
+          "w": 0.16989015081699407,
+          "h": 0.4368046774947712
+        }
+      }
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.4289867281913755,
+          0.013553204014897333,
+          -0.1619166061282157
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ],
+        "size": 0.25285136877449665
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Mechanical_part1__flat_014"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.18213656656034755,
+          0.1991501218919162,
+          -0.1619166036730293
+        ],
+        "normal": [
+          0.9997729753908128,
+          0.02130722126888527,
+          0
+        ],
+        "size": 0.3772394573473072
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_015"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.17539353668689725,
+          0.3132559210062025,
+          -0.16191660612821573
+        ],
+        "normal": [
+          0.9659259489848958,
+          0.25881858719502393,
+          0
+        ],
+        "size": 0.1478906527790815
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_016"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.16456804424524302,
+          0.34299871325492853,
+          -0.16191660612821582
+        ],
+        "normal": [
+          0.9063075061141933,
+          0.4226188641803288,
+          0
+        ],
+        "size": 0.14789056084942526
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_017"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.1487422361969948,
+          0.3704097867012025,
+          -0.16191660612821587
+        ],
+        "normal": [
+          0.8191518433017001,
+          0.5735767233905392,
+          0
+        ],
+        "size": 0.1478905083420533
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_018"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.12839698024228569,
+          0.3946563394914553,
+          -0.1619166061282069
+        ],
+        "normal": [
+          0.7071077794785225,
+          0.7071057828931632,
+          0
+        ],
+        "size": 0.14789068897301957
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_019"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.10415044075266419,
+          0.4150016255466431,
+          -0.16191660612822303
+        ],
+        "normal": [
+          0.5735760915727826,
+          0.8191522857052229,
+          0
+        ],
+        "size": 0.14789059925416412
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_020"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.07673934102058416,
+          0.43082740902900707,
+          -0.16191660612821587
+        ],
+        "normal": [
+          0.4226175288545168,
+          0.9063081287867287,
+          0
+        ],
+        "size": 0.1478905483109818
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_021"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.046996558085083934,
+          0.4416528940200803,
+          -0.1619166061282157
+        ],
+        "normal": [
+          0.25881972616154497,
+          0.9659256437995954,
+          0
+        ],
+        "size": 0.14789059535960877
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_022"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.015825806185603142,
+          0.4471491426229478,
+          -0.16191660612821576
+        ],
+        "normal": [
+          0.08715527811638556,
+          0.9961947387416055,
+          0
+        ],
+        "size": 0.14789058492093793
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_023"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          0.3224477472037628,
+          0.06293991208076477,
+          -0.16191659914374515
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.3877935125846578
+      },
+      "status": "rejected",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__flat_024"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          2.8051262503951158e-18,
+          0.26628991642221933,
+          0.18227435648441315
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "size": 0.10846085811610784,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": "bore",
+      "lastSeenId": "Mechanical_part1__rim_000"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194288284084,
+          0.06293991208076477,
+          7.967701125652589e-19
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138305530471,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_001"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.32931942308535034,
+          -0.03583350405097008,
+          -5.570856971073275e-19
+        ],
+        "normal": [
+          0,
+          -0.9999999999999999,
+          0
+        ],
+        "size": 0.03899322289602408,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_002"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194288284072,
+          0.06293991208076477,
+          -0.32383320629596185
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138563179718,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_003"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194230853485,
+          -0.03583350405097008,
+          -0.323833199983739
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "size": 0.03899322651483273,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_004"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          2.8051262503951158e-18,
+          0.26628991642221933,
+          -0.5061075687408447
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "size": 0.10846085811610784,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": "bore",
+      "lastSeenId": "Mechanical_part1__rim_005"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194288284084,
+          0.06293991208076477,
+          7.967701125652589e-19
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138305530471,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_006"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.32931942308535034,
+          -0.03583350405097008,
+          -5.570856971073275e-19
+        ],
+        "normal": [
+          0,
+          -0.9999999999999999,
+          0
+        ],
+        "size": 0.03899322289602408,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_007"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194288284072,
+          0.06293991208076477,
+          -0.32383320629596185
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138563179718,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_008"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194230853485,
+          -0.03583350405097008,
+          -0.323833199983739
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "size": 0.03899322651483273,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_009"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194288284084,
+          0.03784927725791931,
+          -1.6433383891834921e-18
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138305530472,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_010"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.32931942308535034,
+          0.03784927725791931,
+          -6.127942668180602e-19
+        ],
+        "normal": [
+          0,
+          0.9999999999999999,
+          0
+        ],
+        "size": 0.03899322289602408,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_011"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194288284072,
+          0.03784927725791931,
+          -0.32383320629596185
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138563179718,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_012"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          -0.3293194230853485,
+          0.03784927725791931,
+          -0.323833199983739
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.03899322651483273,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_013"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194288284084,
+          0.03784927725791931,
+          -1.6433383891834921e-18
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138305530472,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_014"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.32931942308535034,
+          0.03784927725791931,
+          -6.127942668180602e-19
+        ],
+        "normal": [
+          0,
+          0.9999999999999999,
+          0
+        ],
+        "size": 0.03899322289602408,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_015"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194288284072,
+          0.03784927725791931,
+          -0.32383320629596185
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.05051138563179718,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_016"
+    },
+    {
+      "signature": {
+        "class": "circular",
+        "position": [
+          0.3293194230853485,
+          0.03784927725791931,
+          -0.323833199983739
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.03899322651483273,
+        "feature": "hole"
+      },
+      "status": "accepted",
+      "role": null,
+      "lastSeenId": "Mechanical_part1__rim_017"
+    }
+  ],
+  "manual": []
+}

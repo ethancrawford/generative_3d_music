@@ -6,7 +6,7 @@ snap-point candidates on kitbash/imported models.
 This began as Phase 1 of `docs/snap-point-detector-phase-1-plan.md` from the
 main repo — detection and viewing. Phase 2, interactive review and editing,
 is under way: the review data model and the server that saves it exist (see
-"Reviewing candidates" below); the viewer UI that uses them does not yet.
+"Reviewing candidates" below).
 
 ## What's here
 

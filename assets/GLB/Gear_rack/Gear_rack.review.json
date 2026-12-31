@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "source": "Gear_rack",
+  "savedAt": "2026-12-31T12:06:42.861Z",
+  "decisions": [
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          1.1143691636328208,
+          0.03221664205193488,
+          -0.008947628929450576
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "size": 0.47714908646159737
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Gear_rack__flat_000"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          1.1143692013065472,
+          -1.1208487290799082e-19,
+          0.03372471034526838
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "size": 0.3789641167438416
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Gear_rack__flat_001"
+    },
+    {
+      "signature": {
+        "class": "face",
+        "position": [
+          1.114369163632822,
+          -0.032216642051934856,
+          -0.008947628929450575
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "size": 0.47714908646159737
+      },
+      "status": "accepted",
+      "role": "wall",
+      "lastSeenId": "Gear_rack__flat_002"
+    }
+  ],
+  "manual": []
+}
