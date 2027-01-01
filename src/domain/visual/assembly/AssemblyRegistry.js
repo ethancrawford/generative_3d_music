@@ -29,7 +29,14 @@ export class AssemblyRegistry {
         console.error('[AssemblyRegistry] Blueprint missing id, skipping:', def);
         return;
       }
-      this.blueprints.set(def.id, new AssemblyBlueprint(def));
+      const blueprint = new AssemblyBlueprint(def);
+      const unknown = blueprint.unknownStartSlots();
+      if (unknown.length > 0) {
+        console.error(
+          `[AssemblyRegistry] Blueprint "${def.id}" will never start moving: startsWhen has unknown slots`, unknown
+        );
+      }
+      this.blueprints.set(def.id, blueprint);
       loaded++;
     });
     console.log(`[AssemblyRegistry] Loaded ${loaded}/${definitions.length} blueprints`);

@@ -851,9 +851,10 @@ export class ProceduralGenerationSystem extends System {
       .addComponent(transform)
       .addComponent(new ObjectOwnership(ownerId, "performance"))
     if (blueprint.defaultBehaviour) {
-      // Phase 0, so it sets off from where it was placed, facing the way it was built
-      const { type, params } = blueprint.defaultBehaviour
-      root.addComponent(new Behaviour(type, params, 0))
+      // Phase 0, so it sets off from where it was placed, facing the way it was
+      // built. AssemblySystem starts it once the parts it needs are there.
+      const { type, params, rampSeconds } = blueprint.defaultBehaviour
+      root.addComponent(new Behaviour(type, params, 0).startAtRest(rampSeconds))
     }
     instance.rootEntityId = root.id
     return root

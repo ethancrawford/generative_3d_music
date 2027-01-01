@@ -353,10 +353,22 @@ moving, turning or scaling the root does the same to the whole assembly. Give a
 blueprint a `defaultBehaviour`, as for library objects, to keep it in motion:
 
 ```json
-"defaultBehaviour": { "type": "slow_rotate", "params": { "axis": "y", "speed": 0.4 } }
+"defaultBehaviour": {
+  "type": "slow_rotate",
+  "params": { "axis": "y", "speed": 0.4 },
+  "startsWhen": ["engine", "power_source"],
+  "rampSeconds": 2
+}
 ```
 
-It starts with the first part, and turns about that part's origin. `modify_object`
+- `startsWhen`: the slots that must be filled for it to move. Leave it out to wait
+  for every slot, or use `[]` to move from the first part. Slots fill in the order
+  they're listed (once their `dependsOn` are), so that decides how far through the
+  build it starts. If one of these parts is removed, it stops until it's replaced.
+- `rampSeconds`: how long it takes to get up to speed, and to come to rest. The
+  default is 2; 0 is instant.
+
+It turns about its first part's origin. `modify_object`
 with the assembly's `ownerId` and the `behaviour` property adjusts it.
 
 A part's `Transform` is relative to the root. Use `worldTransformOf(entity)`, from

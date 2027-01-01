@@ -199,7 +199,8 @@ describe("grow_assembly", () => {
 
 describe("moving an assembly as a whole", () => {
   const useBlueprint = (changes) => registry.loadBlueprints([{ ...MACHINE, ...changes }])
-  const turning = { type: "slow_rotate", params: { axis: "y", speed: 1 } }
+  const atOnce = { startsWhen: [], rampSeconds: 0 }
+  const turning = { type: "slow_rotate", params: { axis: "y", speed: 1 }, ...atOnce }
   const root = () => [...world.entities].find(e => e.hasComponent(ObjectOwnership) && !e.hasComponent(ThreeMesh))
   const meshOf = (slot) => parts()[slot].getComponent(ThreeMesh).mesh
 
@@ -244,8 +245,8 @@ describe("moving an assembly as a whole", () => {
 
   for (const defaultBehaviour of [
     turning,
-    { type: "float", params: { amplitude: 2, speed: 1 } },
-    { type: "pulse", params: { amplitude: 0.5, speed: 1 } }
+    { type: "float", params: { amplitude: 2, speed: 1 }, ...atOnce },
+    { type: "pulse", params: { amplitude: 0.5, speed: 1 }, ...atOnce }
   ]) {
     it(`stays joined with the ${defaultBehaviour.type} behaviour, including parts added on the way`, async () => {
       useBlueprint({ scale: 2, defaultBehaviour })
@@ -330,6 +331,97 @@ describe("moving an assembly as a whole", () => {
     for (const reported of [sent, [x, y, z]]) {
       reported.forEach((value, axis) => expect(value).toBeCloseTo(actual[axis]))
     }
+  })
+
+  describe("starting and stopping", () => {
+    const angle = () => root().getComponent(Transform).rotation.y
+    /** How far it turns in the next tenth of a second; 0.1 is full speed. */
+    const turnIn = () => {
+      const before = angle()
+      tick(0.1)
+      return angle() - before
+    }
+    const settle = (seconds = 2) => { for (let i = 0; i < seconds * 10; i++) tick(0.1) }
+    const use = (settings) => useBlueprint({
+      defaultBehaviour: { type: "slow_rotate", params: { axis: "y", speed: 1 }, ...settings }
+    })
+
+    it("waits for every slot by default", () => {
+      use({})
+      for (let i = 0; i < 3; i++) {
+        grow()
+        expect(turnIn()).toBe(0)
+      }
+      grow()
+      expect(turnIn()).toBeGreaterThan(0)
+    })
+
+    it("starts once the slots it depends on are filled, before the rest", () => {
+      use({ startsWhen: ["hub", "arm_1"] })
+      grow()
+      expect(turnIn()).toBe(0)
+      grow()
+      expect(turnIn()).toBeGreaterThan(0)
+      expect(Object.keys(parts())).toHaveLength(2)
+    })
+
+    it("speeds up gradually to full speed", () => {
+      use({ startsWhen: [], rampSeconds: 1 })
+      grow()
+      const steps = Array.from({ length: 12 }, turnIn)
+      for (let i = 1; i < 10; i++) expect(steps[i]).toBeGreaterThan(steps[i - 1])
+      expect(steps[0]).toBeLessThan(0.01)
+      expect(steps.at(-1)).toBeCloseTo(0.1)
+    })
+
+    it("winds down when a part it depends on goes, holds still, and starts again when it's back", () => {
+      use({ startsWhen: ["arm_2"] })
+      grow({ mode: "complete" })
+      settle()
+      expect(turnIn()).toBeCloseTo(0.1)
+
+      world.removeEntity(parts().arm_2)
+      const slowing = turnIn()
+      expect(slowing).toBeGreaterThan(0)
+      expect(slowing).toBeLessThan(0.1)
+      settle()
+      expect(turnIn()).toBeCloseTo(0)
+      expect(angle()).toBeGreaterThan(0) // stops where it is, rather than turning back
+
+      grow()
+      settle()
+      expect(turnIn()).toBeCloseTo(0.1)
+      expectMeshesJoined()
+    })
+
+    it("keeps going when a part it doesn't depend on is removed", () => {
+      use({ startsWhen: ["hub"] })
+      grow({ mode: "complete" })
+      settle()
+      world.removeEntity(parts().claw)
+      settle()
+      expect(turnIn()).toBeCloseTo(0.1)
+    })
+
+    for (const [type, read, rest] of [["float", t => t.position.y, 1], ["pulse", t => t.scale.x, 1]]) {
+      it(`settles back to where it was when a ${type} stops`, () => {
+        useBlueprint({ defaultBehaviour: { type, params: { amplitude: 0.5, speed: 0.3 }, startsWhen: ["claw"] } })
+        grow({ mode: "complete" })
+        settle(3)
+        const now = () => read(root().getComponent(Transform))
+        expect(Math.abs(now() - rest)).toBeGreaterThan(0.01)
+        world.removeEntity(parts().claw)
+        settle(2.1)
+        expect(now()).toBeCloseTo(rest)
+      })
+    }
+
+    it("reports slots that don't exist, as it could never start", () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {})
+      use({ startsWhen: ["hub", "enigne"] })
+      expect(error.mock.calls.flat(2).join()).toMatch(/"machine" will never start.*enigne/)
+      error.mockRestore()
+    })
   })
 
   it("leaves parts without their own behaviour", () => {

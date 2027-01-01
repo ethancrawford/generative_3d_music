@@ -12,7 +12,10 @@
  *
  * `defaultBehaviour` moves the assembly as one, as it does for a single object
  * in the ObjectLibrary: { type, params }, with the types in behaviour.js. It
- * turns about the origin of its first part.
+ * turns about the origin of its first part. Two more settings decide when:
+ *  - startsWhen: ids of the slots that must be filled for it to run. It stops
+ *    again if one is emptied. Default: every slot. [] means from the start.
+ *  - rampSeconds: how long it takes to get going, and to stop (default 2)
  *
  * Each slot declares:
  *  - acceptsTags: ObjectLibrary tags a filler object must match
@@ -27,12 +30,13 @@
  * Roles belong to the parts: each ObjectLibrary entry gives them to its own
  * `snapPoints`, so any part offering the roles a slot needs can fill it.
  */
+const DEFAULT_RAMP_SECONDS = 2;
+
 export class AssemblyBlueprint {
   constructor(definition) {
     this.id = definition.id;
     this.name = definition.name || definition.id;
     this.scale = definition.scale ?? 1;
-    this.defaultBehaviour = definition.defaultBehaviour ?? null;
     this.slots = (definition.slots || []).map(slot => ({
       id: slot.id,
       acceptsTags: slot.acceptsTags || [],
@@ -42,6 +46,18 @@ export class AssemblyBlueprint {
       ownSnapRole: slot.ownSnapRole || null,
       params: slot.params ?? {}
     }));
+    this.defaultBehaviour = definition.defaultBehaviour
+      ? {
+          startsWhen: this.slots.map(slot => slot.id),
+          rampSeconds: DEFAULT_RAMP_SECONDS,
+          ...definition.defaultBehaviour
+        }
+      : null;
+  }
+
+  /** Slots the behaviour waits for that don't exist, so could never be filled. */
+  unknownStartSlots() {
+    return (this.defaultBehaviour?.startsWhen ?? []).filter(slotId => !this.getSlot(slotId));
   }
 
   getRootSlots() {

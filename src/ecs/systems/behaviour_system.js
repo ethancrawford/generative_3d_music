@@ -45,17 +45,19 @@ export class BehaviourSystem extends System {
         ? { ...behaviour.params, ...behaviour.modulation }
         : behaviour.params;
 
+      const strength = this._updateStrength(behaviour, deltaTime);
+
       switch (behaviour.type) {
         case 'slow_rotate':
-          this._applyRotate(behaviour, transform, p, deltaTime);
+          this._applyRotate(behaviour, transform, p, deltaTime, strength);
           break;
 
         case 'float':
-          this._applyFloat(behaviour, transform, p, deltaTime);
+          this._applyFloat(behaviour, transform, p, deltaTime, strength);
           break;
 
         case 'pulse':
-          this._applyPulse(behaviour, transform, p, deltaTime);
+          this._applyPulse(behaviour, transform, p, deltaTime, strength);
           break;
 
         default:
@@ -69,17 +71,37 @@ export class BehaviourSystem extends System {
   // -- private helpers --------------------------------------------------------
 
   /**
+   * Move a behaviour towards running or resting, and return how strongly to
+   * apply it: 0 at rest to 1 in full motion, easing at both ends.
+   *
+   * Turning gets faster or slower with this, and stops at whatever angle it
+   * has reached. Floating and pulsing get larger or smaller, so they settle
+   * back to where they started.
+   * @param {Behaviour} behaviour
+   * @param {number}    deltaTime
+   * @returns {number}
+   */
+  _updateStrength(behaviour, deltaTime) {
+    const { running, rampSeconds } = behaviour;
+    const step = rampSeconds > 0 ? deltaTime / rampSeconds : 1;
+    const level = Math.min(1, Math.max(0, behaviour._level + (running ? step : -step)));
+
+    behaviour._level = level;
+    return level * level * (3 - 2 * level);
+  }
+
+  /**
    * Rotate continuously around the specified axis.
    * @param {Behaviour} behaviour
    * @param {Transform} transform
    * @param {Object}    p         effective params
    * @param {number}    deltaTime
    */
-  _applyRotate(behaviour, transform, p, deltaTime) {
+  _applyRotate(behaviour, transform, p, deltaTime, strength) {
     const speed = p.speed ?? 0.5;
     const axis  = p.axis  ?? 'y';
 
-    behaviour._phase += speed * deltaTime;
+    behaviour._phase += speed * deltaTime * strength;
     transform.rotation[axis] = behaviour._phase;
   }
 
@@ -90,12 +112,12 @@ export class BehaviourSystem extends System {
    * @param {Object}    p
    * @param {number}    deltaTime
    */
-  _applyFloat(behaviour, transform, p, deltaTime) {
+  _applyFloat(behaviour, transform, p, deltaTime, strength) {
     const amplitude = p.amplitude ?? 0.3;
     const speed     = p.speed     ?? 0.4;
 
     behaviour._phase += speed * deltaTime * Math.PI * 2;
-    transform.position.y = behaviour._baseY + Math.sin(behaviour._phase) * amplitude;
+    transform.position.y = behaviour._baseY + Math.sin(behaviour._phase) * amplitude * strength;
   }
 
   /**
@@ -105,12 +127,12 @@ export class BehaviourSystem extends System {
    * @param {Object}    p
    * @param {number}    deltaTime
    */
-  _applyPulse(behaviour, transform, p, deltaTime) {
+  _applyPulse(behaviour, transform, p, deltaTime, strength) {
     const amplitude = p.amplitude ?? 0.15;
     const speed     = p.speed     ?? 0.6;
 
     behaviour._phase += speed * deltaTime * Math.PI * 2;
-    const factor = 1 + Math.sin(behaviour._phase) * amplitude;
+    const factor = 1 + Math.sin(behaviour._phase) * amplitude * strength;
 
     transform.scale.x = behaviour._baseScale.x * factor;
     transform.scale.y = behaviour._baseScale.y * factor;

@@ -59,6 +59,11 @@ export class AssemblyInstance {
     return null;
   }
 
+  /** Whether the parts the blueprint's behaviour depends on are all in place. */
+  shouldRun(blueprint) {
+    return blueprint.defaultBehaviour?.startsWhen.every(slotId => this.isSlotFilled(slotId)) ?? false;
+  }
+
   isComplete(blueprint) {
     return blueprint.slots.every(slot => this.isSlotFilled(slot.id));
   }

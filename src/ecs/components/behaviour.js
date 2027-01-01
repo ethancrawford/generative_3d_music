@@ -48,11 +48,29 @@ export class Behaviour extends Component {
     // Stored here so each entity has its own independent phase.
     this._phase = phase
 
+    // Setting `running` starts or stops it, gradually: BehaviourSystem moves
+    // `_level` between 0 (at rest) and 1 (in full motion) over `rampSeconds`.
+    this.running = true
+    this.rampSeconds = 0
+    this._level = 1
+
     // Base scale captured on first update so pulse can oscillate around it.
     this._baseScale = null;
 
     // Base Y position captured on first update so float can oscillate around it.
     this._baseY = null;
+  }
+
+  /**
+   * Be at rest until `running` is set, then take `rampSeconds` to get going.
+   * It takes as long to come to rest again.
+   * @returns {Behaviour} this
+   */
+  startAtRest (rampSeconds) {
+    this.running = false
+    this.rampSeconds = rampSeconds
+    this._level = 0
+    return this
   }
 
 }
