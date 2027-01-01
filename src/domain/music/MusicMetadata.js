@@ -264,5 +264,21 @@ export class MicroMetadata {
     });
   }
 
+  /**
+   * Factory: A hit within a loop's pattern, such as one drum
+   * @param {Object} params
+   * @param {string} params.id - The loop's ID, as in loopStart
+   * @param {string} params.name - What was hit, e.g. 'snare'
+   * @param {number} params.intensity
+   * @returns {MicroMetadata}
+   */
+  static loopHit({ id, name, intensity }) {
+    return new MicroMetadata({
+      type: 'loop_hit',
+      timestamp: performance.now(),
+      data: { id, name, intensity }
+    });
+  }
+
   // Additional micro factories will be added in Phase 2
 }

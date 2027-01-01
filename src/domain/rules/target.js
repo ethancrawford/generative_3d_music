@@ -1,15 +1,17 @@
 /**
- * A target says which things already in the scene a rule's action applies to,
- * when the music doesn't say: beats and energy don't belong to any one loop.
+ * A target says which things already in the scene a rule's action applies to.
+ * It's the way to reach them when the music doesn't name an owner: beats and
+ * energy don't belong to any one loop.
  *
  *   { "type": "assembly" }                            every assembly
  *   { "type": "assembly", "blueprint": "pipework" }   every one built from that blueprint
+ *   { "type": "assembly", "owner": "{metadata.id}" }  every one that loop owns
  *
  * Assemblies are the only type so far. Everything given has to match, so a new
  * way of narrowing it down only needs adding here and where it's looked up.
  */
 const TARGET_TYPES = {
-  assembly: ["blueprint"]
+  assembly: ["blueprint", "owner"]
 }
 
 /**

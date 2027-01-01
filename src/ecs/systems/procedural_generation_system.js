@@ -739,7 +739,7 @@ export class ProceduralGenerationSystem extends System {
       return
     }
 
-    const { blueprintId, ownerId, target, assemblyInstanceIds, count = 1, mode = "step", origin, seed } = params
+    const { blueprintId, ownerId, target, assemblyInstanceIds, count = 1, mode = "step", origin, near, seed } = params
 
     if (target) {
       this._findTargetAssemblies(target).forEach(instance => {
@@ -755,9 +755,10 @@ export class ProceduralGenerationSystem extends System {
       return
     }
 
+    const spacing = this.sceneDirector?.getCurrentArchetype()?.placementParams.assemblySpacing
     const instances = (assemblyInstanceIds && assemblyInstanceIds.length > 0)
       ? this.assemblyRegistry.findInstances({ assemblyInstanceIds })
-      : [this.assemblyRegistry.getOrCreateInstance(blueprintId, { ownerId, origin })]
+      : [this.assemblyRegistry.getOrCreateInstance(blueprintId, { ownerId, origin, near, spacing })]
 
     instances.forEach(instance => this._growInstance(instance, blueprint, { count, mode, seed }))
   }

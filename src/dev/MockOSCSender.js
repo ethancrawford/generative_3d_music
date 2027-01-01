@@ -106,6 +106,10 @@ export class MockOSCSender {
     this.send('/micro/beat/trigger', intensity, beatNum, barNum);
   }
 
+  loopHit({ id = 'drums', name = 'snare', intensity = 0.8 } = {}) {
+    this.send('/micro/loop/hit', id, name, intensity);
+  }
+
   // ========== EXISTING CONTROL MESSAGES (for testing existing functionality) ==========
 
   createObject({ type = 'cube', x = 0, y = 0, z = 0 } = {}) {

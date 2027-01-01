@@ -150,7 +150,8 @@ export class GrowAssemblyCommand extends VisualCommand {
    * @param {string[]} [params.assemblyInstanceIds]
    * @param {number} [params.count] - How many slots to fill (default 1)
    * @param {string} [params.mode] - 'step' (default) or 'complete'
-   * @param {Object} [params.origin] - World anchor for a newly created instance
+   * @param {Object} [params.origin] - Exactly where to build a new one
+   * @param {Object} [params.near] - Without an origin, build it in the closest free spot to this
    * @param {number} [params.seed] - Use this rather than one derived from the performance's
    *   seed. Only has an effect when the assembly has no parts yet.
    */
@@ -161,11 +162,12 @@ export class GrowAssemblyCommand extends VisualCommand {
     assemblyInstanceIds = null,
     count = 1,
     mode = "step",
-    origin = { x: 0, y: 0, z: 0 },
+    origin = null,
+    near = { x: 0, y: 0, z: 0 },
     seed = null
   }) {
     return new VisualCommand("grow_assembly", {
-      blueprintId, ownerId, target, assemblyInstanceIds, count, mode, origin, seed
+      blueprintId, ownerId, target, assemblyInstanceIds, count, mode, origin, near, seed
     })
   }
 }

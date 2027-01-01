@@ -371,6 +371,10 @@ blueprint a `defaultBehaviour`, as for library objects, to keep it in motion:
 It turns about its first part's origin. `modify_object`
 with the assembly's `ownerId` and the `behaviour` property adjusts it.
 
+A new assembly goes in the closest free spot to `near` (the middle of the scene unless
+`grow_assembly` says otherwise). Spots are `assemblySpacing` apart, which is set in the
+archetype's `placementParams`. To put one somewhere exact, use `origin` instead.
+
 A part's `Transform` is relative to the root. Use `worldTransformOf(entity)`, from
 `src/ecs/utils/world_transform.js`, to get where any entity really is.
 
@@ -431,6 +435,7 @@ an `ownerId`. Give `grow_assembly` or `modify_object` a `target` instead:
 
 - `{ "type": "assembly" }`: every assembly
 - `{ "type": "assembly", "blueprint": "pipework" }`: every one built from that blueprint
+- `{ "type": "assembly", "owner": "{metadata.id}" }`: every one owned by the loop in the message
 
 With a target, `grow_assembly` adds `count` parts to each unfinished assembly, and never
 starts a new one. `modify_object` changes the `behaviour` of each whole assembly.

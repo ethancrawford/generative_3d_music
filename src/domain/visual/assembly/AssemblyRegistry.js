@@ -1,5 +1,8 @@
 import { AssemblyBlueprint } from './AssemblyBlueprint.js';
 import { AssemblyInstance } from './AssemblyInstance.js';
+import { findFreeSpot } from './freeSpot.js';
+
+const DEFAULT_SPACING = 12;
 
 let instanceCounter = 0;
 function generateInstanceId() {
@@ -54,16 +57,26 @@ export class AssemblyRegistry {
    * @param {string} blueprintId
    * @param {Object} [opts]
    * @param {string} [opts.ownerId]
-   * @param {{x:number,y:number,z:number}} [opts.origin]
+   * @param {{x:number,y:number,z:number}} [opts.origin] - Exactly where to build a new one
+   * @param {{x:number,y:number,z:number}} [opts.near] - Without an origin, build it in the
+   *   closest free spot to this
+   * @param {number} [opts.spacing] - How far that has to be from other assemblies' origins
    * @returns {AssemblyInstance}
    */
-  getOrCreateInstance(blueprintId, { ownerId = null, origin } = {}) {
+  getOrCreateInstance(blueprintId, {
+    ownerId = null, origin = null, near = { x: 0, y: 0, z: 0 }, spacing = DEFAULT_SPACING
+  } = {}) {
     if (ownerId) {
       const existing = this.findInstances({ ownerId, blueprintId })[0];
       if (existing) return existing;
     }
 
-    const instance = new AssemblyInstance(generateInstanceId(), blueprintId, { ownerId, origin });
+    // Retired ones count as being in the way: they're still there, fading out.
+    const taken = Array.from(this.instances.values(), instance => instance.origin);
+    const instance = new AssemblyInstance(generateInstanceId(), blueprintId, {
+      ownerId,
+      origin: origin ?? findFreeSpot(near, taken, spacing)
+    });
     this.instances.set(instance.id, instance);
     return instance;
   }
@@ -102,12 +115,17 @@ export class AssemblyRegistry {
 
   /**
    * The assemblies a rule's target describes (see rules/target.js).
-   * @param {{ blueprint?: string }} target
+   * @param {{ blueprint?: string, owner?: string }} target
    * @returns {AssemblyInstance[]}
    */
-  findTargets({ blueprint }) {
+  findTargets(target) {
+    // A setting that's there but came out empty matches nothing, not everything.
+    const matches = (setting, value) => !(setting in target) || target[setting] === value;
+
     return Array.from(this.instances.values()).filter(instance =>
-      !instance.isRetired && (!blueprint || instance.blueprintId === blueprint)
+      !instance.isRetired &&
+      matches('blueprint', instance.blueprintId) &&
+      matches('owner', instance.ownerId)
     );
   }
 }

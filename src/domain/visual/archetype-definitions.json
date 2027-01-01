@@ -72,7 +72,8 @@
     "placementStyle": "scatter",
     "placementParams": {
       "radius": 10.0,
-      "minDistance": 4.0
+      "minDistance": 4.0,
+      "assemblySpacing": 12.0
     },
     "cameraStyle": "slow_orbit",
     "transitionStyle": "cross_fade",

@@ -51,6 +51,7 @@ const start = (archetype = "machine") => send("/macro/performance/start", 120, 4
 const loop = (id = "drums", type = "rhythmic") => send("/meso/loop/start", id, type, 0.8, "section")
 const stop = (id = "drums", seconds = 2) => send("/meso/loop/stop", id, "gradual", seconds)
 const bar = () => [1, 2, 3, 4].forEach(beat => send("/micro/beat/trigger", 0.8, beat, 1))
+const hit = (id = "drums", name = "snare") => send("/micro/loop/hit", id, name, 0.9)
 const run = (seconds) => { for (let i = 0; i < seconds * 20; i++) world.update(0.05) }
 const all = (Component) => [...world.entities].filter(entity => entity.hasComponent(Component))
 const partsOf = (ownerId) => all(AssemblyMembership)
@@ -79,9 +80,44 @@ describe("the machine archetype", () => {
     expect([partsOf("drums"), partsOf("hats")]).toEqual([5, 5])
   })
 
-  it("starts nothing from beats alone", () => {
+  it("adds a part to a loop's own machine on each of its hits", () => {
+    start()
+    loop("drums")
+    loop("hats")
+    hit("drums", "kick")
+    hit("drums", "snare")
+    expect([partsOf("drums"), partsOf("hats")]).toEqual([3, 1])
+  })
+
+  it("ignores hits that don't say which loop they're from", () => {
+    start()
+    loop()
+    send("/micro/loop/hit")
+    expect(partsOf("drums")).toBe(1)
+  })
+
+  it("gives each machine its own space, reusing it only once it's clear", () => {
+    start()
+    const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+    ids.forEach(id => loop(id))
+    const places = [...registry.instances.values()].map(({ origin }) => origin)
+    expect(places[0]).toEqual({ x: 0, y: 2, z: 0 })
+    places.forEach((a, i) => places.slice(i + 1).forEach(b => {
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(11.9)
+    }))
+
+    stop("a", 1)
+    loop("during")
+    expect(registry.findInstances({ ownerId: "during" })[0].origin).not.toEqual(places[0])
+    run(1.5)
+    loop("after")
+    expect(registry.findInstances({ ownerId: "after" })[0].origin).toEqual(places[0])
+  })
+
+  it("starts nothing from beats or hits alone", () => {
     start()
     bar()
+    hit()
     expect(all(PrimitiveType)).toHaveLength(0)
   })
 

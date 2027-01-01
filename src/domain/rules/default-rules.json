@@ -320,7 +320,7 @@
     "actions": [
       {
         "type": "grow_assembly",
-        "params": { "blueprintId": "pipework", "ownerId": "{metadata.id}", "origin": { "x": 0, "y": 2, "z": 0 } }
+        "params": { "blueprintId": "pipework", "ownerId": "{metadata.id}", "near": { "x": 0, "y": 2, "z": 0 } }
       }
     ]
   },
@@ -329,13 +329,30 @@
     "archetypes": ["machine"],
     "name": "Machine: Grow Every Bar",
     "description": "On the first beat of each bar, add a part to every unfinished machine",
-    "enabled": true,
+    "enabled": false,
     "trigger": { "level": "micro", "type": "beat_trigger" },
     "conditions": [
       { "property": "beatNum", "operator": "equals", "value": 1 }
     ],
     "actions": [
       { "type": "grow_assembly", "params": { "target": { "type": "assembly" }, "count": 1 } }
+    ]
+  },
+  {
+    "id": "machine_hit_grow",
+    "archetypes": ["machine"],
+    "name": "Machine: Grow on Hits",
+    "description": "Add a part to the loop's own machine on each hit it reports",
+    "enabled": true,
+    "trigger": { "level": "micro", "type": "loop_hit" },
+    "conditions": [
+      { "property": "name", "operator": "equals", "value": "snare" }
+    ],
+    "actions": [
+      {
+        "type": "grow_assembly",
+        "params": { "target": { "type": "assembly", "owner": "{metadata.id}" }, "count": 1 }
+      }
     ]
   },
   {

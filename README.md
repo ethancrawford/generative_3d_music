@@ -336,6 +336,11 @@ archetype, machines grow on the first beat of every bar:
 ```
 /micro/beat/trigger <intensity> <beatNum> <barNum>
 ```
+A hit within a loop's own pattern, such as a snare. Each one adds a part to that loop's
+machine, so send only the hits that should count:
+```
+/micro/loop/hit <loopId> <name> <intensity>
+```
 Planned:
 ```
 /micro/note/on <pitch> <velocity> <timbre> <loopId>

@@ -30,6 +30,7 @@ export class OSCMessageParser {
 
       // MICRO parsers (Phase 2, but structure ready)
       ['/micro/beat/trigger', this._parseBeatTrigger.bind(this)],
+      ['/micro/loop/hit', this._parseLoopHit.bind(this)],
     ]);
   }
 
@@ -228,5 +229,14 @@ export class OSCMessageParser {
   _parseBeatTrigger(args) {
     const [intensity, beatNum, barNum] = args;
     return MicroMetadata.beatTrigger({ intensity, beatNum, barNum });
+  }
+
+  /**
+   * @param {Array} args - [loopId, name, intensity]
+   * @private
+   */
+  _parseLoopHit(args) {
+    const [id, name, intensity] = args;
+    return MicroMetadata.loopHit({ id, name, intensity });
   }
 }
