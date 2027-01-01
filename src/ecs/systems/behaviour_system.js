@@ -1,15 +1,13 @@
 import { System } from '../core/system.js';
 import { Behaviour } from '../components/behaviour.js';
 import { Transform } from '../components/transform.js';
-import { ThreeMesh } from '../components/three_mesh.js';
 
 /**
  * BehaviourSystem - drives per-object intrinsic animations.
  *
  * Each frame it iterates over every entity that carries a Behaviour
  * component and applies the appropriate animation to the entity's
- * Transform (and, for pulse, its mesh scale directly so Three.js picks
- * it up before TransformSystem runs).
+ * Transform. On an assembly's root entity, that moves the whole assembly.
  *
  * Execution order matters: BehaviourSystem should be added to the world
  * BEFORE TransformSystem so that the Transform mutations it makes are
@@ -23,7 +21,7 @@ import { ThreeMesh } from '../components/three_mesh.js';
  */
 export class BehaviourSystem extends System {
   static get requiredComponents() {
-    return [Behaviour, Transform, ThreeMesh];
+    return [Behaviour, Transform];
   }
 
   static get runOn() {
@@ -34,7 +32,6 @@ export class BehaviourSystem extends System {
     for (const entity of this.entities) {
       const behaviour = entity.getComponent(Behaviour);
       const transform = entity.getComponent(Transform);
-      const threeMesh = entity.getComponent(ThreeMesh);
 
       // Capture base values on first update
       if (behaviour._baseScale === null) {
@@ -58,7 +55,7 @@ export class BehaviourSystem extends System {
           break;
 
         case 'pulse':
-          this._applyPulse(behaviour, transform, threeMesh, p, deltaTime);
+          this._applyPulse(behaviour, transform, p, deltaTime);
           break;
 
         default:
@@ -108,7 +105,7 @@ export class BehaviourSystem extends System {
    * @param {Object}    p
    * @param {number}    deltaTime
    */
-  _applyPulse(behaviour, transform, _threeMesh, p, deltaTime) {
+  _applyPulse(behaviour, transform, p, deltaTime) {
     const amplitude = p.amplitude ?? 0.15;
     const speed     = p.speed     ?? 0.6;
 

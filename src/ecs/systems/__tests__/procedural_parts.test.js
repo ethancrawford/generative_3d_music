@@ -23,6 +23,7 @@ import { Snappable } from "../../components/snappable.js"
 import { SpawnAnimation } from "../../components/spawn_animation.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
+import { worldTransformOf } from "../../utils/world_transform.js"
 import objectDefinitions from "../../../domain/visual/object-library.json"
 import blueprints from "../../../domain/visual/assembly/assembly-blueprints.json"
 
@@ -82,11 +83,11 @@ describe("procedural assembly parts", () => {
       const byId = new Map([...world.entities].map(e => [e.id, e]))
       let joints = 0
       for (const entity of byId.values()) {
-        for (const own of entity.getComponent(Snappable).snapPoints.filter(s => s.isConnected)) {
+        for (const own of (entity.getComponent(Snappable)?.snapPoints ?? []).filter(s => s.isConnected)) {
           const other = byId.get(own.connectedTo)
           const theirs = other.getComponent(Snappable).snapPoints.find(s => s.connectedTo === entity.id)
-          const a = snapPointInWorld(own, entity.getComponent(Transform))
-          const b = snapPointInWorld(theirs, other.getComponent(Transform))
+          const a = snapPointInWorld(own, worldTransformOf(entity))
+          const b = snapPointInWorld(theirs, worldTransformOf(other))
           expect(a.position.distanceTo(b.position)).toBeLessThan(1e-6)
           expect(a.normal.dot(b.normal)).toBeCloseTo(-1, 6)
           joints++

@@ -2,6 +2,7 @@ import { System } from '../core/system.js';
 import { DespawnAnimation } from '../components/despawn_animation.js';
 import { Transform } from '../components/transform.js';
 import { ThreeMesh } from '../components/three_mesh.js';
+import { detachFromParent } from '../utils/world_transform.js';
 
 /**
  * DespawnAnimationSystem - drives despawn animations and removes entities
@@ -40,6 +41,10 @@ export class DespawnAnimationSystem extends System {
 
       // Capture initial state on the first tick
       if (!anim._initialised) {
+        // A falling part comes away from its assembly, so that it drops
+        // straight down whatever the assembly's own rotation and scale.
+        if (anim.strategy === 'fall') detachFromParent(entity);
+
         anim._initialScale = { ...transform.scale };
         anim._initialY     = transform.position.y;
         anim._initialised  = true;

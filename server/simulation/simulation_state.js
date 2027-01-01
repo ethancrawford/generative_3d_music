@@ -1,3 +1,4 @@
+import { worldTransformOf } from "../../src/ecs/utils/world_transform.js";
 import { Transform } from "../../src/ecs/components/transform.js";
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
@@ -47,7 +48,7 @@ class SimulationState {
     const primitiveType = entity.getComponent(PrimitiveType);
     if (!primitiveType) return null;
 
-    const transform = entity.getComponent(Transform);
+    const transform = entity.hasComponent(Transform) ? worldTransformOf(entity) : null;
     const oscEmitter = entity.getComponent(OSCEmitter);
     const lifecycle = entity.getComponent(Lifecycle);
     const sceneAssignment = entity.getComponent(SceneAssignment);

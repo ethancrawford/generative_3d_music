@@ -5,7 +5,8 @@ import { AssemblyMembership } from "../components/assembly_membership.js";
  * Thin ECS adapter for the Assembly domain layer. Growth is executed by
  * ProceduralGenerationSystem via grow_assembly; this system only keeps
  * AssemblyInstance.filledSlots in sync when a member entity leaves the
- * world, and notifies other systems via events.
+ * world, removes the assembly's root entity after its last part, and
+ * notifies other systems via events.
  */
 class AssemblySystem extends System {
   constructor(world, eventBus, assemblyRegistry) {
@@ -35,6 +36,14 @@ class AssemblySystem extends System {
       slotId: membership.slotId,
       entityId: entity.id
     });
+
+    if (instance.isEmpty()) this.removeRoot(instance);
+  }
+
+  removeRoot(instance) {
+    const root = Array.from(this.world.entities).find(e => e.id === instance.rootEntityId);
+    instance.rootEntityId = null;
+    if (root) this.world.removeEntity(root);
   }
 
   dispose() {

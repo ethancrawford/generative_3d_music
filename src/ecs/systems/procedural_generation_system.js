@@ -16,6 +16,7 @@ import { SceneAssignment } from "../components/scene_assignment.js"
 import { Transform } from "../components/transform.js"
 import { SpawnAnimation } from "../components/spawn_animation.js"
 import { ProceduralShape } from "../components/procedural_shape.js"
+import { Parent } from "../components/parent.js"
 import { getConfig } from "../../../config/default.js"
 import { deriveSeed, seededPick, seededRandom } from "../../utils/seeded_random.js"
 
@@ -222,7 +223,8 @@ export class ProceduralGenerationSystem extends System {
 
           // Only free-standing objects get their default behaviour. Behaviours
           // set position and rotation outright, so on an assembly part they
-          // would pull it off the part it's attached to.
+          // would pull it off the part it's attached to. Assemblies have a
+          // behaviour of their own, which moves them whole.
           if (objectMetadata.type === "procedural" && objectMetadata.defaultBehaviour) {
             const { type, params } = objectMetadata.defaultBehaviour
             const phase = seededRandom(objectSeed, "phase") * Math.PI * 2
@@ -528,6 +530,8 @@ export class ProceduralGenerationSystem extends System {
         objectIds.includes(entity.id)
       )
     }
+    // An assembly's root has nothing to animate away: it goes after its last part
+    entitiesToRemove = entitiesToRemove.filter(entity => entity.hasComponent(ThreeMesh))
 
     if (entitiesToRemove.length === 0) {
       return
@@ -809,16 +813,11 @@ export class ProceduralGenerationSystem extends System {
 
     // 'performance' so assembly parts outlive the section that triggered them.
     const entity = this._createObjectEntity(
-      objectMetadata, { ...instance.origin }, instance.ownerId, "performance", null, { seed, overrides: slot.params }
+      objectMetadata, { x: 0, y: 0, z: 0 }, instance.ownerId, "performance", null, { seed, overrides: slot.params }
     )
     if (!entity) return false
 
-    // Before attaching: where the part goes depends on its size.
-    const { scale } = entity.getComponent(Transform)
-    scale.x *= blueprint.scale
-    scale.y *= blueprint.scale
-    scale.z *= blueprint.scale
-
+    entity.addComponent(new Parent(this._assemblyRoot(instance, blueprint)))
     if (parent) this._attach(entity, slot.ownSnapRole, parent)
 
     entity.addComponent(new AssemblyMembership(instance.id, slot.id))
@@ -830,6 +829,34 @@ export class ProceduralGenerationSystem extends System {
       entityId: entity.id
     })
     return true
+  }
+
+  /**
+   * The entity an assembly's parts are all attached to, created along with the
+   * first of them. It can't be seen: it's there to be moved, which moves the
+   * parts. Having the owner's ObjectOwnership, it's what commands that modify
+   * an owner's behaviour act on.
+   * @returns {Entity}
+   * @private
+   */
+  _assemblyRoot (instance, blueprint) {
+    const existing = Array.from(this.world.entities).find(e => e.id === instance.rootEntityId)
+    if (existing) return existing
+
+    const { origin, ownerId } = instance
+    const transform = new Transform(origin.x, origin.y, origin.z)
+    transform.scale = { x: blueprint.scale, y: blueprint.scale, z: blueprint.scale }
+
+    const root = this.world.createEntity()
+      .addComponent(transform)
+      .addComponent(new ObjectOwnership(ownerId, "performance"))
+    if (blueprint.defaultBehaviour) {
+      // Phase 0, so it sets off from where it was placed, facing the way it was built
+      const { type, params } = blueprint.defaultBehaviour
+      root.addComponent(new Behaviour(type, params, 0))
+    }
+    instance.rootEntityId = root.id
+    return root
   }
 
   /**
@@ -846,6 +873,7 @@ export class ProceduralGenerationSystem extends System {
 
   /**
    * Move a new part so its snap point meets the parent's, and connect the two.
+   * Both are relative to the assembly's root, so where that is doesn't matter.
    * @private
    */
   _attach (entity, ownSnapRole, parent) {

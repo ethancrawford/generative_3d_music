@@ -4,6 +4,7 @@ import { System } from "../core/system.js";
 import { SceneAssignment } from "../components/scene_assignment.js";
 import { Snappable } from "../components/snappable.js";
 import { Transform } from "../components/transform.js";
+import { worldTransformOf } from "../utils/world_transform.js";
 
 const FREE_COLOUR = 0x00ff88;
 const CONNECTED_COLOUR = 0xff6b35;
@@ -70,7 +71,7 @@ class SnapPointSystem extends System {
 
   updateMarkers(entity) {
     const { snapPoints } = entity.getComponent(Snappable);
-    const transform = entity.getComponent(Transform);
+    const transform = worldTransformOf(entity);
 
     this.markers.get(entity).forEach((marker, index) => {
       const snapPoint = snapPoints[index];

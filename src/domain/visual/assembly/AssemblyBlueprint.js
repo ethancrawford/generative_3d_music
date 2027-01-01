@@ -10,6 +10,10 @@
  * `scale` (default 1) resizes the whole assembly. It multiplies each part's
  * own scale, so parts keep their sizes relative to each other.
  *
+ * `defaultBehaviour` moves the assembly as one, as it does for a single object
+ * in the ObjectLibrary: { type, params }, with the types in behaviour.js. It
+ * turns about the origin of its first part.
+ *
  * Each slot declares:
  *  - acceptsTags: ObjectLibrary tags a filler object must match
  *  - dependsOn: slot ids that must already be filled first
@@ -28,6 +32,7 @@ export class AssemblyBlueprint {
     this.id = definition.id;
     this.name = definition.name || definition.id;
     this.scale = definition.scale ?? 1;
+    this.defaultBehaviour = definition.defaultBehaviour ?? null;
     this.slots = (definition.slots || []).map(slot => ({
       id: slot.id,
       acceptsTags: slot.acceptsTags || [],

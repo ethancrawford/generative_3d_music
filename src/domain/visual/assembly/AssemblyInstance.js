@@ -8,7 +8,7 @@ export class AssemblyInstance {
    * @param {string} blueprintId
    * @param {Object} [opts]
    * @param {string} [opts.ownerId] - Musical element that owns this assembly (mirrors ObjectOwnership)
-   * @param {{x:number,y:number,z:number}} [opts.origin] - World anchor for root slot placement
+   * @param {{x:number,y:number,z:number}} [opts.origin] - Where in the world it's built
    */
   constructor(id, blueprintId, { ownerId = null, origin = { x: 0, y: 0, z: 0 } } = {}) {
     this.id = id;
@@ -16,6 +16,7 @@ export class AssemblyInstance {
     this.ownerId = ownerId;
     this.origin = origin;
     this.seed = null // decides its random choices; set when its first part is placed
+    this.rootEntityId = null // what the parts are attached to, so it moves them all. Null while there are none
     this.filledSlots = new Map(); // slotId -> entityId
     this.status = 'growing'; // 'growing' | 'complete'
   }
@@ -33,6 +34,10 @@ export class AssemblyInstance {
     if (this.status === 'complete') {
       this.status = 'growing';
     }
+  }
+
+  isEmpty() {
+    return this.filledSlots.size === 0;
   }
 
   entityIdForSlot(slotId) {

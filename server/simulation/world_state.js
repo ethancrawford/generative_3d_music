@@ -1,3 +1,4 @@
+import { worldTransformOf } from "../../src/ecs/utils/world_transform.js";
 import { config } from '../../config/default.js';
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
 import { Transform } from "../../src/ecs/components/transform.js";
@@ -39,7 +40,7 @@ class WorldState {
    * Serialize a single entity to a plain object
    */
   static serializeEntity(entity) {
-    const transform = entity.getComponent(Transform);
+    const transform = entity.hasComponent(Transform) ? worldTransformOf(entity) : null;
     const primitiveType = entity.getComponent(PrimitiveType);
     const oscEmitter = entity.getComponent(OSCEmitter);
 

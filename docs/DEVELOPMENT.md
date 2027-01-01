@@ -346,6 +346,22 @@ Use `seededRandom()` or `seededPick()` from `src/utils/seeded_random.js`, not
 `Math.random()`, for anything that should be repeatable. Objects placed by hand
 or with `/objects/single/create` still get a random colour.
 
+### Moving Assemblies
+
+Each assembly has an invisible root entity that its parts are attached to, so
+moving, turning or scaling the root does the same to the whole assembly. Give a
+blueprint a `defaultBehaviour`, as for library objects, to keep it in motion:
+
+```json
+"defaultBehaviour": { "type": "slow_rotate", "params": { "axis": "y", "speed": 0.4 } }
+```
+
+It starts with the first part, and turns about that part's origin. `modify_object`
+with the assembly's `ownerId` and the `behaviour` property adjusts it.
+
+A part's `Transform` is relative to the root. Use `worldTransformOf(entity)`, from
+`src/ecs/utils/world_transform.js`, to get where any entity really is.
+
 ### Creating New Rules
 
 Rules are JSON definitions in `default-rules.json`:

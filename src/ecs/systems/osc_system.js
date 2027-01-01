@@ -3,6 +3,7 @@ import * as THREE from "three"
 import { System } from "../core/system.js"
 import { OSCEmitter } from "../components/osc_emitter.js"
 import { Transform } from "../components/transform.js"
+import { worldTransformOf } from "../utils/world_transform.js"
 import { ThreeMesh } from "../components/three_mesh.js"
 import { MODES } from "../../state_store.js"
 import { getConfig } from "../../../config/default.js"
@@ -266,16 +267,16 @@ class OSCSystem extends System {
       return false
     }
 
-    const transform = entity.getComponent(Transform)
+    const position = entity.hasComponent(Transform) ? worldTransformOf(entity).position : { x: 0, y: 0, z: 0 }
     const objectType = this._describeObject(entity.getComponent(ThreeMesh)?.mesh)
     const message = {
       type: "osc-send",
       address: emitter.address,
       args: [
         { type: "i", value: entity.id },
-        { type: "f", value: transform ? transform.position.x : 0 },
-        { type: "f", value: transform ? transform.position.y : 0 },
-        { type: "f", value: transform ? transform.position.z : 0 },
+        { type: "f", value: position.x },
+        { type: "f", value: position.y },
+        { type: "f", value: position.z },
         { type: "s", value: objectType },
         ...Object.entries(emitter.params).map(([_key, value]) => ({
           type: typeof value === "number" ? "f" : "s",

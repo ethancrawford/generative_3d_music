@@ -40,6 +40,7 @@
     "id": "mechanical",
     "name": "Mechanical Parts",
     "scale": 5,
+    "defaultBehaviour": { "type": "slow_rotate", "params": { "axis": "y", "speed": 0.4 } },
     "slots": [
       {
         "id": "part1",
@@ -78,6 +79,7 @@
     "id": "pipework",
     "name": "Pipework",
     "scale": 3,
+    "defaultBehaviour": { "type": "float", "params": { "amplitude": 0.5, "speed": 0.2 } },
     "slots": [
       {
         "id": "boiler",

@@ -18,6 +18,12 @@ import { AssemblyMembership } from "../../components/assembly_membership.js"
 import { Snappable } from "../../components/snappable.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
+import { Behaviour } from "../../components/behaviour.js"
+import { ObjectOwnership } from "../../components/object_ownership.js"
+import { OSCEmitter } from "../../components/osc_emitter.js"
+import { OSCSystem } from "../osc_system.js"
+import { worldTransformOf } from "../../utils/world_transform.js"
+import { WorldState } from "../../../../server/simulation/world_state.js"
 
 const snap = (role, position, normal, up) => ({ role, position, normal, up, type: "face" })
 const model = (id, tag, snapPoints, extra = {}) => ({
@@ -105,8 +111,8 @@ function connections () {
       if (!own.isConnected || own.connectedTo < entity.id) continue
       const other = byId.get(own.connectedTo)
       const theirs = other.getComponent(Snappable).snapPoints.find(s => s.connectedTo === entity.id)
-      const a = snapPointInWorld(own, entity.getComponent(Transform))
-      const b = snapPointInWorld(theirs, other.getComponent(Transform))
+      const a = snapPointInWorld(own, worldTransformOf(entity))
+      const b = snapPointInWorld(theirs, worldTransformOf(other))
       found.push({ gap: a.position.distanceTo(b.position), facing: a.normal.dot(b.normal) })
     }
   }
@@ -188,6 +194,147 @@ describe("grow_assembly", () => {
     expect(parts().hub.getComponent(Snappable).findFree("mount")).not.toBeNull()
     grow()
     expectMachineJoined()
+  })
+})
+
+describe("moving an assembly as a whole", () => {
+  const useBlueprint = (changes) => registry.loadBlueprints([{ ...MACHINE, ...changes }])
+  const turning = { type: "slow_rotate", params: { axis: "y", speed: 1 } }
+  const root = () => [...world.entities].find(e => e.hasComponent(ObjectOwnership) && !e.hasComponent(ThreeMesh))
+  const meshOf = (slot) => parts()[slot].getComponent(ThreeMesh).mesh
+
+  /** As expectMachineJoined(), but from where the meshes actually are. */
+  function expectMeshesJoined () {
+    const inScene = (entity, snapPoint) => {
+      const { mesh } = entity.getComponent(ThreeMesh)
+      mesh.updateMatrixWorld()
+      return snapPoint.position.clone().applyMatrix4(mesh.matrixWorld)
+    }
+    const byId = new Map([...world.entities].map(e => [e.id, e]))
+    let joints = 0
+    for (const entity of Object.values(parts())) {
+      for (const own of entity.getComponent(Snappable).snapPoints.filter(s => s.isConnected)) {
+        const other = byId.get(own.connectedTo)
+        const theirs = other.getComponent(Snappable).snapPoints.find(s => s.connectedTo === entity.id)
+        expect(inScene(entity, own).distanceTo(inScene(other, theirs))).toBeLessThan(1e-6)
+        joints++
+      }
+    }
+    expect(joints).toBe(6) // 3 joints, seen from both sides
+  }
+
+  it("starts where it's told to, whatever the scale", () => {
+    useBlueprint({ scale: 5 })
+    grow()
+    tick()
+    expect(meshOf("hub").position.toArray()).toEqual([5, 1, -2])
+  })
+
+  it("moves, turns and scales every part together", async () => {
+    grow({ mode: "complete" })
+    await modelsLoaded()
+    Object.assign(root().getComponent(Transform), {
+      position: { x: -3, y: 4, z: 9 }, rotation: { x: 0.4, y: 2, z: -1 }, scale: { x: 3, y: 3, z: 3 }
+    })
+    tick()
+    expect(meshOf("hub").position.toArray()).toEqual([-3, 4, 9])
+    expect(meshOf("arm_1").scale.x).toBeCloseTo(1.5)
+    expectMeshesJoined()
+  })
+
+  for (const defaultBehaviour of [
+    turning,
+    { type: "float", params: { amplitude: 2, speed: 1 } },
+    { type: "pulse", params: { amplitude: 0.5, speed: 1 } }
+  ]) {
+    it(`stays joined with the ${defaultBehaviour.type} behaviour, including parts added on the way`, async () => {
+      useBlueprint({ scale: 2, defaultBehaviour })
+      for (let i = 0; i < 4; i++) {
+        grow()
+        for (let j = 0; j < 20; j++) tick()
+      }
+      await modelsLoaded()
+      const before = meshOf("arm_1").matrix.clone()
+      tick(0.1)
+      expectMeshesJoined()
+      expect(meshOf("arm_1").matrix.equals(before)).toBe(false)
+    })
+  }
+
+  it("turns about its first part", () => {
+    useBlueprint({ defaultBehaviour: turning })
+    grow({ mode: "complete" })
+    tick(Math.PI / 2)
+    expect(meshOf("hub").position.toArray()).toEqual([5, 1, -2])
+    expect(meshOf("hub").rotation.y).toBeCloseTo(Math.PI / 2)
+  })
+
+  it("responds to commands that modify its owner's behaviour", () => {
+    useBlueprint({ defaultBehaviour: turning })
+    grow()
+    execute("modify_object", { ownerId: "loop", property: "behaviour", value: { speed: 3 } })
+    tick(0.5)
+    expect(root().getComponent(Transform).rotation.y).toBeCloseTo(1.5)
+  })
+
+  it("takes its root with it when removed, and starts afresh if regrown", () => {
+    useBlueprint({ defaultBehaviour: turning })
+    const before = world.entities.size
+    grow({ mode: "complete" })
+    for (let i = 0; i < 10; i++) tick()
+    execute("remove_object", { ownerId: "loop", duration: 0.01 })
+    tick(0.02)
+    expect(world.entities.size).toBe(before)
+
+    grow({ mode: "complete" })
+    expect(root().getComponent(Transform).rotation.y).toBe(0)
+    expectMachineJoined()
+  })
+
+  it("keeps its root while any part is left", () => {
+    grow({ mode: "complete" })
+    world.removeEntity(parts().hub)
+    expect(root()).toBeDefined()
+  })
+
+  it("lets falling parts drop straight down, by the same distance at any scale", () => {
+    useBlueprint({ scale: 5 })
+    grow({ mode: "complete" })
+    root().getComponent(Transform).rotation.z = 1
+    tick()
+    const mesh = meshOf("arm_1")
+    const start = mesh.position.clone()
+    execute("remove_object", { ownerId: "loop", despawnStrategy: "fall", duration: 1 })
+    tick(0.5)
+    expect(mesh.position.x).toBeCloseTo(start.x)
+    expect(mesh.position.y).toBeCloseTo(start.y - 1) // a quarter of 4 units, halfway through
+    expect(mesh.position.z).toBeCloseTo(start.z)
+  })
+
+  it("reports where parts really are over OSC and in network state", () => {
+    grow({ mode: "complete" })
+    root().getComponent(Transform).rotation.y = 1
+    tick()
+    const { arm_1: part } = parts()
+    const actual = meshOf("arm_1").position.toArray()
+
+    const osc = new OSCSystem(world, eventBus)
+    osc.ws?.close?.()
+    osc.ws = { readyState: 1, send: vi.fn(), close: vi.fn() }
+    osc.isConnected = true
+    osc.sendOSCMessage(part, part.getComponent(OSCEmitter))
+    const sent = JSON.parse(osc.ws.send.mock.calls[0][0]).args.slice(1, 4).map(({ value }) => value)
+    osc.dispose()
+
+    const { x, y, z } = WorldState.serializeEntity(part).position
+    for (const reported of [sent, [x, y, z]]) {
+      reported.forEach((value, axis) => expect(value).toBeCloseTo(actual[axis]))
+    }
+  })
+
+  it("leaves parts without their own behaviour", () => {
+    grow({ mode: "complete" })
+    expect(Object.values(parts()).some(part => part.hasComponent(Behaviour))).toBe(false)
   })
 })
 
