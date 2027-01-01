@@ -225,7 +225,6 @@ export class ObjectLibrary {
         abstract: this.getByCategory('abstract').length
       },
       byType: {
-        primitive: all.filter(o => o.type === 'primitive').length,
         model: all.filter(o => o.type === 'model').length,
         procedural: all.filter(o => o.type === "procedural").length
       }

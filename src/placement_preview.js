@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { ObjectSnapping } from "./object_snapping.js";
-import { primitiveFactories } from "./factories/primitives.js";
-import { PLACEMENT_METHODS, PRIMITIVES } from "./state_store.js";
+import { buildPrimitiveShape, createMesh } from "./factories/primitives.js";
+import { PLACEMENT_METHODS } from "./state_store.js";
 import { Disposable } from "./utils/disposable.js";
 
 class PlacementPreview extends Disposable {
@@ -47,10 +47,11 @@ class PlacementPreview extends Disposable {
   updatePreviewObject(primitive) {
     this.removePreviewObject();
 
-    const { factories } = primitiveFactories[primitive] || primitiveFactories[PRIMITIVES.CUBE];
-    this.previewObject = factories["basic"](
-      { materialArgs: { transparent: true, opacity: 0.8 }, position: new Vector3(0, 0, 0) }
-    );
+    this.previewObject = createMesh({
+      geometry: buildPrimitiveShape(primitive).geometry,
+      materialArgs: { transparent: true, opacity: 0.8 },
+      position: new Vector3(0, 0, 0)
+    })
     for (const [_id, scene] of this.sceneCollection) {
       scene.add(this.previewObject);
     }

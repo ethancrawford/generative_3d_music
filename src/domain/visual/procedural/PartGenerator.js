@@ -12,7 +12,8 @@ export class PartGenerator {
   /**
    * Every parameter the generator takes. `min` and `max` are the limits of
    * what it can build; `default` is used when nobody specifies a value.
-   * @returns {Object<string, { default: number, min: number, max: number }>}
+   * `integer` parameters only take whole numbers.
+   * @returns {Object<string, { default: number, min: number, max: number, integer?: boolean }>}
    */
   get parameters () {
     return {}
@@ -66,11 +67,12 @@ export class PartGenerator {
    * @returns {Object<string, number>}
    */
   resolve (ranges, seed) {
-    const params = Object.entries(this.parameters).map(([name, { default: fallback }]) => {
+    const params = Object.entries(this.parameters).map(([name, { default: fallback, integer }]) => {
       const range = ranges[name] ?? fallback
       if (!Array.isArray(range)) return [name, range]
       const [min, max] = range
-      return [name, min + (max - min) * seededRandom(seed, name)]
+      const random = seededRandom(seed, name)
+      return [name, integer ? min + Math.floor((max - min + 1) * random) : min + (max - min) * random]
     })
     return this.constrain(Object.fromEntries(params))
   }
@@ -89,6 +91,8 @@ export class PartGenerator {
         problems[name] = `unknown parameter "${name}" (has: ${Object.keys(this.parameters).join(", ")})`
       } else if (!values.every(Number.isFinite) || (Array.isArray(range) && values.length !== 2)) {
         problems[name] = `"${name}" must be a number or a [min, max] pair`
+      } else if (limits.integer && !values.every(Number.isInteger)) {
+        problems[name] = `"${name}" must be a whole number, or a [min, max] pair of them`
       } else if (values[0] > values.at(-1)) {
         problems[name] = `"${name}" has its min above its max`
       } else if (values[0] < limits.min || values.at(-1) > limits.max) {

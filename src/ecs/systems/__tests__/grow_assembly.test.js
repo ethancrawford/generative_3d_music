@@ -40,16 +40,15 @@ const PARTS = [
     snap("base", [0, -1, 0], [0, -1, 0], [0, 0, 1]),
     snap("tip", [0.5, 1, 0], [0, 1, 0], [0, 0, 1])
   ], { model: { path: "/arm.glb", scale: 0.5 } }),
-  // A primitive can author snap points too, which replace its built-in ones.
   {
     id: "claw",
     name: "claw",
-    type: "primitive",
+    type: "procedural",
     category: "geometric",
     tags: ["claw"],
-    geometry: { primitiveType: "cube" },
+    generator: "cube",
     defaultBehaviour: { type: "slow_rotate", params: { axis: "x", speed: 1 } },
-    snapPoints: [snap("wrist", [0, 0, 1], [0, 0, 1])]
+    snapPoints: [{ point: "front", role: "wrist" }]
   }
 ]
 const arm = (n) => ({ id: `arm_${n}`, acceptsTags: ["arm"], dependsOn: ["hub"], attachTo: "hub", attachSnapRole: "mount", ownSnapRole: "base" })
@@ -195,7 +194,7 @@ describe("grow_assembly", () => {
 describe("snap points", () => {
   it("add no entities, and leave none behind when objects are removed", () => {
     const before = world.entities.size
-    library.addObject({ id: "cube", name: "cube", type: "primitive", category: "geometric", tags: [], geometry: { primitiveType: "cube" } })
+    library.addObject({ id: "cube", name: "cube", type: "procedural", category: "geometric", tags: [], generator: "cube" })
     execute("add_object", { objectType: "cube", ownerId: "x", quantity: 3 })
     expect(world.entities.size).toBe(before + 3)
     execute("remove_object", { ownerId: "x", duration: 0.01 })

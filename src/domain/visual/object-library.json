@@ -2,7 +2,7 @@
   {
     "id": "cube_basic",
     "name": "Cube",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "basic", "ordered", "sharp"],
     "emotionalQualities": {
@@ -17,10 +17,15 @@
       "kinetic_narrative": 0.5
     },
     "despawnOptions": ["fade_out", "shrink", "explode_particles"],
-    "geometry": {
-      "primitiveType": "cube",
-      "size": 1.0
-    },
+    "generator": "cube",
+    "snapPoints": [
+      { "role": "top" },
+      { "role": "bottom" },
+      { "role": "left" },
+      { "role": "right" },
+      { "role": "front" },
+      { "role": "back" }
+    ],
     "spawning": {
       "cost": "low",
       "duration": 0.3,
@@ -40,7 +45,7 @@
   {
     "id": "sphere_basic",
     "name": "Sphere",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "basic", "smooth", "soft"],
     "emotionalQualities": {
@@ -55,10 +60,8 @@
       "kinetic_narrative": 0.6
     },
     "despawnOptions": ["fade_out", "shrink", "dissolve"],
-    "geometry": {
-      "primitiveType": "sphere",
-      "radius": 0.5
-    },
+    "generator": "sphere",
+    "snapPoints": [{ "role": "top" }, { "role": "bottom" }],
     "spawning": {
       "cost": "low",
       "duration": 0.4,
@@ -78,7 +81,7 @@
   {
     "id": "cylinder_basic",
     "name": "Cylinder",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "basic", "vertical", "structural"],
     "emotionalQualities": {
@@ -93,12 +96,8 @@
       "kinetic_narrative": 0.7
     },
     "despawnOptions": ["fade_out", "shrink", "fall_over"],
-    "geometry": {
-      "primitiveType": "cylinder",
-      "radiusTop": 0.5,
-      "radiusBottom": 0.5,
-      "height": 1.0
-    },
+    "generator": "cylinder",
+    "snapPoints": [{ "role": "top" }, { "role": "bottom" }],
     "spawning": {
       "cost": "low",
       "duration": 0.4,
@@ -118,7 +117,7 @@
   {
     "id": "cone_basic",
     "name": "Cone",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "basic", "pointed", "directional"],
     "emotionalQualities": {
@@ -133,11 +132,8 @@
       "kinetic_narrative": 0.6
     },
     "despawnOptions": ["fade_out", "shrink", "topple"],
-    "geometry": {
-      "primitiveType": "cone",
-      "radius": 0.5,
-      "height": 1.0
-    },
+    "generator": "cone",
+    "snapPoints": [{ "role": "base" }],
     "spawning": {
       "cost": "low",
       "duration": 0.4,
@@ -157,7 +153,7 @@
   {
     "id": "torus_basic",
     "name": "Torus",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "basic", "circular", "flowing"],
     "emotionalQualities": {
@@ -172,11 +168,17 @@
       "kinetic_narrative": 0.5
     },
     "despawnOptions": ["fade_out", "shrink", "spin_away"],
-    "geometry": {
-      "primitiveType": "torus",
-      "radius": 0.5,
-      "tube": 0.2
-    },
+    "generator": "torus",
+    "snapPoints": [
+      { "point": "rim_1", "role": "rim" },
+      { "point": "rim_2", "role": "rim" },
+      { "point": "rim_3", "role": "rim" },
+      { "point": "rim_4", "role": "rim" },
+      { "point": "rim_5", "role": "rim" },
+      { "point": "rim_6", "role": "rim" },
+      { "point": "rim_7", "role": "rim" },
+      { "point": "rim_8", "role": "rim" }
+    ],
     "spawning": {
       "cost": "medium",
       "duration": 0.5,
@@ -196,7 +198,7 @@
   {
     "id": "pyramid_basic",
     "name": "Pyramid",
-    "type": "primitive",
+    "type": "procedural",
     "category": "geometric",
     "tags": ["geometric", "ancient", "stable", "grounded"],
     "emotionalQualities": {
@@ -211,12 +213,9 @@
       "kinetic_narrative": 0.7
     },
     "despawnOptions": ["fade_out", "shrink", "crumble"],
-    "geometry": {
-      "primitiveType": "cone",
-      "radius": 0.5,
-      "height": 1.0,
-      "radialSegments": 4
-    },
+    "generator": "cone",
+    "params": { "segments": 4 },
+    "snapPoints": [{ "role": "base" }],
     "spawning": {
       "cost": "low",
       "duration": 0.4,

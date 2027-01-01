@@ -1,17 +1,20 @@
-import { Vector3 } from "three"
+import { BoxGeometry, Vector3 } from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 import { PartGenerator } from "./PartGenerator.js"
 
 const CORNER_SEGMENTS = 4
 
-/** A box with rounded edges and corners, and a snap point in the middle of each face. */
+/**
+ * A box with rounded edges and corners (or sharp ones, at a radius of 0), and
+ * a snap point in the middle of each face.
+ */
 export class RoundedBoxGenerator extends PartGenerator {
   get parameters () {
     return {
       width: { default: 0.5, min: 0.01, max: 20 },
       height: { default: 0.5, min: 0.01, max: 20 },
       depth: { default: 0.5, min: 0.01, max: 20 },
-      cornerRadius: { default: 0.05, min: 0.001, max: 10 }
+      cornerRadius: { default: 0.05, min: 0, max: 10 }
     }
   }
 
@@ -36,7 +39,9 @@ export class RoundedBoxGenerator extends PartGenerator {
       size: { w: flat(w), h: flat(h) }
     })
     return {
-      geometry: new RoundedBoxGeometry(width, height, depth, CORNER_SEGMENTS, cornerRadius),
+      geometry: cornerRadius > 0
+        ? new RoundedBoxGeometry(width, height, depth, CORNER_SEGMENTS, cornerRadius)
+        : new BoxGeometry(width, height, depth),
       points: {
         top: face([0, 1, 0], [0, 0, 1], width, depth),
         bottom: face([0, -1, 0], [0, 0, 1], width, depth),

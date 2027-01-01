@@ -1,5 +1,5 @@
 import debug from "debug"
-import { DoubleSide, MeshStandardMaterial } from "three"
+import { DoubleSide, MeshStandardMaterial, Vector3 } from "three"
 import { System } from "../core/system.js"
 import { PlacementRegistry } from "../../domain/visual/placement/PlacementRegistry.js"
 import { ObjectOwnership } from "../components/object_ownership.js"
@@ -223,7 +223,7 @@ export class ProceduralGenerationSystem extends System {
           // Only free-standing objects get their default behaviour. Behaviours
           // set position and rotation outright, so on an assembly part they
           // would pull it off the part it's attached to.
-          if (objectMetadata.type === "primitive" && objectMetadata.defaultBehaviour) {
+          if (objectMetadata.type === "procedural" && objectMetadata.defaultBehaviour) {
             const { type, params } = objectMetadata.defaultBehaviour
             const phase = seededRandom(objectSeed, "phase") * Math.PI * 2
             entity.addComponent(new Behaviour(type, params, phase))
@@ -260,36 +260,7 @@ export class ProceduralGenerationSystem extends System {
    * @private
    */
   _createObjectEntity (objectMetadata, position, ownerId, persistence, palette, { seed, overrides }) {
-    if (objectMetadata.type === "primitive") {
-      const primitiveType = PRIMITIVE_TYPE_MAP[objectMetadata.geometry.primitiveType]
-
-      if (primitiveType === undefined) {
-        console.warn(
-        `[ProceduralGenerationSystem] Unknown primitive type: ${objectMetadata.geometry.primitiveType}`
-        )
-        return null
-      }
-
-      // Create object using existing world.createObject method
-      const entity = this.world.createObject({
-        type: primitiveType,
-        args: {
-          position,
-          snapPoints: objectMetadata.snapPoints,
-          materialArgs: { color: this._choosePrimitiveColour(objectMetadata, palette, seed) }
-        }
-      })
-
-      if (ownerId || persistence !== "section") {
-        entity.addComponent(new ObjectOwnership(ownerId, persistence))
-        if (import.meta.env?.DEV) {
-          console.log(
-          `[ProceduralGen] Added ObjectOwnership: ownerId="${ownerId}", persistence="${persistence}"`
-          )
-        }
-      }
-      return entity
-    } else if (objectMetadata.type === "model") {
+    if (objectMetadata.type === "model") {
       return this._createModelEntity(objectMetadata, position, ownerId, persistence, palette, seed)
     } else if (objectMetadata.type === "procedural") {
       return this._createProceduralEntity(objectMetadata, position, ownerId, persistence, palette, { seed, overrides })
@@ -305,7 +276,7 @@ export class ProceduralGenerationSystem extends System {
     return this._defaultPrimitiveColour(seed)
   }
 
-  /** As the primitive factories do, but repeatable: the configured colour, or any at all. */
+  /** As createObject() does, but repeatable: the configured colour, or any at all. */
   _defaultPrimitiveColour (seed) {
     return getConfig("primitives.materials.defaultColor") ?? Math.floor(seededRandom(seed, "colour") * 0xFFFFFF)
   }
@@ -329,19 +300,19 @@ export class ProceduralGenerationSystem extends System {
       overrides: Object.fromEntries(Object.entries(overrides).filter(([name]) => !problems[name]))
     })
 
-    // As with a model's placeholder, start from a primitive and swap what it looks like
-    const entity = this.world.createObject({ type: PRIMITIVE_TYPE_MAP.cube, args: { position, snapPoints } })
-    const { mesh } = entity.getComponent(ThreeMesh)
-    mesh.geometry.dispose()
-    mesh.material.dispose()
-    mesh.geometry = geometry
-    // Double-sided because pipes are open at the ends
-    mesh.material = new MeshStandardMaterial({
-      ...objectMetadata.material, side: DoubleSide, transparent: true, opacity: 0
+    const entity = this.world.createObject({
+      // Shapes that aren't primitives still need to be known as one, as models are
+      type: PRIMITIVE_TYPE_MAP[objectMetadata.generator] ?? PRIMITIVE_TYPE_MAP.cube,
+      args: {
+        position,
+        geometry,
+        snapPoints,
+        ...(objectMetadata.material
+          ? { material: this._createProceduralMaterial(objectMetadata, palette, seed) }
+          : { materialArgs: { color: this._choosePrimitiveColour(objectMetadata, palette, seed) } })
+      }
     })
-    if (objectMetadata.recolourable && palette?.length > 0) {
-      mesh.material.color.set(seededPick(palette, seed, "colour"))
-    }
+    if (objectMetadata.material) entity.addComponent(new SpawnAnimation("fade_in", 0.6))
 
     const scale = objectMetadata.spawning?.defaultScale ?? 1
     entity.getComponent(Transform).scale = { x: scale, y: scale, z: scale }
@@ -349,9 +320,18 @@ export class ProceduralGenerationSystem extends System {
     if (ownerId || persistence !== "section") {
       entity.addComponent(new ObjectOwnership(ownerId, persistence))
     }
-    return entity
-      .addComponent(new ProceduralShape(objectMetadata.generator, seed, params))
-      .addComponent(new SpawnAnimation("fade_in", 0.6))
+    return entity.addComponent(new ProceduralShape(objectMetadata.generator, seed, params))
+  }
+
+  /** Starts invisible, to be faded in. Double-sided because pipes are open at the ends. */
+  _createProceduralMaterial (objectMetadata, palette, seed) {
+    const material = new MeshStandardMaterial({
+      ...objectMetadata.material, side: DoubleSide, transparent: true, opacity: 0
+    })
+    if (objectMetadata.recolourable && palette?.length > 0) {
+      material.color.set(seededPick(palette, seed, "colour"))
+    }
+    return material
   }
 
   /**
@@ -433,7 +413,7 @@ export class ProceduralGenerationSystem extends System {
       || this.modelCache.getKnownBoundingSize(objectMetadata.model.path)?.toArray()
 
     if (boundingSize) {
-      this._sizePlaceholder(entity, placeholderTypeName, boundingSize)
+      this._sizePlaceholder(entity, boundingSize)
     }
     // else: no size estimate available yet - placeholder spawns at default
     // scale. Accepted edge case; only affects a model's very first
@@ -443,54 +423,15 @@ export class ProceduralGenerationSystem extends System {
   }
 
   /**
-  * Approximates each built-in primitive's own natural bounding dimensions
-  * from the same config values their factories use, purely to compute a
-  * best-effort placeholder scale factor. Radius-based shapes are
-  * approximated as their bounding box, not their true silhouette - a
-  * rough visual match, not a precise one.
-  * @private
-  */
-  _getPrimitiveBaseDimensions (typeName) {
-    switch (typeName) {
-      case "cube": {
-        const { width, height, depth } = getConfig("primitives.cube")
-        return { x: width, y: height, z: depth }
-      }
-      case "sphere": {
-        const { radius } = getConfig("primitives.sphere")
-        return { x: radius * 2, y: radius * 2, z: radius * 2 }
-      }
-      case "cylinder": {
-        const { radiusTop, radiusBottom, height } = getConfig("primitives.cylinder")
-        const diameter = Math.max(radiusTop, radiusBottom) * 2
-        return { x: diameter, y: height, z: diameter }
-      }
-      case "cone": {
-        const { radius, height } = getConfig("primitives.cone")
-        return { x: radius * 2, y: height, z: radius * 2 }
-      }
-      case "torus": {
-        const { radius, tube } = getConfig("primitives.torus")
-        const diameter = (radius + tube) * 2
-        return { x: diameter, y: diameter, z: tube * 2 }
-      }
-      default:
-        return { x: 1, y: 1, z: 1 }
-    }
-  }
-
-  /**
    * Resizes the placeholder's geometry, not its Transform: the Transform's
    * scale is the model's, and snap points are positioned with it.
    * @private
    */
-  _sizePlaceholder (entity, placeholderTypeName, boundingSize) {
-    const base = this._getPrimitiveBaseDimensions(placeholderTypeName)
-    entity.getComponent(ThreeMesh).mesh.geometry.scale(
-      base.x > 0 ? boundingSize[0] / base.x : 1,
-      base.y > 0 ? boundingSize[1] / base.y : 1,
-      base.z > 0 ? boundingSize[2] / base.z : 1
-    )
+  _sizePlaceholder (entity, boundingSize) {
+    const { geometry } = entity.getComponent(ThreeMesh).mesh
+    geometry.computeBoundingBox()
+    const { x, y, z } = geometry.boundingBox.getSize(new Vector3())
+    geometry.scale(boundingSize[0] / x, boundingSize[1] / y, boundingSize[2] / z)
   }
 
   /**

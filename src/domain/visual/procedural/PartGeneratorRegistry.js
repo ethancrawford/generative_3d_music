@@ -1,5 +1,10 @@
 import { CoilPipeGenerator } from "./CoilPipeGenerator.js"
+import { ConeGenerator } from "./ConeGenerator.js"
+import { CubeGenerator } from "./CubeGenerator.js"
+import { CylinderGenerator } from "./CylinderGenerator.js"
 import { RoundedBoxGenerator } from "./RoundedBoxGenerator.js"
+import { SphereGenerator } from "./SphereGenerator.js"
+import { TorusGenerator } from "./TorusGenerator.js"
 
 /**
  * Registry of procedural part generators, by the name ObjectLibrary entries
@@ -8,6 +13,12 @@ import { RoundedBoxGenerator } from "./RoundedBoxGenerator.js"
 export class PartGeneratorRegistry {
   constructor () {
     this.generators = new Map([
+      // The primitives, under the same names as in PRIMITIVE_TYPE_MAP
+      ["cube", new CubeGenerator()],
+      ["sphere", new SphereGenerator()],
+      ["cylinder", new CylinderGenerator()],
+      ["cone", new ConeGenerator()],
+      ["torus", new TorusGenerator()],
       ["coil_pipe", new CoilPipeGenerator()],
       ["rounded_box", new RoundedBoxGenerator()]
     ])

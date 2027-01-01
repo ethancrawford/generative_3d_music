@@ -12,8 +12,7 @@ import { SnapPoint } from "../../src/domain/visual/snapping/SnapPoint.js";
 import { Snappable } from "../../src/ecs/components/snappable.js";
 import { OSCEmitter } from "../../src/ecs/components/osc_emitter.js";
 import { PrimitiveType } from "../../src/ecs/components/primitive_type.js";
-import { primitiveFactories } from "../../src/factories/primitives.js";
-import { PRIMITIVES } from "../../src/state_store.js";
+import { buildPrimitiveShape, createComponentMesh } from "../../src/factories/primitives.js";
 import { NetworkServer } from './network_server.js';
 import { SimulationError, EntityError, SystemError } from '../../src/domain/errors.js';
 import { ErrorHandler } from '../../src/utils/error_handler.js';
@@ -226,16 +225,17 @@ class CoreWorld {
 
       const entityId = args?.entityId;
       const createSnapPoints = args?.createSnapPoints !== false;
-      const snapPointDefinitions = args?.snapPoints;
+      // Without a geometry of its own, it gets the primitive's standard shape
+      const shape = args.geometry ? { geometry: args.geometry, snapPoints: [] } : buildPrimitiveShape(type)
+      const snapPointDefinitions = args.snapPoints ?? shape.snapPoints
 
       let entity = this.createEntity(entityId).addComponent(new SceneAssignment(["main"]));
-      const { factories, snapDefs } = primitiveFactories[type] || primitiveFactories[PRIMITIVES.CUBE];
 
-      entity = factories['component'](entity, args)
+      entity = createComponentMesh(entity, { ...args, geometry: shape.geometry })
         .addComponent(new PrimitiveType(type))
         .addComponent(new OSCEmitter("/objects/single/update"))
         .addComponent(new Snappable(
-          createSnapPoints ? (snapPointDefinitions ?? snapDefs()).map(def => new SnapPoint(def)) : []
+          createSnapPoints ? snapPointDefinitions.map(def => new SnapPoint(def)) : []
         ));
 
       this.eventBus.emit('world:state:changed', this.getSerializableState());

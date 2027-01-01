@@ -6,7 +6,7 @@
  * @typedef {Object} ObjectMetadata
  * @property {string} id - Unique identifier (e.g., "cube_basic", "tree_oak")
  * @property {string} name - Display name
- * @property {string} type - 'primitive', 'model' or 'procedural'
+ * @property {string} type - 'model' or 'procedural'
  * @property {string} category - 'geometric', 'organic', 'representational', 'abstract'
  * @property {string[]} tags - Searchable tags
  * @property {string} colorMode - 'palette' or 'fixed'
@@ -16,11 +16,11 @@
  * @property {string[]} despawnOptions - Available despawn strategies
  * @property {Object} spawning - Spawning configuration
  * @property {Object} behaviour - Animation/interaction configuration
- * @property {Object} geometry - Geometry definition (for primitives) or model path
  * @property {string} generator - For procedural objects: name in PartGeneratorRegistry
  * @property {Object} params - For procedural objects: a number or [min, max] range for
  *   any of the generator's parameters; the rest use its defaults
- * @property {Object} material - For procedural objects: MeshStandardMaterial properties
+ * @property {Object} material - For procedural objects: MeshStandardMaterial properties. Without
+ *   it they look like the primitives: translucent, in a palette or random colour
  * @property {Object[]} snapPoints - Where other objects can attach. Procedural objects give
  *   { point, role }: which of the generator's points, and the role it has in blueprints
  *   (`point` can be left out if they're the same). Others give SnapPoint definitions.
@@ -38,8 +38,8 @@ export function validateObjectMetadata(metadata) {
   if (!metadata.id) errors.push('Object must have an id');
   if (!metadata.name) errors.push('Object must have a name');
   if (!metadata.type) errors.push('Object must have a type');
-  if (!["primitive", "model", "procedural"].includes(metadata.type)) {
-    errors.push('Type must be "primitive", "model" or "procedural"')
+  if (!["model", "procedural"].includes(metadata.type)) {
+    errors.push('Type must be "model" or "procedural"')
   }
 
   // Category validation
@@ -53,11 +53,6 @@ export function validateObjectMetadata(metadata) {
   // Tags
   if (!metadata.tags || !Array.isArray(metadata.tags)) {
     errors.push('Object must have tags array');
-  }
-
-  // Geometry for primitives
-  if (metadata.type === 'primitive' && !metadata.geometry) {
-    errors.push('Primitive objects must have geometry definition');
   }
 
   // Model path for models

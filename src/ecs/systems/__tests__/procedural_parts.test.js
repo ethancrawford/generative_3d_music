@@ -14,9 +14,13 @@ import { SnapPointSystem } from "../snap_point_system.js"
 import { SpawnAnimationSystem } from "../spawn_animation_system.js"
 import { ThreeObjectCleanupSystem } from "../three_object_cleanup_system.js"
 import { TransformSystem } from "../transform_system.js"
+import { PRIMITIVE_TYPE_MAP } from "../../../state_store.js"
 import { AssemblyMembership } from "../../components/assembly_membership.js"
+import { Behaviour } from "../../components/behaviour.js"
+import { PrimitiveType } from "../../components/primitive_type.js"
 import { ProceduralShape } from "../../components/procedural_shape.js"
 import { Snappable } from "../../components/snappable.js"
+import { SpawnAnimation } from "../../components/spawn_animation.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
 import objectDefinitions from "../../../domain/visual/object-library.json"
@@ -123,6 +127,64 @@ describe("procedural assembly parts", () => {
     mesh.geometry.addEventListener("dispose", disposed)
     world.removeEntity(parts().coil_left)
     expect(disposed).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("primitives", () => {
+  const add = params => {
+    system._executeCommand({ type: "add_object", params }, {})
+    return [...world.entities].at(-1)
+  }
+
+  it("look and behave like primitives, and appear at once", () => {
+    const cube = add({ objectType: "cube_basic" })
+    const { material } = cube.getComponent(ThreeMesh).mesh
+    expect(material.type).toBe("MeshLambertMaterial")
+    expect(material.opacity).toBe(0.8)
+    expect(cube.hasComponent(SpawnAnimation)).toBe(false)
+    expect(cube.hasComponent(Behaviour)).toBe(true)
+  })
+
+  it("are recorded as the primitive they are", () => {
+    for (const [name, type] of Object.entries(PRIMITIVE_TYPE_MAP)) {
+      expect(add({ objectType: `${name}_basic` }).getComponent(PrimitiveType).type).toBe(type)
+    }
+  })
+
+  it("are the same shape placed by hand as from the library", () => {
+    for (const [name, type] of Object.entries(PRIMITIVE_TYPE_MAP)) {
+      const byHand = world.createObject({ type, args: { position: { x: 0, y: 0, z: 0 } } })
+      const fromLibrary = add({ objectType: `${name}_basic` })
+      const [a, b] = [byHand, fromLibrary].map(entity => entity.getComponent(ThreeMesh).mesh.geometry)
+      expect(a.attributes.position.array).toEqual(b.attributes.position.array)
+      const [c, d] = [byHand, fromLibrary].map(entity => entity.getComponent(Snappable).snapPoints)
+      expect(c.map(({ position }) => position)).toEqual(d.map(({ position }) => position))
+    }
+  })
+
+  it("can be assembly parts, shaped by their slot", () => {
+    registry.loadBlueprints([{
+      id: "rocket",
+      slots: [
+        { id: "body", acceptsTags: ["structural"], params: { height: [3, 6], segments: 6 } },
+        {
+          id: "nose",
+          acceptsTags: ["ancient"],
+          params: { segments: 6 },
+          dependsOn: ["body"],
+          attachTo: "body",
+          attachSnapRole: "top",
+          ownSnapRole: "base"
+        }
+      ]
+    }])
+    grow({ blueprintId: "rocket" })
+    const { body, nose } = parts()
+    const { height } = body.getComponent(ProceduralShape).params
+    expect(height).toBeGreaterThanOrEqual(3)
+    // The cone's centre is 1 above its base
+    expect(nose.getComponent(Transform).position.y).toBeCloseTo(height / 2 + 1, 6)
+    expect(nose.hasComponent(Behaviour)).toBe(false)
   })
 })
 

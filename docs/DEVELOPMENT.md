@@ -254,13 +254,14 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
 
 ### Adding Objects to the Library
 
-1. **For primitives** in `object-library.json`:
+1. **For procedural objects** in `object-library.json`, whose geometry is
+   generated when they're created. All the primitives work this way:
 
 ```json
 {
   "id": "my_shape",
   "name": "My Shape",
-  "type": "primitive",
+  "type": "procedural",
   "category": "geometric",
   "tags": ["custom", "special"],
   "colorMode": "palette",
@@ -276,10 +277,9 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
     "kinetic_narrative": 0.6
   },
   "despawnOptions": ["fade_out", "shrink"],
-  "geometry": {
-    "primitiveType": "cube",
-    "size": 1.0
-  },
+  "generator": "cube",
+  "params": { "width": [1, 3], "cornerRadius": 0.2 },
+  "snapPoints": [{ "role": "top" }, { "point": "left", "role": "port" }],
   "spawning": {
     "cost": "low",
     "duration": 0.4,
@@ -287,6 +287,24 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
   }
 }
 ```
+
+- `generator`: a name in `procedural/PartGeneratorRegistry.js`. Each generator
+  lists its `parameters` (with their limits) and its `points`.
+- `params`: a fixed number or a `[min, max]` range each. Anything left out uses
+  the generator's default, which for primitives is the size in
+  `config/default.js`. An assembly blueprint slot can have `params` too,
+  which replace the library entry's one by one.
+- `snapPoints`: which of the generator's points to use, and their blueprint
+  roles. Add `point` when the two differ: `{ "point": "left", "role": "port" }`.
+- `material`: any `MeshStandardMaterial` properties. Leave it out for the
+  primitives' look: translucent, in a palette or random colour.
+
+The generators are `cube`, `sphere`, `cylinder`, `cone`, `torus`, `rounded_box`
+and `coil_pipe`. Cylinders and cones with 8 `segments` or fewer get flat sides,
+making prisms and pyramids.
+
+To add a generator, extend `PartGenerator` and add it to the registry. Work out
+the snap points from the same numbers as the geometry, so joints stay exact.
 
 2. **For models** (when model loading is implemented):
 
@@ -309,34 +327,6 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
   }
 }
 ```
-
-3. **For procedural parts**, whose geometry is generated when they're created:
-
-```json
-{
-  "id": "coil_pipe",
-  "name": "Coil Pipe",
-  "type": "procedural",
-  "category": "geometric",
-  "tags": ["mechanical", "pipe"],
-  "generator": "coil_pipe",
-  "params": { "turns": [1.5, 6], "tubeRadius": 0.03 },
-  "snapPoints": [{ "role": "inlet" }, { "role": "outlet" }],
-  "material": { "color": "#929393", "metalness": 1, "roughness": 0.22 }
-}
-```
-
-- `generator`: a name in `procedural/PartGeneratorRegistry.js`. Each generator
-  lists its `parameters` (with their limits) and its `points`.
-- `params`: a fixed number or a `[min, max]` range each. Anything left out uses
-  the generator's default. An assembly blueprint slot can have `params` too,
-  which replace the library entry's one by one.
-- `snapPoints`: which of the generator's points to use, and their blueprint
-  roles. Add `point` when the two differ: `{ "point": "left", "role": "port" }`.
-- `material`: any `MeshStandardMaterial` properties.
-
-To add a generator, extend `PartGenerator` and add it to the registry. Work out
-the snap points from the same numbers as the geometry, so joints stay exact.
 
 ### Seeds
 
