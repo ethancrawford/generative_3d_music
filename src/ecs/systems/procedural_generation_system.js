@@ -17,7 +17,7 @@ import { Transform } from "../components/transform.js"
 import { SpawnAnimation } from "../components/spawn_animation.js"
 import { ProceduralShape } from "../components/procedural_shape.js"
 import { getConfig } from "../../../config/default.js"
-import { deriveSeed, seededPick } from "../../utils/seeded_random.js"
+import { deriveSeed, seededPick, seededRandom } from "../../utils/seeded_random.js"
 
 const log = debug("app:procGenSystem")
 log.log = console.log.bind(console)
@@ -195,10 +195,14 @@ export class ProceduralGenerationSystem extends System {
       }
     }
 
+    // Everything random about these objects follows from this
+    const seed = this._nextSeed(ownerId, objectType)
+
     // Generate positions using placement algorithm
     const positions = this.placementRegistry.execute(placement, {
       quantity,
-      region
+      region,
+      seed: deriveSeed(seed, "placement")
     })
 
     let palette = null
@@ -206,9 +210,12 @@ export class ProceduralGenerationSystem extends System {
       palette = this.sceneDirector.getCurrentPalette()
     }
     // Create objects at each position
-    positions.forEach(position => {
+    positions.forEach((position, index) => {
       try {
-        const entity = this._createObjectEntity(objectMetadata, position, ownerId, persistence, palette)
+        const objectSeed = deriveSeed(seed, index)
+        const entity = this._createObjectEntity(
+          objectMetadata, position, ownerId, persistence, palette, { seed: objectSeed }
+        )
 
         if (entity) {
           this.stats.objectsCreated++
@@ -218,7 +225,8 @@ export class ProceduralGenerationSystem extends System {
           // would pull it off the part it's attached to.
           if (objectMetadata.type === "primitive" && objectMetadata.defaultBehaviour) {
             const { type, params } = objectMetadata.defaultBehaviour
-            entity.addComponent(new Behaviour(type, params))
+            const phase = seededRandom(objectSeed, "phase") * Math.PI * 2
+            entity.addComponent(new Behaviour(type, params, phase))
           }
 
           if (import.meta.env?.DEV) {
@@ -243,14 +251,15 @@ export class ProceduralGenerationSystem extends System {
    * @param {THREE.Vector3} position
    * @param {string} ownerId
    * @param {string} persistence
-   * @param {string[]|null} [palette]
-   * @param {Object} [shape] - only used by procedural objects
-   * @param {number} [shape.seed] - defaults to the next one for this owner and object type
-   * @param {Object} [shape.overrides] - used instead of the library entry's `params`
+   * @param {string[]|null} palette
+   * @param {Object} variation
+   * @param {number} variation.seed - decides its random choices
+   * @param {Object} [variation.overrides] - for procedural objects, used instead of the
+   *   library entry's `params`
    * @returns {Entity}
    * @private
    */
-  _createObjectEntity (objectMetadata, position, ownerId, persistence, palette = null, shape = {}) {
+  _createObjectEntity (objectMetadata, position, ownerId, persistence, palette, { seed, overrides }) {
     if (objectMetadata.type === "primitive") {
       const primitiveType = PRIMITIVE_TYPE_MAP[objectMetadata.geometry.primitiveType]
 
@@ -264,19 +273,12 @@ export class ProceduralGenerationSystem extends System {
       // Create object using existing world.createObject method
       const entity = this.world.createObject({
         type: primitiveType,
-        args: { position, snapPoints: objectMetadata.snapPoints }
+        args: {
+          position,
+          snapPoints: objectMetadata.snapPoints,
+          materialArgs: { color: this._choosePrimitiveColour(objectMetadata, palette, seed) }
+        }
       })
-
-      const meshComponent = entity.getComponent(ThreeMesh)
-      let color
-      if (palette && objectMetadata.colorMode === "palette") {
-        color = palette[Math.floor(Math.random() * palette.length)]
-      } else if (objectMetadata.colorMode === "fixed" && objectMetadata.fixedColor) {
-        color = objectMetadata.fixedColor
-      }
-      if (meshComponent && meshComponent.mesh && meshComponent.mesh.material) {
-        meshComponent.mesh.material.color.set(color)
-      }
 
       if (ownerId || persistence !== "section") {
         entity.addComponent(new ObjectOwnership(ownerId, persistence))
@@ -288,12 +290,24 @@ export class ProceduralGenerationSystem extends System {
       }
       return entity
     } else if (objectMetadata.type === "model") {
-      return this._createModelEntity(objectMetadata, position, ownerId, persistence, palette)
+      return this._createModelEntity(objectMetadata, position, ownerId, persistence, palette, seed)
     } else if (objectMetadata.type === "procedural") {
-      return this._createProceduralEntity(objectMetadata, position, ownerId, persistence, palette, shape)
+      return this._createProceduralEntity(objectMetadata, position, ownerId, persistence, palette, { seed, overrides })
     }
 
     return null
+  }
+
+  /** @private */
+  _choosePrimitiveColour (objectMetadata, palette, seed) {
+    if (palette?.length > 0 && objectMetadata.colorMode === "palette") return seededPick(palette, seed, "colour")
+    if (objectMetadata.colorMode === "fixed" && objectMetadata.fixedColor) return objectMetadata.fixedColor
+    return this._defaultPrimitiveColour(seed)
+  }
+
+  /** As the primitive factories do, but repeatable: the configured colour, or any at all. */
+  _defaultPrimitiveColour (seed) {
+    return getConfig("primitives.materials.defaultColor") ?? Math.floor(seededRandom(seed, "colour") * 0xFFFFFF)
   }
 
   /**
@@ -302,7 +316,6 @@ export class ProceduralGenerationSystem extends System {
    * @private
    */
   _createProceduralEntity (objectMetadata, position, ownerId, persistence, palette, { seed, overrides = {} }) {
-    seed ??= this._nextSeed(ownerId, objectMetadata.id)
     const generator = this.objectLibrary.partGenerators.get(objectMetadata.generator)
 
     const problems = generator.findProblems(overrides)
@@ -368,13 +381,13 @@ export class ProceduralGenerationSystem extends System {
    * Only the mesh is a placeholder: the entity has the model's own snap points
    * and final scale from the start, so other parts can attach to it at once.
    */
-  _createModelEntity (objectMetadata, position, ownerId, persistence, palette) {
+  _createModelEntity (objectMetadata, position, ownerId, persistence, palette, seed) {
     if (!this.modelCache || !this.sceneCollection) {
       console.warn("[ProceduralGen] Cannot spawn model - ModelCache/sceneCollection not configured")
       return null
     }
 
-    const placeholderEntity = this._spawnPlaceholder(objectMetadata, position, ownerId, persistence)
+    const placeholderEntity = this._spawnPlaceholder(objectMetadata, position, ownerId, persistence, seed)
     if (!placeholderEntity) return null
 
     const { model, boundingSize: authoredBoundingSize } = objectMetadata
@@ -382,7 +395,7 @@ export class ProceduralGenerationSystem extends System {
       .then(({ scene }) => {
         // Entity may have been despawned/removed while the model was loading
         if (!this.world.entities.has(placeholderEntity)) return
-        this._swapPlaceholderForModel(placeholderEntity, scene, objectMetadata, palette)
+        this._swapPlaceholderForModel(placeholderEntity, scene, objectMetadata, palette, seed)
       })
       .catch(err => {
         console.error(`[ProceduralGen] Failed to load model "${model.path}":`, err)
@@ -391,7 +404,7 @@ export class ProceduralGenerationSystem extends System {
     return placeholderEntity
   }
 
-  _spawnPlaceholder (objectMetadata, position, ownerId, persistence) {
+  _spawnPlaceholder (objectMetadata, position, ownerId, persistence, seed) {
     const placeholderTypeName = objectMetadata.placeholderPrimitive || "sphere"
     const primitiveType = PRIMITIVE_TYPE_MAP[placeholderTypeName]
     if (primitiveType === undefined) {
@@ -401,7 +414,11 @@ export class ProceduralGenerationSystem extends System {
 
     const entity = this.world.createObject({
       type: primitiveType,
-      args: { position, snapPoints: objectMetadata.snapPoints ?? [] }
+      args: {
+        position,
+        snapPoints: objectMetadata.snapPoints ?? [],
+        materialArgs: { color: this._defaultPrimitiveColour(seed) }
+      }
     })
     // Uniform, since there's no per-axis authored scale concept.
     const scale = objectMetadata.model.scale ?? objectMetadata.spawning?.defaultScale ?? 1
@@ -482,7 +499,7 @@ export class ProceduralGenerationSystem extends System {
   * all carry over untouched. The model fades in via SpawnAnimation.
   * @private
   */
-  _swapPlaceholderForModel (entity, templateScene, objectMetadata, palette) {
+  _swapPlaceholderForModel (entity, templateScene, objectMetadata, palette, seed) {
     const threeMesh = entity.getComponent(ThreeMesh)
     const threeObject = entity.getComponent(ThreeObject)
     const sceneAssignment = entity.getComponent(SceneAssignment)
@@ -512,7 +529,7 @@ export class ProceduralGenerationSystem extends System {
     // since blindly overwriting every material risks destroying authored
     // detail (emissive panels, glass, etc.) on more complex meshes.
     if (objectMetadata.recolourable && palette && palette.length > 0) {
-      const color = palette[Math.floor(Math.random() * palette.length)]
+      const color = seededPick(palette, seed, "colour")
       clone.traverse(child => {
         if (!child.isMesh || !child.material) return
         const materials = Array.isArray(child.material) ? child.material : [child.material]

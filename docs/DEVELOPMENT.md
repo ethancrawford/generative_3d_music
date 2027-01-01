@@ -338,13 +338,23 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
 To add a generator, extend `PartGenerator` and add it to the registry. Work out
 the snap points from the same numbers as the geometry, so joints stay exact.
 
-**Seeds.** An assembly's part choices and shapes derive from the seed in
-`/macro/performance/start`, the blueprint, the `ownerId` and the slot, so the
-same performance grows the same machines. Pass `seed` to `grow_assembly` to
-choose one directly. Without a performance seed a random one is used;
-`sceneDirector.getState().seed` shows it. Use `seededRandom()` or `seededPick()`
-from `src/utils/seeded_random.js`, not `Math.random()`, for anything that should
-be repeatable.
+### Seeds
+
+Everything random about generated visuals derives from the seed in
+`/macro/performance/start`, so the same performance looks the same each time.
+Without one, a random seed is used; `sceneDirector.getState().seed` shows it.
+
+- **`add_object`**: positions, colours, shapes and behaviour phases depend on the
+  `ownerId`, the object type, and how many times that pair has come up so far.
+  Restarting a loop gives a new variation; replaying the performance gives the
+  same sequence of them.
+- **`grow_assembly`**: part choices and shapes depend on the blueprint, the
+  `ownerId` and the slot, so an owner's machine regrows the same. Pass `seed` to
+  choose one directly.
+
+Use `seededRandom()` or `seededPick()` from `src/utils/seeded_random.js`, not
+`Math.random()`, for anything that should be repeatable. Objects placed by hand
+or with `/objects/single/create` still get a random colour.
 
 ### Creating New Rules
 

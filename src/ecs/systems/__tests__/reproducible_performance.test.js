@@ -1,0 +1,140 @@
+import { describe, it, expect, beforeEach, vi } from "vitest"
+import * as THREE from "three"
+import { CoreWorld } from "../../../../server/simulation/core_world.js"
+import { EventBus } from "../../../event_bus.js"
+import { StateStore } from "../../../state_store.js"
+import { MetadataInterpreter } from "../../../domain/music/MetadataInterpreter.js"
+import { RulesEngine } from "../../../domain/rules/RulesEngine.js"
+import { ObjectLibrary } from "../../../domain/visual/ObjectLibrary.js"
+import { SceneDirector } from "../../../domain/visual/SceneDirector.js"
+import { AssemblyRegistry } from "../../../domain/visual/assembly/AssemblyRegistry.js"
+import { ProceduralGenerationSystem } from "../procedural_generation_system.js"
+import { Behaviour } from "../../components/behaviour.js"
+import { ObjectOwnership } from "../../components/object_ownership.js"
+import { ThreeMesh } from "../../components/three_mesh.js"
+import { Transform } from "../../components/transform.js"
+import objectDefinitions from "../../../domain/visual/object-library.json"
+import archetypes from "../../../domain/visual/archetype-definitions.json"
+import rules from "../../../domain/rules/default-rules.json"
+
+const RECOLOURED_MODEL = {
+  id: "robot",
+  name: "robot",
+  type: "model",
+  category: "geometric",
+  tags: [],
+  model: { path: "/robot.glb" },
+  recolourable: true
+}
+
+/** A fresh session: real OSC messages in, entities out. */
+function session () {
+  const eventBus = new EventBus()
+  const world = new CoreWorld(new StateStore(), eventBus)
+  const library = new ObjectLibrary()
+  library.loadObjects([...objectDefinitions, RECOLOURED_MODEL])
+  const director = new SceneDirector(eventBus, library)
+  director.loadArchetypes(archetypes)
+  const interpreter = new MetadataInterpreter(eventBus)
+  new RulesEngine(eventBus).loadRules(rules)
+
+  const template = new THREE.Group()
+  template.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()))
+  const modelCache = { getOrLoad: async () => ({ scene: template }), getKnownBoundingSize: () => null }
+  const system = world.addSystem(new ProceduralGenerationSystem(
+    world, eventBus, library, director, new AssemblyRegistry(), new Map([["main", new THREE.Scene()]]), modelCache
+  ))
+
+  const send = (address, ...args) => interpreter.processMessage({ address, args })
+  return {
+    start: seed => send("/macro/performance/start", 120, seed, "organic_flow"),
+    loop: (id, type = "melodic") => send("/meso/loop/start", id, type, 0.9, "section"),
+    add: params => system._executeCommand({ type: "add_object", params: { ownerId: "x", ...params } }, {}),
+    clear: () => world.entities.forEach(entity => world.removeEntity(entity)),
+    objects: ownerId => [...world.entities]
+      .filter(entity => !ownerId || entity.getComponent(ObjectOwnership)?.ownerId === ownerId)
+      .map(entity => {
+        const { mesh } = entity.getComponent(ThreeMesh)
+        const { x, y, z } = entity.getComponent(Transform).position
+        return {
+          shape: mesh.geometry?.type,
+          colour: (mesh.material ?? mesh.children[0].material).color.getHexString(),
+          position: [x, y, z],
+          phase: entity.getComponent(Behaviour)?._phase
+        }
+      })
+  }
+}
+
+function perform (seed) {
+  const performance = session()
+  performance.start(seed)
+  for (const type of ["rhythmic", "melodic", "harmonic"]) performance.loop(type, type)
+  performance.loop("melodic")
+  return performance.objects()
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {})
+  vi.spyOn(console, "warn").mockImplementation(() => {})
+})
+
+describe("a performance's seed", () => {
+  it("decides everything random about what the default rules create", () => {
+    const first = perform(42)
+    expect(first.length).toBeGreaterThan(2)
+    expect(perform(42)).toEqual(first)
+    expect(perform(43)).not.toEqual(first)
+  })
+
+  it("leaves nothing to Math.random(), for any kind of object", async () => {
+    const random = vi.spyOn(Math, "random")
+    const objectsWhenRandomIs = async value => {
+      random.mockReturnValue(value)
+      const performance = session()
+      performance.start(42)
+      for (const { id } of [...objectDefinitions, RECOLOURED_MODEL]) {
+        performance.add({ objectType: id, quantity: 3, placement: "scatter" })
+      }
+      const beforeModelsLoad = performance.objects()
+      await new Promise(resolve => setTimeout(resolve))
+      return [beforeModelsLoad, performance.objects()]
+    }
+    const first = await objectsWhenRandomIs(0.1)
+    expect(await objectsWhenRandomIs(0.9)).toEqual(first)
+    random.mockRestore()
+  })
+
+  it("varies objects within a batch, and from one batch to the next", () => {
+    const performance = session()
+    performance.start(42)
+    performance.add({ objectType: "cube_basic", quantity: 5 })
+    performance.add({ objectType: "cube_basic", quantity: 5 })
+    const objects = performance.objects()
+    expect(new Set(objects.map(({ position }) => position.join())).size).toBe(10)
+    expect(new Set(objects.map(({ phase }) => phase)).size).toBe(10)
+    expect(new Set(objects.map(({ colour }) => colour)).size).toBeGreaterThan(1)
+  })
+
+  it("gives a loop the same objects whatever other loops are playing", () => {
+    const alone = session()
+    alone.start(42)
+    alone.loop("lead")
+    const busy = session()
+    busy.start(42)
+    busy.loop("bass")
+    busy.loop("lead")
+    expect(alone.objects("lead").length).toBeGreaterThan(0)
+    expect(busy.objects("lead")).toEqual(alone.objects("lead"))
+  })
+})
+
+describe("ObjectLibrary.getRandom", () => {
+  it("gives the same objects for the same seed", () => {
+    const library = new ObjectLibrary()
+    library.loadObjects(objectDefinitions)
+    const pick = seed => library.getRandom({}, 3, seed).map(({ id }) => id)
+    expect(pick(5)).toEqual(pick(5))
+    expect(new Set([1, 2, 3, 4, 5, 6].map(seed => pick(seed).join())).size).toBeGreaterThan(1)
+  })
+})

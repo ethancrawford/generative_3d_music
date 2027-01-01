@@ -11,6 +11,7 @@ export class PlacementAlgorithm {
    * @param {Object} [params.region] - Placement region
    * @param {THREE.Vector3} [params.region.center] - Center point
    * @param {number} [params.region.radius] - Radius from center
+   * @param {number} [params.seed] - Decides any random choices
    * @returns {THREE.Vector3[]} Array of positions
    */
   generate(params) {

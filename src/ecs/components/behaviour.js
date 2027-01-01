@@ -31,8 +31,11 @@ export class Behaviour extends Component {
    * pulse params:
    *   amplitude {number}  fraction of base scale  (default 0.15)
    *   speed     {number}  cycles/sec              (default 0.6)
+   *
+   * @param {number} [phase] - where in its cycle to start, in radians. Random
+   *   unless given, for variety.
    */
-  constructor(type, params = {}) {
+  constructor (type, params = {}, phase = Math.random() * Math.PI * 2) {
     super();
     this.type = type;
     this.params = { ...params };
@@ -43,7 +46,7 @@ export class Behaviour extends Component {
 
     // Internal phase accumulator - incremented each frame by BehaviourSystem.
     // Stored here so each entity has its own independent phase.
-    this._phase = Math.random() * Math.PI * 2; // randomise start phase for variety
+    this._phase = phase
 
     // Base scale captured on first update so pulse can oscillate around it.
     this._baseScale = null;
