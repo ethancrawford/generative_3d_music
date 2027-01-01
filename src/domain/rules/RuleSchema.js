@@ -2,6 +2,8 @@
  * Schema and validation for generative rules
  */
 
+import { findTargetProblems } from './target.js';
+
 /**
  * Valid trigger types
  */
@@ -37,6 +39,11 @@ export function validateRule(rule) {
   if (!rule.id) errors.push('Rule must have an id');
   if (!rule.name) errors.push('Rule must have a name');
   if (!rule.enabled === undefined) rule.enabled = true; // Default to enabled
+
+  if (rule.archetypes !== undefined &&
+      !(Array.isArray(rule.archetypes) && rule.archetypes.every(name => typeof name === 'string'))) {
+    errors.push('Archetypes must be an array of archetype names');
+  }
 
   // Validate trigger
   if (!rule.trigger) {
@@ -86,7 +93,10 @@ export function validateRule(rule) {
       if (!action.type) {
         errors.push(`Action ${index} must have a type`);
       }
-      // Action params are validated at execution time
+      if (action.params?.target !== undefined) {
+        errors.push(...findTargetProblems(action.params.target).map(problem => `Action ${index}: ${problem}`));
+      }
+      // Other action params are validated at execution time
     });
   }
 

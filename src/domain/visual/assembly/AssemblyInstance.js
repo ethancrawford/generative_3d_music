@@ -19,6 +19,15 @@ export class AssemblyInstance {
     this.rootEntityId = null // what the parts are attached to, so it moves them all. Null while there are none
     this.filledSlots = new Map(); // slotId -> entityId
     this.status = 'growing'; // 'growing' | 'complete'
+    this.isRetired = false; // see retire()
+  }
+
+  /**
+   * Its parts are all on their way out, so it mustn't be given any more, and
+   * its owner can start another one.
+   */
+  retire() {
+    this.isRetired = true;
   }
 
   isSlotFilled(slotId) {

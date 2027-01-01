@@ -36,7 +36,7 @@ function session () {
   const director = new SceneDirector(eventBus, library)
   director.loadArchetypes(archetypes)
   const interpreter = new MetadataInterpreter(eventBus)
-  new RulesEngine(eventBus).loadRules(rules)
+  new RulesEngine(eventBus, () => director.state.currentArchetype).loadRules(rules)
 
   const template = new THREE.Group()
   template.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()))

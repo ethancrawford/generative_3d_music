@@ -219,7 +219,7 @@ class App {
     this.sceneDirector.loadArchetypes(archetypeDefinitions);
 
     // Rules domain
-    this.rulesEngine = new RulesEngine(this.eventBus);
+    this.rulesEngine = new RulesEngine(this.eventBus, () => this.sceneDirector.state.currentArchetype);
     this.rulesEngine.loadRules(defaultRules);
   }
 

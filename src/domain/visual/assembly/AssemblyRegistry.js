@@ -94,8 +94,20 @@ export class AssemblyRegistry {
     if (!ownerId && !blueprintId) return [];
 
     return Array.from(this.instances.values()).filter(instance =>
+      !instance.isRetired &&
       (!ownerId || instance.ownerId === ownerId) &&
       (!blueprintId || instance.blueprintId === blueprintId)
+    );
+  }
+
+  /**
+   * The assemblies a rule's target describes (see rules/target.js).
+   * @param {{ blueprint?: string }} target
+   * @returns {AssemblyInstance[]}
+   */
+  findTargets({ blueprint }) {
+    return Array.from(this.instances.values()).filter(instance =>
+      !instance.isRetired && (!blueprint || instance.blueprintId === blueprint)
     );
   }
 }

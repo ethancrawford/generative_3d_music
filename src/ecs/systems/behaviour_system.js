@@ -19,6 +19,9 @@ import { Transform } from '../components/transform.js';
  *  float        gentle sinusoidal Y-axis oscillation
  *  pulse        sinusoidal uniform scale oscillation
  */
+/** Roughly how long a change of speedScale takes to come through. */
+const SPEED_SCALE_SECONDS = 0.5;
+
 export class BehaviourSystem extends System {
   static get requiredComponents() {
     return [Behaviour, Transform];
@@ -44,20 +47,21 @@ export class BehaviourSystem extends System {
       const p = behaviour.modulation
         ? { ...behaviour.params, ...behaviour.modulation }
         : behaviour.params;
+      const speedScale = this._updateSpeedScale(behaviour, p.speedScale ?? 1, deltaTime);
 
       const strength = this._updateStrength(behaviour, deltaTime);
 
       switch (behaviour.type) {
         case 'slow_rotate':
-          this._applyRotate(behaviour, transform, p, deltaTime, strength);
+          this._applyRotate(behaviour, transform, p, deltaTime * speedScale, strength);
           break;
 
         case 'float':
-          this._applyFloat(behaviour, transform, p, deltaTime, strength);
+          this._applyFloat(behaviour, transform, p, deltaTime * speedScale, strength);
           break;
 
         case 'pulse':
-          this._applyPulse(behaviour, transform, p, deltaTime, strength);
+          this._applyPulse(behaviour, transform, p, deltaTime * speedScale, strength);
           break;
 
         default:
@@ -69,6 +73,12 @@ export class BehaviourSystem extends System {
   }
 
   // -- private helpers --------------------------------------------------------
+
+  /** Move a behaviour's speed scale towards the one asked for, and return it. */
+  _updateSpeedScale(behaviour, target, deltaTime) {
+    behaviour._speedScale += (target - behaviour._speedScale) * (1 - Math.exp(-deltaTime / SPEED_SCALE_SECONDS));
+    return behaviour._speedScale;
+  }
 
   /**
    * Move a behaviour towards running or resting, and return how strongly to

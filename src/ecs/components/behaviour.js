@@ -32,6 +32,10 @@ export class Behaviour extends Component {
    *   amplitude {number}  fraction of base scale  (default 0.15)
    *   speed     {number}  cycles/sec              (default 0.6)
    *
+   * Every type also takes:
+   *   speedScale {number}  multiplies speed (default 1). Changes are eased
+   *     into, so it suits being driven by the music
+   *
    * @param {number} [phase] - where in its cycle to start, in radians. Random
    *   unless given, for variety.
    */
@@ -47,6 +51,9 @@ export class Behaviour extends Component {
     // Internal phase accumulator - incremented each frame by BehaviourSystem.
     // Stored here so each entity has its own independent phase.
     this._phase = phase
+
+    // The speedScale in use, on its way to the one asked for.
+    this._speedScale = 1
 
     // Setting `running` starts or stops it, gradually: BehaviourSystem moves
     // `_level` between 0 (at rest) and 1 (in full motion) over `rampSeconds`.

@@ -7,9 +7,12 @@ import { RuleEvaluator } from './RuleEvaluator.js';
 export class RulesEngine {
   /**
    * @param {EventBus} eventBus
+   * @param {() => string} [getCurrentArchetype] - Name of the scene's archetype. Without
+   *   this, rules limited to certain archetypes never apply.
    */
-  constructor(eventBus) {
+  constructor(eventBus, getCurrentArchetype = () => null) {
     this.eventBus = eventBus;
+    this.getCurrentArchetype = getCurrentArchetype;
     this.library = new RuleLibrary();
     this.evaluator = new RuleEvaluator();
     this.isEnabled = true;
@@ -46,7 +49,9 @@ export class RulesEngine {
     this.stats.metadataProcessed++;
 
     // Get rules that match this metadata's trigger
-    const matchingRules = this.library.getRulesForMetadata(metadata);
+    const archetype = this.getCurrentArchetype();
+    const matchingRules = this.library.getRulesForMetadata(metadata)
+      .filter(rule => !rule.archetypes || rule.archetypes.includes(archetype));
 
     if (matchingRules.length === 0) {
       return;

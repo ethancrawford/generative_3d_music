@@ -123,14 +123,16 @@ export class ModifyObjectCommand extends VisualCommand {
    * @param {Object} params
    * @param {string} [params.ownerId] - Modify objects owned by this ID
    * @param {string[]} [params.objectIds] - Specific object IDs to modify
+   * @param {Object} [params.target] - Modify what this describes (see rules/target.js)
    * @param {string} params.property - Property to modify ('color', 'scale', 'animation')
    * @param {*} params.value - New value
    * @param {number} [params.duration] - Transition duration
    */
-  static create({ ownerId = null, objectIds = null, property, value, duration = 0 }) {
+  static create({ ownerId = null, objectIds = null, target = null, property, value, duration = 0 }) {
     return new VisualCommand('modify_object', {
       ownerId,
       objectIds,
+      target,
       property,
       value,
       duration
@@ -141,8 +143,10 @@ export class ModifyObjectCommand extends VisualCommand {
 export class GrowAssemblyCommand extends VisualCommand {
   /**
    * @param {Object} params
-   * @param {string} params.blueprintId
+   * @param {string} [params.blueprintId] - Needed unless there's a target
    * @param {string} [params.ownerId]
+   * @param {Object} [params.target] - Grow the unfinished assemblies this describes (see
+   *   rules/target.js), rather than one in particular. Never starts a new one.
    * @param {string[]} [params.assemblyInstanceIds]
    * @param {number} [params.count] - How many slots to fill (default 1)
    * @param {string} [params.mode] - 'step' (default) or 'complete'
@@ -153,6 +157,7 @@ export class GrowAssemblyCommand extends VisualCommand {
   static create ({
     blueprintId,
     ownerId = null,
+    target = null,
     assemblyInstanceIds = null,
     count = 1,
     mode = "step",
@@ -160,7 +165,7 @@ export class GrowAssemblyCommand extends VisualCommand {
     seed = null
   }) {
     return new VisualCommand("grow_assembly", {
-      blueprintId, ownerId, assemblyInstanceIds, count, mode, origin, seed
+      blueprintId, ownerId, target, assemblyInstanceIds, count, mode, origin, seed
     })
   }
 }

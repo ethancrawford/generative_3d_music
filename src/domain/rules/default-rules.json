@@ -1,6 +1,7 @@
 [
   {
     "id": "loop_start_spawn_objects",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Loop Start - Spawn Objects",
     "description": "When a loop starts, create visual objects for it",
     "enabled": true,
@@ -45,6 +46,7 @@
   },
   {
     "id": "rhythmic_loop_geometric",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Rhythmic Loop - Geometric Objects",
     "description": "Rhythmic loops use geometric shapes",
     "enabled": true,
@@ -74,6 +76,7 @@
   },
   {
     "id": "melodic_loop_organic",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Melodic Loop - Organic Objects",
     "description": "Melodic loops use organic shapes",
     "enabled": true,
@@ -211,6 +214,7 @@
   },
   {
     "id": "ambient_loop_spiral",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Ambient Loop - Spiral Formation",
     "description": "Ambient loops expand outward in a spiral - suits long sustained textures",
     "enabled": true,
@@ -240,6 +244,7 @@
   },
   {
     "id": "melodic_loop_wave",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Melodic Phrase - Wave Formation",
     "description": "Melodic phrases flow across the stage as a sinusoidal wave",
     "enabled": true,
@@ -274,6 +279,7 @@
   },
   {
     "id": "narrative_change_composition",
+    "archetypes": ["geometric_void", "organic_flow", "kinetic_narrative"],
     "name": "Narrative Change - Compositional Placement",
     "description": "Major narrative shifts place key structural objects at rule-of-thirds and golden-ratio points",
     "enabled": true,
@@ -297,6 +303,58 @@
           "placement": "composition",
           "ownerId": "{metadata.id}",
           "persistence": "persistent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "machine_loop_start",
+    "archetypes": ["machine"],
+    "name": "Machine: Rhythmic Loop Starts a Machine",
+    "description": "Place the first part of a machine owned by the loop",
+    "enabled": true,
+    "trigger": { "level": "meso", "type": "loop_start" },
+    "conditions": [
+      { "property": "loopType", "operator": "equals", "value": "rhythmic" }
+    ],
+    "actions": [
+      {
+        "type": "grow_assembly",
+        "params": { "blueprintId": "pipework", "ownerId": "{metadata.id}", "origin": { "x": 0, "y": 2, "z": 0 } }
+      }
+    ]
+  },
+  {
+    "id": "machine_bar_grow",
+    "archetypes": ["machine"],
+    "name": "Machine: Grow Every Bar",
+    "description": "On the first beat of each bar, add a part to every unfinished machine",
+    "enabled": true,
+    "trigger": { "level": "micro", "type": "beat_trigger" },
+    "conditions": [
+      { "property": "beatNum", "operator": "equals", "value": 1 }
+    ],
+    "actions": [
+      { "type": "grow_assembly", "params": { "target": { "type": "assembly" }, "count": 1 } }
+    ]
+  },
+  {
+    "id": "machine_energy_speed",
+    "archetypes": ["machine"],
+    "name": "Machine: Energy Drives Speed",
+    "description": "Machines run at a quarter speed with no energy, and double speed at full energy",
+    "enabled": true,
+    "trigger": { "level": "macro", "type": "narrative_change" },
+    "conditions": [
+      { "property": "energy", "operator": "greater_than_or_equals", "value": 0 }
+    ],
+    "actions": [
+      {
+        "type": "modify_object",
+        "params": {
+          "target": { "type": "assembly" },
+          "property": "behaviour",
+          "value": { "speedScale": { "from": "energy", "to": [0.25, 2] } }
         }
       }
     ]

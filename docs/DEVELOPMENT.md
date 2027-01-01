@@ -418,7 +418,25 @@ Rules are JSON definitions in `default-rules.json`:
 }
 ```
 
-**Dynamic values**: Use `{metadata.propertyName}` to substitute values from metadata.
+**Archetypes**: Add `"archetypes": ["machine"]` to limit a rule to those archetypes.
+Rules without it always apply. During a blended change of archetype, the old one's
+rules apply until the blend finishes.
+
+**Dynamic values**: Use `{metadata.propertyName}` to substitute values from metadata, at any
+depth within `params`. To turn a value of 0 to 1 into another range, use
+`{ "from": "energy", "to": [0.25, 2] }`.
+
+**Targets**: Beats, energy and tension don't belong to a loop, so they have no `id` to use as
+an `ownerId`. Give `grow_assembly` or `modify_object` a `target` instead:
+
+- `{ "type": "assembly" }`: every assembly
+- `{ "type": "assembly", "blueprint": "pipework" }`: every one built from that blueprint
+
+With a target, `grow_assembly` adds `count` parts to each unfinished assembly, and never
+starts a new one. `modify_object` changes the `behaviour` of each whole assembly.
+
+**Speed**: Use `speedScale` in a `behaviour` value to multiply speed, whatever the type of
+behaviour. It eases to each new value, where setting `speed` jumps.
 
 **Operators**: `equals`, `not_equals`, `greater_than`, `less_than`, `greater_than_or_equals`, `less_than_or_equals`, `contains`, `not_contains`
 

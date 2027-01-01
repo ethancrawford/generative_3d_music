@@ -179,37 +179,36 @@ export class RuleEvaluator {
   }
 
   /**
-   * Substitute dynamic values in action params
-   * @param {Object} params
+   * Fill in the parts of action params that come from the metadata, at any depth:
+   *   "{metadata.id}"                          the value itself
+   *   { "from": "energy", "to": [0.25, 2] }    a value of 0 to 1, rescaled
+   * @param {*} value
    * @param {Object} metadata
-   * @returns {Object}
+   * @returns {*}
    * @private
    */
-  _substituteDynamicValues(params, metadata) {
-    const result = {};
-
-    for (const [key, value] of Object.entries(params)) {
-      // Check if value is a string template like "{metadata.tension}"
-      if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
-        const path = value.slice(1, -1); // Remove { }
-        if (path.startsWith('metadata.')) {
-          const propertyPath = path.replace('metadata.', '');
-          const substitutedValue = this._getPropertyValue(metadata.data, propertyPath);
-
-          // Debug logging
-          if (import.meta.env?.DEV) {
-            console.log(`[RuleEvaluator] Substituting ${value} with:`, substitutedValue);
-          }
-
-          result[key] = substitutedValue;
-        } else {
-          result[key] = value;
-        }
-      } else {
-        result[key] = value;
-      }
+  _substituteDynamicValues(value, metadata) {
+    if (typeof value === 'string') {
+      const [, path] = value.match(/^\{metadata\.(.+)\}$/) ?? [];
+      return path ? this._getPropertyValue(metadata.data, path) : value;
     }
+    if (Array.isArray(value)) {
+      return value.map(item => this._substituteDynamicValues(item, metadata));
+    }
+    if (value === null || typeof value !== 'object') {
+      return value;
+    }
+    if (typeof value.from === 'string' && Array.isArray(value.to)) {
+      return this._rescale(this._getPropertyValue(metadata.data, value.from), value.to);
+    }
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, this._substituteDynamicValues(item, metadata)])
+    );
+  }
 
-    return result;
+  /** @private */
+  _rescale(amount, [low, high]) {
+    if (typeof amount !== 'number') return undefined;
+    return low + (high - low) * Math.min(1, Math.max(0, amount));
   }
 }

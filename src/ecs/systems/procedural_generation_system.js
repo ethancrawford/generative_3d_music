@@ -525,6 +525,7 @@ export class ProceduralGenerationSystem extends System {
         const ownership = entity.getComponent(ObjectOwnership)
         return ownership && ownership.ownerId === ownerId
       })
+      this.assemblyRegistry?.findInstances({ ownerId }).forEach(instance => instance.retire())
     } else if (objectIds) {
       entitiesToRemove = Array.from(this.world.entities).filter(entity =>
         objectIds.includes(entity.id)
@@ -665,17 +666,22 @@ export class ProceduralGenerationSystem extends System {
    * @param {Object}   params
    * @param {string}   [params.ownerId]   - modify objects owned by this ID
    * @param {string[]} [params.objectIds] - modify specific entity IDs
+   * @param {Object}   [params.target]    - modify what this describes (see rules/target.js).
+   *                                        For assemblies, only 'behaviour' has an effect
    * @param {string}   params.property    - 'behaviour' | 'color'
    * @param {*}        params.value       - new value (see above)
    * @param {Object}   metadata
    * @private
    */
   _executeModifyObject (params, metadata) {
-    const { ownerId, objectIds, property, value } = params
+    const { ownerId, objectIds, target, property, value } = params
 
     // Resolve the target entity set
     let targets = []
-    if (ownerId) {
+    if (target) {
+      const rootIds = new Set(this._findTargetAssemblies(target).map(instance => instance.rootEntityId))
+      targets = Array.from(this.world.entities).filter(entity => rootIds.has(entity.id))
+    } else if (ownerId) {
       targets = Array.from(this.world.entities).filter(entity => {
         const ownership = entity.getComponent(ObjectOwnership)
         return ownership && ownership.ownerId === ownerId
@@ -733,7 +739,16 @@ export class ProceduralGenerationSystem extends System {
       return
     }
 
-    const { blueprintId, ownerId, assemblyInstanceIds, count = 1, mode = "step", origin, seed } = params
+    const { blueprintId, ownerId, target, assemblyInstanceIds, count = 1, mode = "step", origin, seed } = params
+
+    if (target) {
+      this._findTargetAssemblies(target).forEach(instance => {
+        const blueprint = this.assemblyRegistry.getBlueprint(instance.blueprintId)
+        if (!instance.isComplete(blueprint)) this._growInstance(instance, blueprint, { count, mode })
+      })
+      return
+    }
+
     const blueprint = this.assemblyRegistry.getBlueprint(blueprintId)
     if (!blueprint) {
       console.warn(`[ProceduralGen] grow_assembly: unknown blueprint "${blueprintId}"`)
@@ -745,6 +760,11 @@ export class ProceduralGenerationSystem extends System {
       : [this.assemblyRegistry.getOrCreateInstance(blueprintId, { ownerId, origin })]
 
     instances.forEach(instance => this._growInstance(instance, blueprint, { count, mode, seed }))
+  }
+
+  /** @private */
+  _findTargetAssemblies (target) {
+    return this.assemblyRegistry?.findTargets(target) ?? []
   }
 
   _growInstance (instance, blueprint, { count, mode, seed }) {

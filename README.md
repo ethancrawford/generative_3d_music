@@ -330,10 +330,14 @@ Musical phrases, loops, and textural changes:
 /meso/harmony/shift <quality> <tension>
 ```
 
-#### MICRO Level (Frequent, per beat/note - Not yet implemented/used)
-Beat-level and note-level events (planned):
+#### MICRO Level (Frequent, per beat/note)
+The steady pulse of the piece, with `beatNum` counting from 1 in each bar. In the `machine`
+archetype, machines grow on the first beat of every bar:
 ```
 /micro/beat/trigger <intensity> <beatNum> <barNum>
+```
+Planned:
+```
 /micro/note/on <pitch> <velocity> <timbre> <loopId>
 ```
 

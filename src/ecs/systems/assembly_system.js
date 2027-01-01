@@ -7,8 +7,8 @@ import { Behaviour } from "../components/behaviour.js";
  * ProceduralGenerationSystem via grow_assembly; this system only keeps
  * AssemblyInstance.filledSlots in sync when a member entity leaves the
  * world, starts and stops the assembly's behaviour as its parts come and
- * go, removes its root entity after its last part, and notifies other
- * systems via events.
+ * go, removes the assembly and its root entity after its last part, and
+ * notifies other systems via events.
  */
 class AssemblySystem extends System {
   constructor(world, eventBus, assemblyRegistry) {
@@ -45,8 +45,12 @@ class AssemblySystem extends System {
       entityId: entity.id
     });
 
-    if (instance.isEmpty()) this.removeRoot(instance);
-    else this.updateRunning(instance);
+    if (instance.isEmpty()) {
+      this.removeRoot(instance);
+      this.assemblyRegistry.removeInstance(instance.id);
+    } else {
+      this.updateRunning(instance);
+    }
   }
 
   /** Run the assembly's behaviour if the parts it depends on are in place, or else stop it. */

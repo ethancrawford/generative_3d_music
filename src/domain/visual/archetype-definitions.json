@@ -57,5 +57,25 @@
     "cameraStyle": "following",
     "transitionStyle": "cross_fade",
     "defaultTransitionDuration": 6.0
+  },
+  {
+    "name": "machine",
+    "description": "Machines built up part by part by the music, which run once they have the parts they need",
+    "objectPreferences": {
+      "requiredTags": [],
+      "preferredTags": ["mechanical"],
+      "excludedTags": [],
+      "minAffinity": 0.5
+    },
+    "defaultPalette": ["#8d99ae", "#b08d57", "#5c677d", "#d9a441"],
+    "lightingMood": "dramatic",
+    "placementStyle": "scatter",
+    "placementParams": {
+      "radius": 10.0,
+      "minDistance": 4.0
+    },
+    "cameraStyle": "slow_orbit",
+    "transitionStyle": "cross_fade",
+    "defaultTransitionDuration": 8.0
   }
 ]
