@@ -13,6 +13,7 @@ import { Behaviour } from "../../components/behaviour.js"
 import { ObjectOwnership } from "../../components/object_ownership.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
+import shippedLibrary from "../../../domain/visual/object-library.json"
 import { LIBRARY } from "./fixtures/procedural_parts.js"
 
 const ARCHETYPE = {
@@ -47,11 +48,11 @@ const RECOLOURED_MODEL = {
 }
 
 /** A fresh session: real OSC messages in, entities out. */
-function session () {
+function session (objects = LIBRARY) {
   const eventBus = new EventBus()
   const world = new CoreWorld(new StateStore(), eventBus)
   const library = new ObjectLibrary()
-  library.loadObjects([...LIBRARY, RECOLOURED_MODEL])
+  library.loadObjects([...objects, RECOLOURED_MODEL])
   const director = new SceneDirector(eventBus, library)
   director.loadArchetypes([ARCHETYPE])
   const interpreter = new MetadataInterpreter(eventBus)
@@ -106,13 +107,18 @@ describe("a performance's seed", () => {
     expect(perform(43)).not.toEqual(first)
   })
 
-  it("leaves nothing to Math.random(), for any kind of object", async () => {
+  // The shipped library too, so new objects are covered. It can hold anything: runs are only compared.
+  // TODO: Revisit this test at some point. Does it really need to test both the fixture library and the real one?
+  it.each([
+    ["any kind of object", LIBRARY],
+    ["anything in the shipped library", shippedLibrary]
+  ])("leaves nothing to Math.random(), for %s", async (_, objects) => {
     const random = vi.spyOn(Math, "random")
     const objectsWhenRandomIs = async value => {
       random.mockReturnValue(value)
-      const performance = session()
+      const performance = session(objects)
       performance.start(42)
-      for (const { id } of [...LIBRARY, RECOLOURED_MODEL]) {
+      for (const { id } of [...objects, RECOLOURED_MODEL]) {
         performance.add({ objectType: id, quantity: 3, placement: "scatter" })
       }
       const beforeModelsLoad = performance.objects()
