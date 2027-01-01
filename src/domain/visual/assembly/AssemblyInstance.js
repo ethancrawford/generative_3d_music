@@ -15,6 +15,7 @@ export class AssemblyInstance {
     this.blueprintId = blueprintId;
     this.ownerId = ownerId;
     this.origin = origin;
+    this.seed = null // decides its random choices; set when its first part is placed
     this.filledSlots = new Map(); // slotId -> entityId
     this.status = 'growing'; // 'growing' | 'complete'
   }
@@ -63,6 +64,7 @@ export class AssemblyInstance {
       blueprintId: this.blueprintId,
       ownerId: this.ownerId,
       status: this.status,
+      seed: this.seed,
       filledSlots: Object.fromEntries(this.filledSlots)
     };
   }

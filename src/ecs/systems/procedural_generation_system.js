@@ -1,4 +1,5 @@
 import debug from "debug"
+import { DoubleSide, MeshStandardMaterial } from "three"
 import { System } from "../core/system.js"
 import { PlacementRegistry } from "../../domain/visual/placement/PlacementRegistry.js"
 import { ObjectOwnership } from "../components/object_ownership.js"
@@ -14,7 +15,9 @@ import { ThreeObject } from "../components/three_object.js"
 import { SceneAssignment } from "../components/scene_assignment.js"
 import { Transform } from "../components/transform.js"
 import { SpawnAnimation } from "../components/spawn_animation.js"
+import { ProceduralShape } from "../components/procedural_shape.js"
 import { getConfig } from "../../../config/default.js"
+import { deriveSeed, seededPick } from "../../utils/seeded_random.js"
 
 const log = debug("app:procGenSystem")
 log.log = console.log.bind(console)
@@ -37,6 +40,7 @@ export class ProceduralGenerationSystem extends System {
     this.sceneCollection = sceneCollection
     this.modelCache = modelCache
     this.placementRegistry = new PlacementRegistry()
+    this.seedCounts = new Map() // see _nextSeed()
 
     // Statistics
     this.stats = {
@@ -66,6 +70,11 @@ export class ProceduralGenerationSystem extends System {
     this.unsubscribe = this.eventBus.subscribe(
       "rules:commands:generated",
       this._handleCommands.bind(this)
+    )
+    // Count from the start again, so a replayed performance gets the same seeds
+    this.unsubscribePerformanceStart = this.eventBus.subscribe(
+      "music:macro:performance_start",
+      () => this.seedCounts.clear()
     )
   }
 
@@ -234,10 +243,14 @@ export class ProceduralGenerationSystem extends System {
    * @param {THREE.Vector3} position
    * @param {string} ownerId
    * @param {string} persistence
+   * @param {string[]|null} [palette]
+   * @param {Object} [shape] - only used by procedural objects
+   * @param {number} [shape.seed] - defaults to the next one for this owner and object type
+   * @param {Object} [shape.overrides] - used instead of the library entry's `params`
    * @returns {Entity}
    * @private
    */
-  _createObjectEntity (objectMetadata, position, ownerId, persistence, palette = null) {
+  _createObjectEntity (objectMetadata, position, ownerId, persistence, palette = null, shape = {}) {
     if (objectMetadata.type === "primitive") {
       const primitiveType = PRIMITIVE_TYPE_MAP[objectMetadata.geometry.primitiveType]
 
@@ -276,9 +289,74 @@ export class ProceduralGenerationSystem extends System {
       return entity
     } else if (objectMetadata.type === "model") {
       return this._createModelEntity(objectMetadata, position, ownerId, persistence, palette)
+    } else if (objectMetadata.type === "procedural") {
+      return this._createProceduralEntity(objectMetadata, position, ownerId, persistence, palette, shape)
     }
 
     return null
+  }
+
+  /**
+   * Creates an entity whose geometry is made to order by a part generator.
+   * Its shape is settled here and doesn't change afterwards.
+   * @private
+   */
+  _createProceduralEntity (objectMetadata, position, ownerId, persistence, palette, { seed, overrides = {} }) {
+    seed ??= this._nextSeed(ownerId, objectMetadata.id)
+    const generator = this.objectLibrary.partGenerators.get(objectMetadata.generator)
+
+    const problems = generator.findProblems(overrides)
+    if (Object.keys(problems).length > 0) {
+      console.warn(
+        `[ProceduralGen] Ignoring some params given for "${objectMetadata.id}":`, Object.values(problems)
+      )
+    }
+    const { geometry, snapPoints, params } = generator.generate(objectMetadata, {
+      seed,
+      overrides: Object.fromEntries(Object.entries(overrides).filter(([name]) => !problems[name]))
+    })
+
+    // As with a model's placeholder, start from a primitive and swap what it looks like
+    const entity = this.world.createObject({ type: PRIMITIVE_TYPE_MAP.cube, args: { position, snapPoints } })
+    const { mesh } = entity.getComponent(ThreeMesh)
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+    mesh.geometry = geometry
+    // Double-sided because pipes are open at the ends
+    mesh.material = new MeshStandardMaterial({
+      ...objectMetadata.material, side: DoubleSide, transparent: true, opacity: 0
+    })
+    if (objectMetadata.recolourable && palette?.length > 0) {
+      mesh.material.color.set(seededPick(palette, seed, "colour"))
+    }
+
+    const scale = objectMetadata.spawning?.defaultScale ?? 1
+    entity.getComponent(Transform).scale = { x: scale, y: scale, z: scale }
+
+    if (ownerId || persistence !== "section") {
+      entity.addComponent(new ObjectOwnership(ownerId, persistence))
+    }
+    return entity
+      .addComponent(new ProceduralShape(objectMetadata.generator, seed, params))
+      .addComponent(new SpawnAnimation("fade_in", 0.6))
+  }
+
+  /**
+   * A seed for the next thing made under these keys, derived from the
+   * performance's seed: the same for the same things in the same performance.
+   * @param {...(string|null)} keys
+   * @returns {number}
+   * @private
+   */
+  _nextSeed (...keys) {
+    const key = JSON.stringify(keys)
+    const count = this.seedCounts.get(key) ?? 0
+    this.seedCounts.set(key, count + 1)
+    return deriveSeed(this._performanceSeed(), ...keys, count)
+  }
+
+  _performanceSeed () {
+    return this.sceneDirector?.state.seed ?? 0
   }
 
   /**
@@ -693,7 +771,7 @@ export class ProceduralGenerationSystem extends System {
       return
     }
 
-    const { blueprintId, ownerId, assemblyInstanceIds, count = 1, mode = "step", origin } = params
+    const { blueprintId, ownerId, assemblyInstanceIds, count = 1, mode = "step", origin, seed } = params
     const blueprint = this.assemblyRegistry.getBlueprint(blueprintId)
     if (!blueprint) {
       console.warn(`[ProceduralGen] grow_assembly: unknown blueprint "${blueprintId}"`)
@@ -704,10 +782,10 @@ export class ProceduralGenerationSystem extends System {
       ? this.assemblyRegistry.findInstances({ assemblyInstanceIds })
       : [this.assemblyRegistry.getOrCreateInstance(blueprintId, { ownerId, origin })]
 
-    instances.forEach(instance => this._growInstance(instance, blueprint, { count, mode }))
+    instances.forEach(instance => this._growInstance(instance, blueprint, { count, mode, seed }))
   }
 
-  _growInstance (instance, blueprint, { count, mode }) {
+  _growInstance (instance, blueprint, { count, mode, seed }) {
     if (instance.isComplete(blueprint)) {
       if (import.meta.env?.DEV) {
         console.log(
@@ -717,6 +795,14 @@ export class ProceduralGenerationSystem extends System {
         )
       }
       return
+    }
+
+    // Settled once for the whole assembly. An owner always gets the same one
+    // in a given performance, so their machine comes back the same if regrown.
+    if (instance.filledSlots.size === 0) {
+      instance.seed = seed ?? (instance.ownerId
+        ? deriveSeed(this._performanceSeed(), blueprint.id, instance.ownerId)
+        : this._nextSeed(blueprint.id))
     }
 
     const limit = mode === "complete" ? Infinity : count
@@ -733,7 +819,7 @@ export class ProceduralGenerationSystem extends System {
   }
 
   /**
-   * Fill one slot with a random suitable part. Works out where the part goes
+   * Fill one slot with a suitable part, chosen by the assembly's seed. Works out where the part goes
    * before creating it, so a slot that can't be filled leaves nothing behind.
    * @returns {boolean} whether the slot was filled
    * @private
@@ -758,10 +844,15 @@ export class ProceduralGenerationSystem extends System {
       return false
     }
 
-    const objectMetadata = candidates[Math.floor(Math.random() * candidates.length)]
+    // Depends on the slot, not on what was placed before it, so a part that
+    // is removed and regrown comes back the same.
+    const seed = deriveSeed(instance.seed, slot.id)
+    const objectMetadata = seededPick(candidates, seed, "part")
 
     // 'performance' so assembly parts outlive the section that triggered them.
-    const entity = this._createObjectEntity(objectMetadata, { ...instance.origin }, instance.ownerId, "performance")
+    const entity = this._createObjectEntity(
+      objectMetadata, { ...instance.origin }, instance.ownerId, "performance", null, { seed, overrides: slot.params }
+    )
     if (!entity) return false
 
     // Before attaching: where the part goes depends on its size.
@@ -827,6 +918,7 @@ export class ProceduralGenerationSystem extends System {
     if (this.unsubscribe) {
       this.unsubscribe()
     }
+    this.unsubscribePerformanceStart?.()
     super.dispose()
   }
 }

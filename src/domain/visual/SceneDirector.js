@@ -146,7 +146,8 @@ export class SceneDirector {
    * @private
    */
   _handlePerformanceStart(metadata) {
-    const { archetype } = metadata.data;
+    const { archetype, seed } = metadata.data
+    this.state.setSeed(seed)
 
     if (archetype && this.archetypes.has(archetype)) {
       // Set archetype immediately (no transition)

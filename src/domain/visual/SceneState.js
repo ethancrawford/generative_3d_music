@@ -1,3 +1,5 @@
+const randomSeed = () => Math.floor(Math.random() * 1e9)
+
 /**
  * Tracks the current state of the scene
  */
@@ -6,6 +8,10 @@ export class SceneState {
    * @param {string} initialArchetype - Starting archetype name
    */
   constructor(initialArchetype = 'geometric_void') {
+    // What the performance's random choices are derived from. Random until a
+    // performance starts with a seed of its own.
+    this.seed = randomSeed()
+
     // Archetype state
     this.currentArchetype = initialArchetype;
     this.targetArchetype = null;  // Set during transitions
@@ -44,6 +50,13 @@ export class SceneState {
     if (emotion !== null && emotion !== undefined) {
       this.emotion = emotion;
     }
+  }
+
+  /**
+   * @param {number} [seed] - leave out to get a random one
+   */
+  setSeed (seed) {
+    this.seed = seed ?? randomSeed()
   }
 
   /**
@@ -132,6 +145,7 @@ export class SceneState {
    */
   getSummary() {
     return {
+      seed: this.seed,
       archetype: this.currentArchetype,
       isTransitioning: this.isTransitioning,
       transitionProgress: this.transitionProgress,

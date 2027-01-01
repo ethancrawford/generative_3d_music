@@ -310,6 +310,42 @@ sceneDirector.changeArchetype('my_new_archetype', 8.0);
 }
 ```
 
+3. **For procedural parts**, whose geometry is generated when they're created:
+
+```json
+{
+  "id": "coil_pipe",
+  "name": "Coil Pipe",
+  "type": "procedural",
+  "category": "geometric",
+  "tags": ["mechanical", "pipe"],
+  "generator": "coil_pipe",
+  "params": { "turns": [1.5, 6], "tubeRadius": 0.03 },
+  "snapPoints": [{ "role": "inlet" }, { "role": "outlet" }],
+  "material": { "color": "#929393", "metalness": 1, "roughness": 0.22 }
+}
+```
+
+- `generator`: a name in `procedural/PartGeneratorRegistry.js`. Each generator
+  lists its `parameters` (with their limits) and its `points`.
+- `params`: a fixed number or a `[min, max]` range each. Anything left out uses
+  the generator's default. An assembly blueprint slot can have `params` too,
+  which replace the library entry's one by one.
+- `snapPoints`: which of the generator's points to use, and their blueprint
+  roles. Add `point` when the two differ: `{ "point": "left", "role": "port" }`.
+- `material`: any `MeshStandardMaterial` properties.
+
+To add a generator, extend `PartGenerator` and add it to the registry. Work out
+the snap points from the same numbers as the geometry, so joints stay exact.
+
+**Seeds.** An assembly's part choices and shapes derive from the seed in
+`/macro/performance/start`, the blueprint, the `ownerId` and the slot, so the
+same performance grows the same machines. Pass `seed` to `grow_assembly` to
+choose one directly. Without a performance seed a random one is used;
+`sceneDirector.getState().seed` shows it. Use `seededRandom()` or `seededPick()`
+from `src/utils/seeded_random.js`, not `Math.random()`, for anything that should
+be repeatable.
+
 ### Creating New Rules
 
 Rules are JSON definitions in `default-rules.json`:

@@ -1,10 +1,15 @@
 import { validateObjectMetadata, createObjectMetadata } from './ObjectMetadata.js';
+import { PartGeneratorRegistry } from "./procedural/PartGeneratorRegistry.js"
 
 /**
  * Repository: Manages object library
  */
 export class ObjectLibrary {
-  constructor() {
+  /**
+   * @param {PartGeneratorRegistry} [partGenerators] - what procedural objects are made with
+   */
+  constructor (partGenerators = new PartGeneratorRegistry()) {
+    this.partGenerators = partGenerators
     this.objects = new Map();
 
     // Indexes for fast querying
@@ -24,8 +29,11 @@ export class ObjectLibrary {
 
     // Validate
     const validation = validateObjectMetadata(metadata);
-    if (!validation.valid) {
-      console.error(`[ObjectLibrary] Invalid object '${objectDef.id}':`, validation.errors);
+    const errors = metadata.type === "procedural"
+      ? [...validation.errors, ...this.partGenerators.validate(metadata)]
+      : validation.errors
+    if (errors.length > 0) {
+      console.error(`[ObjectLibrary] Invalid object '${objectDef.id}':`, errors)
       return false;
     }
 
@@ -216,7 +224,8 @@ export class ObjectLibrary {
       },
       byType: {
         primitive: all.filter(o => o.type === 'primitive').length,
-        model: all.filter(o => o.type === 'model').length
+        model: all.filter(o => o.type === 'model').length,
+        procedural: all.filter(o => o.type === "procedural").length
       }
     };
   }

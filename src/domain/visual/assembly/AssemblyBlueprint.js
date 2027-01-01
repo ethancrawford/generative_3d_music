@@ -17,6 +17,8 @@
  *    (by semantic role) this slot attaches to (null/omitted for roots)
  *  - ownSnapRole: which of this slot's own snap points aligns to that
  *    attachment point
+ *  - params: for procedural parts, numbers or [min, max] ranges to use
+ *    instead of those in the part's ObjectLibrary entry
  *
  * Roles belong to the parts: each ObjectLibrary entry gives them to its own
  * `snapPoints`, so any part offering the roles a slot needs can fill it.
@@ -32,7 +34,8 @@ export class AssemblyBlueprint {
       dependsOn: slot.dependsOn || [],
       attachTo: slot.attachTo || null,
       attachSnapRole: slot.attachSnapRole || null,
-      ownSnapRole: slot.ownSnapRole || null
+      ownSnapRole: slot.ownSnapRole || null,
+      params: slot.params ?? {}
     }));
   }
 

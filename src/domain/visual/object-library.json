@@ -232,5 +232,48 @@
       "type": "slow_rotate",
       "params": { "axis": "y", "speed": 0.3 }
     }
+  },
+  {
+    "id": "coil_pipe",
+    "name": "Coil Pipe",
+    "type": "procedural",
+    "category": "geometric",
+    "tags": ["mechanical", "pipe"],
+    "generator": "coil_pipe",
+    "params": {
+      "turns": [1.5, 6],
+      "coilRadius": [0.12, 0.3],
+      "pitch": [0.08, 0.16],
+      "tubeRadius": [0.025, 0.045],
+      "inletLength": [0.05, 0.3],
+      "inletAngle": [0, 90],
+      "outletLength": [0.05, 0.5],
+      "outletAngle": [0, 90]
+    },
+    "snapPoints": [{ "role": "inlet" }, { "role": "outlet" }],
+    "material": { "color": "#929393", "metalness": 1, "roughness": 0.22 }
+  },
+  {
+    "id": "rounded_housing",
+    "name": "Rounded Housing",
+    "type": "procedural",
+    "category": "geometric",
+    "tags": ["mechanical", "housing"],
+    "generator": "rounded_box",
+    "params": {
+      "width": [0.5, 1],
+      "height": [0.5, 1],
+      "depth": [0.5, 1],
+      "cornerRadius": [0.02, 0.2]
+    },
+    "snapPoints": [
+      { "point": "left", "role": "port" },
+      { "point": "right", "role": "port" },
+      { "point": "front", "role": "port" },
+      { "point": "back", "role": "port" },
+      { "point": "top", "role": "top" },
+      { "point": "bottom", "role": "bottom" }
+    ],
+    "material": { "color": "#929393", "metalness": 1, "roughness": 0.22 }
   }
 ]

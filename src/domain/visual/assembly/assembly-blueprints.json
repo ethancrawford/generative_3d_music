@@ -57,7 +57,7 @@
           "part1"
         ],
         "attachTo": "part1",
-        "attachSnapRole": "bore",
+        "attachSnapRole": "wall",
         "ownSnapRole": "wall"
       },
       {
@@ -69,8 +69,100 @@
           "part1"
         ],
         "attachTo": "part1",
-        "attachSnapRole": "bore",
+        "attachSnapRole": "wall",
         "ownSnapRole": "wall"
+      }
+    ]
+  },
+  {
+    "id": "pipework",
+    "name": "Pipework",
+    "scale": 3,
+    "slots": [
+      {
+        "id": "boiler",
+        "acceptsTags": [
+          "housing"
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "coil_left",
+        "acceptsTags": [
+          "pipe"
+        ],
+        "dependsOn": [
+          "boiler"
+        ],
+        "attachTo": "boiler",
+        "attachSnapRole": "port",
+        "ownSnapRole": "inlet"
+      },
+      {
+        "id": "coil_right",
+        "acceptsTags": [
+          "pipe"
+        ],
+        "dependsOn": [
+          "boiler"
+        ],
+        "attachTo": "boiler",
+        "attachSnapRole": "port",
+        "ownSnapRole": "inlet"
+      },
+      {
+        "id": "valve",
+        "acceptsTags": [
+          "housing"
+        ],
+        "dependsOn": [
+          "coil_right"
+        ],
+        "attachTo": "coil_right",
+        "attachSnapRole": "outlet",
+        "ownSnapRole": "port",
+        "params": {
+          "width": [
+            0.15,
+            0.3
+          ],
+          "height": [
+            0.15,
+            0.3
+          ],
+          "depth": [
+            0.15,
+            0.3
+          ],
+          "cornerRadius": [
+            0.01,
+            0.1
+          ]
+        }
+      },
+      {
+        "id": "condenser",
+        "acceptsTags": [
+          "pipe"
+        ],
+        "dependsOn": [
+          "boiler"
+        ],
+        "attachTo": "boiler",
+        "attachSnapRole": "top",
+        "ownSnapRole": "inlet",
+        "params": {
+          "turns": [
+            6,
+            10
+          ],
+          "coilRadius": [
+            0.06,
+            0.1
+          ],
+          "inletAngle": 90,
+          "outletAngle": 0
+        }
       }
     ]
   }
