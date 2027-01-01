@@ -24,8 +24,7 @@ import { SpawnAnimation } from "../../components/spawn_animation.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
 import { worldTransformOf } from "../../utils/world_transform.js"
-import objectDefinitions from "../../../domain/visual/object-library.json"
-import blueprints from "../../../domain/visual/assembly/assembly-blueprints.json"
+import { LIBRARY, PLUMBING } from "./fixtures/procedural_parts.js"
 
 let world, registry, system, interpreter, director
 
@@ -34,9 +33,9 @@ function setup () {
   world = new CoreWorld(new StateStore(), eventBus)
   const scenes = new Map([["main", new THREE.Scene()]])
   const library = new ObjectLibrary()
-  library.loadObjects(objectDefinitions)
+  library.loadObjects(LIBRARY)
   registry = new AssemblyRegistry()
-  registry.loadBlueprints(blueprints)
+  registry.loadBlueprints([PLUMBING])
   director = new SceneDirector(eventBus, library)
   interpreter = new MetadataInterpreter(eventBus)
   world.addSystem(new ThreeObjectCleanupSystem(world, scenes))
@@ -49,7 +48,7 @@ function setup () {
 
 const start = (...args) => interpreter.processMessage({ address: "/macro/performance/start", args: [120, ...args] })
 const grow = params => system._executeCommand(
-  { type: "grow_assembly", params: { blueprintId: "pipework", ownerId: "loop", mode: "complete", ...params } }, {}
+  { type: "grow_assembly", params: { blueprintId: "plumbing", ownerId: "loop", mode: "complete", ...params } }, {}
 )
 const parts = () => Object.fromEntries([...world.entities]
   .filter(e => e.hasComponent(AssemblyMembership))
@@ -167,10 +166,10 @@ describe("primitives", () => {
     registry.loadBlueprints([{
       id: "rocket",
       slots: [
-        { id: "body", acceptsTags: ["structural"], params: { height: [3, 6], segments: 6 } },
+        { id: "body", acceptsTags: ["cylinder"], params: { height: [3, 6], segments: 6 } },
         {
           id: "nose",
-          acceptsTags: ["ancient"],
+          acceptsTags: ["cone"],
           params: { segments: 6 },
           dependsOn: ["body"],
           attachTo: "body",

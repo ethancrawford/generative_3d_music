@@ -13,9 +13,28 @@ import { Behaviour } from "../../components/behaviour.js"
 import { ObjectOwnership } from "../../components/object_ownership.js"
 import { ThreeMesh } from "../../components/three_mesh.js"
 import { Transform } from "../../components/transform.js"
-import objectDefinitions from "../../../domain/visual/object-library.json"
-import archetypes from "../../../domain/visual/archetype-definitions.json"
-import rules from "../../../domain/rules/default-rules.json"
+import { LIBRARY } from "./fixtures/procedural_parts.js"
+
+const ARCHETYPE = {
+  name: "test",
+  defaultPalette: ["#2d5016", "#4a7c59", "#6c8672", "#8fbc8f"],
+  placementStyle: "scatter",
+  placementParams: { radius: 12, minDistance: 2 }
+}
+/** Each type of loop adds its own objects, in its own arrangement. */
+const RULES = [
+  ["rhythmic", "cube_basic", "grid"],
+  ["melodic", "torus_basic", "scatter"],
+  ["harmonic", "sphere_basic", "wave"],
+  ["ambient", "coil_pipe", "spiral"]
+].map(([loopType, objectType, placement]) => ({
+  id: loopType,
+  name: loopType,
+  enabled: true,
+  trigger: { level: "meso", type: "loop_start" },
+  conditions: [{ property: "loopType", operator: "equals", value: loopType }],
+  actions: [{ type: "add_object", params: { objectType, quantity: 4, placement, ownerId: "{metadata.id}" } }]
+}))
 
 const RECOLOURED_MODEL = {
   id: "robot",
@@ -32,11 +51,11 @@ function session () {
   const eventBus = new EventBus()
   const world = new CoreWorld(new StateStore(), eventBus)
   const library = new ObjectLibrary()
-  library.loadObjects([...objectDefinitions, RECOLOURED_MODEL])
+  library.loadObjects([...LIBRARY, RECOLOURED_MODEL])
   const director = new SceneDirector(eventBus, library)
-  director.loadArchetypes(archetypes)
+  director.loadArchetypes([ARCHETYPE])
   const interpreter = new MetadataInterpreter(eventBus)
-  new RulesEngine(eventBus, () => director.state.currentArchetype).loadRules(rules)
+  new RulesEngine(eventBus, () => director.state.currentArchetype).loadRules(RULES)
 
   const template = new THREE.Group()
   template.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()))
@@ -47,7 +66,7 @@ function session () {
 
   const send = (address, ...args) => interpreter.processMessage({ address, args })
   return {
-    start: seed => send("/macro/performance/start", 120, seed, "organic_flow"),
+    start: seed => send("/macro/performance/start", 120, seed, ARCHETYPE.name),
     loop: (id, type = "melodic") => send("/meso/loop/start", id, type, 0.9, "section"),
     add: params => system._executeCommand({ type: "add_object", params: { ownerId: "x", ...params } }, {}),
     clear: () => world.entities.forEach(entity => world.removeEntity(entity)),
@@ -69,7 +88,7 @@ function session () {
 function perform (seed) {
   const performance = session()
   performance.start(seed)
-  for (const type of ["rhythmic", "melodic", "harmonic"]) performance.loop(type, type)
+  for (const type of ["rhythmic", "melodic", "harmonic", "ambient"]) performance.loop(type, type)
   performance.loop("melodic")
   return performance.objects()
 }
@@ -80,9 +99,9 @@ beforeEach(() => {
 })
 
 describe("a performance's seed", () => {
-  it("decides everything random about what the default rules create", () => {
+  it("decides everything random about what its rules create", () => {
     const first = perform(42)
-    expect(first.length).toBeGreaterThan(2)
+    expect(first).toHaveLength(20) // 4 for each of the 5 loops
     expect(perform(42)).toEqual(first)
     expect(perform(43)).not.toEqual(first)
   })
@@ -93,7 +112,7 @@ describe("a performance's seed", () => {
       random.mockReturnValue(value)
       const performance = session()
       performance.start(42)
-      for (const { id } of [...objectDefinitions, RECOLOURED_MODEL]) {
+      for (const { id } of [...LIBRARY, RECOLOURED_MODEL]) {
         performance.add({ objectType: id, quantity: 3, placement: "scatter" })
       }
       const beforeModelsLoad = performance.objects()
@@ -132,7 +151,7 @@ describe("a performance's seed", () => {
 describe("ObjectLibrary.getRandom", () => {
   it("gives the same objects for the same seed", () => {
     const library = new ObjectLibrary()
-    library.loadObjects(objectDefinitions)
+    library.loadObjects(LIBRARY)
     const pick = seed => library.getRandom({}, 3, seed).map(({ id }) => id)
     expect(pick(5)).toEqual(pick(5))
     expect(new Set([1, 2, 3, 4, 5, 6].map(seed => pick(seed).join())).size).toBeGreaterThan(1)

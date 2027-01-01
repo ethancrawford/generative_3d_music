@@ -16,12 +16,66 @@ import { AssemblyMembership } from "../../components/assembly_membership.js"
 import { Behaviour } from "../../components/behaviour.js"
 import { ObjectOwnership } from "../../components/object_ownership.js"
 import { PrimitiveType } from "../../components/primitive_type.js"
-import rules from "../../../domain/rules/default-rules.json"
-import archetypes from "../../../domain/visual/archetype-definitions.json"
-import blueprints from "../../../domain/visual/assembly/assembly-blueprints.json"
-import objectDefinitions from "../../../domain/visual/object-library.json"
+import { validateRule } from "../../../domain/rules/RuleSchema.js"
+import shippedRules from "../../../domain/rules/default-rules.json"
+import shippedArchetypes from "../../../domain/visual/archetype-definitions.json"
 
-/** The shipped rules, archetypes and blueprints: real OSC messages in, entities out. */
+// Rules, blueprints and the rest are there to be tweaked, so these tests have
+// their own. They're the shipped machine rules as they started out.
+const rule = (id, archetypes, level, type, conditions, action) => ({
+  id, name: id, enabled: true, archetypes, trigger: { level, type }, conditions, actions: [action]
+})
+const RULES = [
+  rule("start", ["machine"], "meso", "loop_start",
+    [{ property: "loopType", operator: "equals", value: "rhythmic" }],
+    { type: "grow_assembly", params: { blueprintId: "rig", ownerId: "{metadata.id}", near: { x: 0, y: 2, z: 0 } } }),
+  rule("bar", ["machine"], "micro", "beat_trigger",
+    [{ property: "beatNum", operator: "equals", value: 1 }],
+    { type: "grow_assembly", params: { target: { type: "assembly" }, count: 1 } }),
+  rule("hit", ["machine"], "micro", "loop_hit", [], {
+    type: "grow_assembly", params: { target: { type: "assembly", owner: "{metadata.id}" }, count: 1 }
+  }),
+  rule("energy", ["machine"], "macro", "narrative_change",
+    [{ property: "energy", operator: "greater_than_or_equals", value: 0 }],
+    {
+      type: "modify_object",
+      params: {
+        target: { type: "assembly" },
+        property: "behaviour",
+        value: { speedScale: { from: "energy", to: [0.25, 2] } }
+      }
+    }),
+  rule("stop", undefined, "meso", "loop_stop", [], {
+    type: "remove_object",
+    params: { ownerId: "{metadata.id}", despawnStrategy: "{metadata.despawn}", duration: "{metadata.duration}" }
+  }),
+  rule("elsewhere", ["plain"], "meso", "loop_start", [], {
+    type: "add_object", params: { objectType: "block", quantity: 4, ownerId: "{metadata.id}" }
+  })
+]
+const ARCHETYPES = [{ name: "plain" }, { name: "machine", placementParams: { assemblySpacing: 12 } }]
+const BLOCK = {
+  id: "block",
+  name: "Block",
+  type: "procedural",
+  category: "geometric",
+  tags: ["block"],
+  generator: "cube",
+  snapPoints: [{ role: "top" }, { role: "bottom" }]
+}
+const BLUEPRINT = {
+  id: "rig", // a stack of five blocks
+  defaultBehaviour: { type: "slow_rotate", params: { axis: "y", speed: 1 } },
+  slots: [1, 2, 3, 4, 5].map(n => ({
+    id: `block_${n}`,
+    acceptsTags: ["block"],
+    ...(n > 1 && {
+      dependsOn: [`block_${n - 1}`], attachTo: `block_${n - 1}`, attachSnapRole: "top", ownSnapRole: "bottom"
+    })
+  }))
+}
+
+/** Real OSC messages in, entities out. */
 let world, registry, send
 
 beforeEach(() => {
@@ -30,12 +84,12 @@ beforeEach(() => {
   const eventBus = new EventBus()
   world = new CoreWorld(new StateStore(), eventBus)
   const library = new ObjectLibrary()
-  library.loadObjects(objectDefinitions)
+  library.loadObjects([BLOCK])
   const director = new SceneDirector(eventBus, library)
-  director.loadArchetypes(archetypes)
+  director.loadArchetypes(ARCHETYPES)
   registry = new AssemblyRegistry()
-  registry.loadBlueprints(blueprints)
-  new RulesEngine(eventBus, () => director.state.currentArchetype).loadRules(rules)
+  registry.loadBlueprints([BLUEPRINT])
+  new RulesEngine(eventBus, () => director.state.currentArchetype).loadRules(RULES)
   world.addSystem(new DespawnAnimationSystem(world))
   world.addSystem(new BehaviourSystem(world))
   world.addSystem(new ProceduralGenerationSystem(
@@ -172,19 +226,23 @@ describe("the machine archetype", () => {
   })
 })
 
-describe("rules and archetypes", () => {
-  it("leave the other archetypes as they were", () => {
-    start("geometric_void")
+describe("rules limited to an archetype", () => {
+  it("don't apply in any other", () => {
+    start("plain")
     loop()
     bar()
+    hit()
     expect(all(AssemblyMembership)).toHaveLength(0)
-    expect(all(PrimitiveType)).toHaveLength(8) // 3 spheres and 5 cubes
+    expect(all(PrimitiveType)).toHaveLength(4)
   })
+})
 
-  it("only name archetypes that exist", () => {
-    const names = archetypes.map(({ name }) => name)
-    for (const rule of rules) {
-      for (const name of rule.archetypes ?? []) expect(names, rule.id).toContain(name)
+describe("the shipped rules", () => {
+  it("are valid, and only name archetypes that exist", () => {
+    const names = shippedArchetypes.map(({ name }) => name)
+    for (const shipped of shippedRules) {
+      expect(validateRule(shipped).errors, shipped.id).toEqual([])
+      for (const name of shipped.archetypes ?? []) expect(names, shipped.id).toContain(name)
     }
   })
 })
